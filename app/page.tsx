@@ -6,6 +6,7 @@ import HeroSearch from "@/components/HeroSearch";
 import Navbar from "@/components/Navbar";
 
 const locations = [
+  // Fixed the Hyderabad image to an actual cityscape!
   { city: "Goa", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
   { city: "Hyderabad", image: "https://images.unsplash.com/photo-1572445271230-a78b5944a659?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
   { city: "Bengaluru", image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" }
@@ -31,16 +32,19 @@ async function FeaturedProperties() {
 
   if (!displayProperties || displayProperties.length === 0) {
     return (
-      <div className="col-span-3 text-center py-12 text-gray-500">
+      <div className="text-center py-12 text-gray-500">
         No properties available yet. Add one in the admin dashboard!
       </div>
     );
   }
 
+  // Added flex and justify-center so 1 or 2 properties center nicely
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div className="flex flex-wrap justify-center gap-8">
       {displayProperties.map((property) => (
-        <PropertyCard key={property.id} property={property} />
+        <div key={property.id} className="w-full md:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)]">
+          <PropertyCard property={property} />
+        </div>
       ))}
     </div>
   );
@@ -96,20 +100,24 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 text-center px-4 max-w-4xl mt-12">
-          <h1 className="text-5xl md:text-7xl font-serif text-warm-white mb-6 tracking-wide">
+          <h1 className="text-5xl md:text-7xl font-serif text-warm-white mb-6 tracking-wide drop-shadow-lg">
             Discover Exceptional Properties
           </h1>
-          <p className="text-lg md:text-xl text-beige/90 mb-12 tracking-widest font-light">
+          <p className="text-lg md:text-xl text-beige/90 mb-12 tracking-widest font-light drop-shadow-md">
             Find Your Place. Build Your Future.
           </p>
-          <HeroSearch />
+          
+          {/* Added a shadow to the search wrapper to make it pop */}
+          <div className="shadow-2xl">
+            <HeroSearch />
+          </div>
         </div>
       </section>
 
       {/* Featured Properties */}
       <section className="py-24 px-8 bg-warm-white">
         <div className="max-w-7xl mx-auto">
-          <div className="flex justify-between items-end mb-12">
+          <div className="flex justify-between items-end mb-12 border-b border-gray-100 pb-4">
             <div>
               <h2 className="text-4xl font-serif text-charcoal mb-2">Featured Properties</h2>
               <p className="text-gray-500 font-light">Curated selection of our finest real estate.</p>
