@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
+import BuilderMarquee from "@/components/BuilderMarquee";
 import HeroSearch from "@/components/HeroSearch";
 import Navbar from "@/components/Navbar";
 import PropertyCard from "@/components/PropertyCard";
@@ -46,8 +48,7 @@ function recentProperties() {
 
 async function FeaturedProperties() {
   const featured = await recentProperties().eq("is_featured", true);
-  const result =
-    featured.data?.length ? featured : await recentProperties();
+  const result = featured.data?.length ? featured : await recentProperties();
 
   if (result.error) {
     console.error("Failed to load homepage properties:", result.error.message);
@@ -99,7 +100,10 @@ async function ExploreLocations() {
         .eq("location_city", location.city);
 
       if (error) {
-        console.error(`Failed to count listings for ${location.city}:`, error.message);
+        console.error(
+          `Failed to count listings for ${location.city}:`,
+          error.message,
+        );
       }
 
       return { ...location, count: error ? null : count };
@@ -152,6 +156,28 @@ async function ExploreLocations() {
   );
 }
 
+async function HomepageBuilders() {
+  await connection();
+
+  const { data, error } = await supabase
+    .from("builders")
+    .select("name")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Failed to load homepage builders:", error.message);
+    return null;
+  }
+
+  const builders = Array.from(
+    new Set((data ?? []).map(({ name }) => name.trim()).filter(Boolean)),
+  );
+
+  return builders.length > 0 ? <BuilderMarquee builders={builders} /> : null;
+}
+
 export default function Home() {
   return (
     <>
@@ -175,6 +201,7 @@ export default function Home() {
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/30"
           />
+
           <div className="relative mx-auto w-full max-w-7xl text-warm-white">
             <h1
               id="hero-title"
@@ -247,6 +274,10 @@ export default function Home() {
             </Suspense>
           </div>
         </section>
+
+        <Suspense fallback={null}>
+          <HomepageBuilders />
+        </Suspense>
       </main>
 
       <footer className="bg-charcoal px-5 py-12 text-warm-white sm:px-8">

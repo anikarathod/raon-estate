@@ -1,22 +1,144 @@
 @import "tailwindcss";
 
 @theme {
-  /* RAON ESTATE Premium Palette */
-  --color-charcoal: #18181B;
-  --color-charcoal-light: #27272A;
-  --color-champagne: #C5A059;
-  --color-champagne-light: #E5D3B3;
-  --color-warm-white: #FDFDFD;
-  --color-beige: #F5F2EB;
-  
-  /* Fonts */
-  --font-serif: var(--font-playfair);
-  --font-sans: var(--font-inter);
+  --color-charcoal: #222820;
+  --color-charcoal-light: #353b32;
+  --color-champagne: #a88a58;
+  --color-champagne-light: #e5d3b3;
+  --color-warm-white: #fffdf9;
+  --color-beige: #f7f4ed;
+}
+
+@theme inline {
+  --font-serif: var(--font-playfair, Georgia), Georgia, serif;
+  --font-sans: var(--font-inter, Arial), Arial, sans-serif;
 }
 
 @layer base {
   body {
     background-color: var(--color-warm-white);
     color: var(--color-charcoal);
+    font-family: var(--font-inter, Arial), Arial, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+}
+
+@layer components {
+  .builder-marquee {
+    --builder-gap: 1rem;
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+    background: var(--color-beige);
+  }
+
+  .builder-marquee__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 80rem;
+    margin: 0 auto 1.25rem;
+    padding-inline: 1.25rem;
+  }
+
+  .builder-marquee__header h2 {
+    font-family: var(--font-playfair, Georgia), Georgia, serif;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.15;
+  }
+
+  .builder-marquee__control {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--color-champagne);
+    border-radius: 0.25rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+
+  .builder-marquee__control:hover {
+    background: var(--color-warm-white);
+  }
+
+  .builder-marquee__viewport {
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 5%,
+      black 95%,
+      transparent
+    );
+  }
+
+  .builder-marquee__track {
+    display: flex;
+    width: max-content;
+    animation: builder-scroll 38s linear infinite;
+  }
+
+  .builder-marquee__list {
+    display: flex;
+    flex: none;
+    gap: var(--builder-gap);
+    min-width: 100vw;
+    padding-inline-end: var(--builder-gap);
+    list-style: none;
+  }
+
+  .builder-marquee__card {
+    display: grid;
+    flex: 1 0 clamp(10rem, 18vw, 15rem);
+    min-height: 5rem;
+    place-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-champagne-light);
+    border-radius: 0.5rem;
+    background: var(--color-warm-white);
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .builder-marquee[data-paused="true"] .builder-marquee__track {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .builder-marquee__viewport:hover .builder-marquee__track {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .builder-marquee__control,
+    .builder-marquee__list--duplicate {
+      display: none;
+    }
+
+    .builder-marquee__viewport {
+      mask-image: none;
+    }
+
+    .builder-marquee__track {
+      width: 100%;
+      animation: none;
+    }
+
+    .builder-marquee__list {
+      flex-wrap: wrap;
+      width: 100%;
+      min-width: 0;
+      padding-inline: 1.25rem;
+    }
+  }
+}
+
+@keyframes builder-scroll {
+  to {
+    transform: translateX(-50%);
   }
 }
