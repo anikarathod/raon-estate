@@ -32,6 +32,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: {
 
       <div className="max-w-7xl mx-auto px-8 pt-16">
         
+        {/* Header Section */}
         <div className="mb-12 border-b border-gray-200 pb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
           <div>
             <h1 className="text-5xl font-serif text-charcoal mb-4">
@@ -48,10 +49,13 @@ export default async function PropertiesPage({ searchParams }: { searchParams: {
           )}
         </div>
 
+        {/* Properties Grid (Centered) */}
         {properties && properties.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+          <div className="flex flex-wrap justify-center gap-8">
             {properties.map((property) => (
-              <PropertyCard key={property.id} property={property} />
+              <div key={property.id} className="w-full md:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)]">
+                <PropertyCard property={property} />
+              </div>
             ))}
           </div>
         ) : (
