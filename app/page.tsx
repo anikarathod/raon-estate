@@ -1,193 +1,291 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { supabase } from "@/lib/supabase";
-import PropertyCard from "@/components/PropertyCard";
+
 import HeroSearch from "@/components/HeroSearch";
 import Navbar from "@/components/Navbar";
+import PropertyCard from "@/components/PropertyCard";
+import { supabase } from "@/lib/supabase";
+
+const heroImage =
+  "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=80";
 
 const locations = [
-  // Fixed the Hyderabad image to an actual cityscape!
-  { city: "Goa", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
-  { city: "Hyderabad", image: "https://images.unsplash.com/photo-1572445271230-a78b5944a659?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" },
-  { city: "Bengaluru", image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" }
+  {
+    city: "Goa",
+    image:
+      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    city: "Hyderabad",
+    image:
+      "https://images.unsplash.com/photo-1572445271230-a78b5944a659?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    city: "Bengaluru",
+    image:
+      "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=800&q=80",
+  },
 ];
 
-// 1. Featured Properties Component
-async function FeaturedProperties() {
-  const { data: featuredProperties } = await supabase
-    .from("properties")
-    .select("*")
-    .eq("is_featured", true)
-    .limit(3);
+const footerLinks = [
+  { href: "/properties", label: "Properties" },
+  { href: "/properties?category=new_project", label: "New projects" },
+  { href: "/about", label: "About us" },
+  { href: "/contact", label: "Contact" },
+];
 
-  const { data: fallbackProperties } = await supabase
+function recentProperties() {
+  return supabase
     .from("properties")
     .select("*")
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(3);
+}
 
-  const displayProperties = (featuredProperties && featuredProperties.length > 0) 
-    ? featuredProperties 
-    : fallbackProperties;
+async function FeaturedProperties() {
+  const featured = await recentProperties().eq("is_featured", true);
+  const result =
+    featured.data?.length ? featured : await recentProperties();
 
-  if (!displayProperties || displayProperties.length === 0) {
+  if (result.error) {
+    console.error("Failed to load homepage properties:", result.error.message);
+
     return (
-      <div className="text-center py-12 text-gray-500">
-        No properties available yet. Add one in the admin dashboard!
-      </div>
+      <p className="py-12 text-center text-charcoal">
+        Listings are temporarily unavailable.{" "}
+        <Link href="/contact" className="underline underline-offset-4">
+          Contact us for current availability
+        </Link>
+        .
+      </p>
     );
   }
 
-  // Added flex and justify-center so 1 or 2 properties center nicely
-  return (
-    <div className="flex flex-wrap justify-center gap-8">
-      {displayProperties.map((property) => (
-        <div key={property.id} className="w-full md:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)]">
-          <PropertyCard property={property} />
-        </div>
-      ))}
-    </div>
-  );
-}
+  const properties = result.data ?? [];
 
-// 2. Locations Component
-async function ExploreLocations() {
-  const { count: goaCount } = await supabase.from("properties").select("*", { count: 'exact', head: true }).eq("location_city", "Goa");
-  const { count: hydCount } = await supabase.from("properties").select("*", { count: 'exact', head: true }).eq("location_city", "Hyderabad");
-  const { count: blrCount } = await supabase.from("properties").select("*", { count: 'exact', head: true }).eq("location_city", "Bengaluru");
-
-  const cityCounts: Record<string, number> = {
-    "Goa": goaCount || 0,
-    "Hyderabad": hydCount || 0,
-    "Bengaluru": blrCount || 0
-  };
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-      {locations.map((loc) => (
-        <Link key={loc.city} href={`/properties?city=${loc.city}`} className="group relative h-[500px] overflow-hidden block">
-          <img 
-            src={loc.image} 
-            alt={loc.city}
-            className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-transparent to-transparent"></div>
-          <div className="absolute bottom-8 left-8">
-            <h3 className="text-3xl font-serif text-warm-white mb-2">{loc.city}</h3>
-            <p className="text-champagne text-sm tracking-widest uppercase">
-              {cityCounts[loc.city]} {cityCounts[loc.city] === 1 ? 'Property' : 'Properties'}
-            </p>
-          </div>
+  if (properties.length === 0) {
+    return (
+      <p className="py-12 text-center text-charcoal">
+        <Link href="/contact" className="underline underline-offset-4">
+          Ask us about upcoming listings
         </Link>
+        .
+      </p>
+    );
+  }
+
+  return (
+    <ul className="flex flex-wrap justify-center gap-6">
+      {properties.map((property) => (
+        <li
+          key={property.id}
+          className="w-full max-w-md md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
+        >
+          <PropertyCard property={property} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-// 3. Main Page Component
+async function ExploreLocations() {
+  const results = await Promise.all(
+    locations.map(async (location) => {
+      const { count, error } = await supabase
+        .from("properties")
+        .select("id", { count: "exact", head: true })
+        .eq("location_city", location.city);
+
+      if (error) {
+        console.error(`Failed to count listings for ${location.city}:`, error.message);
+      }
+
+      return { ...location, count: error ? null : count };
+    }),
+  );
+
+  return (
+    <ul className="grid gap-5 md:grid-cols-3">
+      {results.map(({ city, image, count }) => {
+        const href =
+          count === 0
+            ? "/contact"
+            : { pathname: "/properties", query: { city } };
+
+        let label = "Browse properties";
+
+        if (count === 0) {
+          label = "Enquire about availability";
+        } else if (count !== null) {
+          label = `${count} ${count === 1 ? "property" : "properties"}`;
+        }
+
+        return (
+          <li key={city}>
+            <Link
+              href={href}
+              className="group relative isolate flex min-h-64 items-end overflow-hidden bg-charcoal p-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-charcoal lg:min-h-80"
+            >
+              <Image
+                src={image}
+                alt=""
+                fill
+                unoptimized
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"
+              />
+              <div className="relative text-warm-white">
+                <h3 className="font-serif text-3xl">{city}</h3>
+                <p className="mt-2 text-sm text-beige">{label}</p>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col font-sans">
+    <>
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative h-screen flex items-center justify-center">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')" }}
+      <main className="font-sans">
+        <section
+          aria-labelledby="hero-title"
+          className="relative isolate flex min-h-[72svh] items-center bg-charcoal px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-32"
         >
-          <div className="absolute inset-0 bg-charcoal/60"></div>
-        </div>
-
-        <div className="relative z-10 text-center px-4 max-w-4xl mt-12">
-          <h1 className="text-5xl md:text-7xl font-serif text-warm-white mb-6 tracking-wide drop-shadow-lg">
-            Discover Exceptional Properties
-          </h1>
-          <p className="text-lg md:text-xl text-beige/90 mb-12 tracking-widest font-light drop-shadow-md">
-            Find Your Place. Build Your Future.
-          </p>
-          
-          {/* Added a shadow to the search wrapper to make it pop */}
-          <div className="shadow-2xl">
-            <HeroSearch />
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Properties */}
-      <section className="py-24 px-8 bg-warm-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex justify-between items-end mb-12 border-b border-gray-100 pb-4">
-            <div>
-              <h2 className="text-4xl font-serif text-charcoal mb-2">Featured Properties</h2>
-              <p className="text-gray-500 font-light">Curated selection of our finest real estate.</p>
+          <Image
+            src={heroImage}
+            alt=""
+            fill
+            unoptimized
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/30"
+          />
+          <div className="relative mx-auto w-full max-w-7xl text-warm-white">
+            <h1
+              id="hero-title"
+              className="max-w-3xl font-serif text-4xl leading-tight sm:text-6xl lg:text-7xl"
+            >
+              Find your next home with Raon Estate
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-beige sm:text-lg">
+              Explore villas, apartments, and residential plots in Goa,
+              Hyderabad, and Bengaluru.
+            </p>
+            <div className="mt-8 max-w-3xl text-charcoal">
+              <HeroSearch />
             </div>
-            <Link href="/properties" className="text-sm uppercase tracking-widest border-b border-charcoal pb-1 hover:text-champagne hover:border-champagne transition-all">
-              View All
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="featured-title"
+          className="bg-warm-white px-5 py-14 sm:px-8 sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-charcoal/15 pb-5">
+              <h2
+                id="featured-title"
+                className="font-serif text-3xl text-charcoal sm:text-4xl"
+              >
+                Selected properties
+              </h2>
+              <Link
+                href="/properties"
+                className="text-sm text-charcoal underline underline-offset-4"
+              >
+                View all properties
+              </Link>
+            </div>
+
+            <Suspense
+              fallback={
+                <p role="status" className="py-12 text-center text-charcoal">
+                  Loading properties…
+                </p>
+              }
+            >
+              <FeaturedProperties />
+            </Suspense>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="locations-title"
+          className="bg-beige px-5 py-14 sm:px-8 sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl">
+            <h2
+              id="locations-title"
+              className="mb-7 font-serif text-3xl text-charcoal sm:text-4xl"
+            >
+              Explore by location
+            </h2>
+
+            <Suspense
+              fallback={
+                <p role="status" className="py-12 text-center text-charcoal">
+                  Loading locations…
+                </p>
+              }
+            >
+              <ExploreLocations />
+            </Suspense>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-charcoal px-5 py-12 text-warm-white sm:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-wrap justify-between gap-x-12 gap-y-8">
+            <Link href="/" className="font-serif text-2xl tracking-wide">
+              RAON ESTATE
             </Link>
+
+            <nav aria-label="Footer">
+              <ul className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-beige">
+                {footerLinks.map(({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className="hover:underline">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <address className="space-y-2 text-sm not-italic text-beige">
+              <a
+                href="mailto:contact@raonestate.com"
+                className="block hover:underline"
+              >
+                contact@raonestate.com
+              </a>
+              <a href="tel:+919876543210" className="block hover:underline">
+                +91 98765 43210
+              </a>
+            </address>
           </div>
 
-          <Suspense fallback={<div className="h-64 flex items-center justify-center text-gray-400">Loading properties...</div>}>
-            <FeaturedProperties />
-          </Suspense>
-        </div>
-      </section>
-
-      {/* Explore by Location */}
-      <section className="py-24 px-8 bg-beige">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-serif text-charcoal mb-4">Explore by Location</h2>
-            <p className="text-gray-500 font-light max-w-2xl mx-auto">
-              Discover premium properties in India's most sought-after destinations.
-            </p>
-          </div>
-          
-          <Suspense fallback={<div className="h-64 flex items-center justify-center text-gray-400">Loading locations...</div>}>
-            <ExploreLocations />
-          </Suspense>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-charcoal text-warm-white py-16 px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
-          <div className="col-span-1 md:col-span-2">
-            <div className="text-2xl font-serif tracking-widest font-bold mb-6">
-              RAON <span className="font-light">ESTATE</span>
-            </div>
-            <p className="text-gray-400 font-light max-w-sm mb-8">
-              Discover exceptional properties in Goa, Hyderabad, and Bengaluru. Your premium real estate partner.
-            </p>
-          </div>
-          
-          <div>
-            <h4 className="text-sm uppercase tracking-widest text-champagne mb-6">Quick Links</h4>
-            <ul className="space-y-4 text-gray-400 font-light">
-              <li><Link href="/properties" className="hover:text-white transition-colors">All Properties</Link></li>
-              <li><Link href="/properties?category=new_project" className="hover:text-white transition-colors">New Projects</Link></li>
-              <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link href="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-sm uppercase tracking-widest text-champagne mb-6">Contact</h4>
-            <ul className="space-y-4 text-gray-400 font-light">
-              <li>contact@raonestate.com</li>
-              <li>+91 98765 43210</li>
-              <li className="pt-4">
-                <Link href="/admin" className="text-xs text-gray-600 hover:text-champagne transition-colors uppercase tracking-wider">
-                  Admin Portal
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-gray-800 text-center text-sm text-gray-600 font-light">
-          © {new Date().getFullYear()} RAON ESTATE. All rights reserved.
+          <p className="mt-10 border-t border-warm-white/20 pt-5 text-sm text-beige">
+            © {new Date().getFullYear()} RAON ESTATE
+          </p>
         </div>
       </footer>
-    </main>
+    </>
   );
 }
