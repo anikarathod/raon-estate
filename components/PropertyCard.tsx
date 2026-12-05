@@ -52,9 +52,9 @@ export default function PropertyCard({ property }: { property: Property }) {
   return (
     <Link
       href={`/properties/${encodeURIComponent(property.slug)}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-charcoal/15 bg-warm-white text-charcoal shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-charcoal"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border-main bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
     >
-      <div className="relative isolate aspect-square overflow-hidden bg-beige">
+      <div className="relative isolate aspect-square overflow-hidden bg-background">
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -64,13 +64,13 @@ export default function PropertyCard({ property }: { property: Property }) {
             className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
           />
         ) : (
-          <div className="grid h-full place-items-center text-sm text-charcoal-light">
+          <div className="grid h-full place-items-center text-sm text-foreground/50">
             Photo coming soon
           </div>
         )}
 
         {status && (
-          <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-md bg-charcoal/95 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-warm-white">
+          <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-md bg-champagne px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-background shadow-md">
             {status}
           </span>
         )}
@@ -80,30 +80,30 @@ export default function PropertyCard({ property }: { property: Property }) {
         {(typeLabel || city) && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             {typeLabel && (
-              <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-light">
+              <span className="text-xs font-semibold uppercase tracking-wider text-champagne">
                 {typeLabel}
               </span>
             )}
 
             {city && (
-              <span className="ml-auto rounded-full bg-beige px-3 py-1 text-xs font-medium">
+              <span className="ml-auto rounded-full bg-background border border-border-main px-3 py-1 text-xs font-medium text-foreground/80">
                 {city}
               </span>
             )}
           </div>
         )}
 
-        <h3 className="text-xl font-semibold leading-snug sm:text-2xl">
+        <h3 className="text-xl font-serif leading-snug sm:text-2xl">
           {property.title}
         </h3>
 
         {locality && (
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-charcoal-light">
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-foreground/60">
             {locality}
           </p>
         )}
 
-        <p className="mt-4 text-xl font-bold tabular-nums sm:text-2xl">
+        <p className="mt-4 text-xl font-semibold tabular-nums sm:text-2xl text-foreground">
           {price}
         </p>
 
@@ -111,7 +111,7 @@ export default function PropertyCard({ property }: { property: Property }) {
           <div className="mt-auto pt-5">
             <ul
               aria-label="Property specifications"
-              className="flex flex-wrap gap-x-5 gap-y-2 border-t border-charcoal/15 pt-4 text-sm text-charcoal-light"
+              className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-main pt-4 text-sm text-foreground/60"
             >
               {specs.map((spec) => (
                 <li key={spec}>{spec}</li>

@@ -1,13 +1,35 @@
 @import "tailwindcss";
 
+/* 1. LIGHT MODE PALETTE (Pure White) */
+:root {
+  --background: #ffffff;       /* Pure White */
+  --foreground: #1A1A1A;       /* Deep Charcoal for text */
+  --card: #F9F9F9;             /* Very light gray for cards */
+  --card-foreground: #1A1A1A;
+  --border-main: #E5E5E5;      /* Light gray border */
+  --accent: #A88A58;           /* Champagne Gold */
+  --accent-light: #E5D3B3;
+}
+
+/* 2. DARK MODE PALETTE (Obsidian & Gold) */
+.dark {
+  --background: #0A0A0A;       /* Obsidian Black */
+  --foreground: #F5F5F5;       /* Cream White */
+  --card: #161616;             /* Dark Charcoal */
+  --card-foreground: #F5F5F5;
+  --border-main: rgba(255, 255, 255, 0.1);
+  --accent: #D4AF37;           /* Bright Gold */
+  --accent-light: #F3E5AB;
+}
+
 @theme {
-  /* THE DARK LUXURY PALETTE */
-  --color-charcoal: #0A0A0A;       /* Main background (Obsidian Black) */
-  --color-charcoal-light: #1C1C1C; /* Cards, secondary sections */
-  --color-champagne: #D4AF37;      /* Bright Warm Gold */
-  --color-champagne-light: #F3E5AB;/* Soft Gold text */
-  --color-warm-white: #F5F5F5;     /* Main text color (Cream White) */
-  --color-beige: #121212;          /* Replaces the light beige sections with dark grey */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border-main: var(--border-main);
+  --color-champagne: var(--accent);
+  --color-champagne-light: var(--accent-light);
 }
 
 @theme inline {
@@ -17,9 +39,10 @@
 
 @layer base {
   body {
-    background-color: var(--color-charcoal);
-    color: var(--color-warm-white);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
     font-family: var(--font-inter, Arial), Arial, sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   :focus-visible {
@@ -28,13 +51,14 @@
   }
 }
 
+/* Builder Marquee Styles */
 @layer components {
   .builder-marquee {
     --builder-gap: 1rem;
     padding-block: clamp(2rem, 5vw, 3.5rem);
-    background: var(--color-beige);
-    border-top: 1px solid rgba(255, 255, 255, 0.05); /* Subtle separator */
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--color-card);
+    border-top: 1px solid var(--color-border-main);
+    border-bottom: 1px solid var(--color-border-main);
   }
 
   .builder-marquee__header {
@@ -52,18 +76,12 @@
     font-family: var(--font-playfair, Georgia), Georgia, serif;
     font-size: clamp(1.75rem, 4vw, 2.5rem);
     line-height: 1.15;
-    color: var(--color-warm-white);
+    color: var(--color-foreground);
   }
 
   .builder-marquee__viewport {
     overflow: hidden;
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      black 5%,
-      black 95%,
-      transparent
-    );
+    mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   }
 
   .builder-marquee__track {
@@ -87,10 +105,10 @@
     min-height: 5rem;
     place-items: center;
     padding: 0.75rem 1rem;
-    border: 1px solid rgba(212, 175, 55, 0.3); /* Subtle Gold border */
+    border: 1px solid var(--color-border-main);
     border-radius: 0.5rem;
-    background: var(--color-charcoal-light); /* Dark cards */
-    color: var(--color-champagne-light); /* Soft gold text */
+    background: var(--color-background);
+    color: var(--color-foreground);
     text-align: center;
     font-weight: 500;
     letter-spacing: 0.05em;
@@ -102,35 +120,9 @@
     color: var(--color-champagne);
   }
 
-  .builder-marquee[data-paused="true"] .builder-marquee__track {
-    animation-play-state: paused;
-  }
-
   @media (hover: hover) {
     .builder-marquee__viewport:hover .builder-marquee__track {
       animation-play-state: paused;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .builder-marquee__list--duplicate {
-      display: none;
-    }
-
-    .builder-marquee__viewport {
-      mask-image: none;
-    }
-
-    .builder-marquee__track {
-      width: 100%;
-      animation: none;
-    }
-
-    .builder-marquee__list {
-      flex-wrap: wrap;
-      width: 100%;
-      min-width: 0;
-      padding-inline: 1.25rem;
     }
   }
 }
