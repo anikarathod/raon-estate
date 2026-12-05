@@ -42,9 +42,9 @@ async function FeaturedProperties() {
   if (result.error) {
     console.error("Failed to load homepage properties:", result.error.message);
     return (
-      <p className="py-12 text-center text-charcoal">
+      <p className="py-12 text-center text-warm-white">
         Listings are temporarily unavailable.{" "}
-        <Link href="/contact" className="underline underline-offset-4 hover:text-champagne">
+        <Link href="/contact" className="underline underline-offset-4 text-champagne hover:text-white">
           Contact us for current availability
         </Link>.
       </p>
@@ -55,15 +55,14 @@ async function FeaturedProperties() {
 
   if (properties.length === 0) {
     return (
-      <p className="py-12 text-center text-charcoal">
-        <Link href="/contact" className="underline underline-offset-4 hover:text-champagne">
+      <p className="py-12 text-center text-warm-white">
+        <Link href="/contact" className="underline underline-offset-4 text-champagne hover:text-white">
           Ask us about upcoming listings
         </Link>.
       </p>
     );
   }
 
-  // Clean CSS Grid Layout (1 col on mobile, 2 on tablet, 3 on desktop)
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
       {properties.map((property) => (
@@ -102,7 +101,7 @@ async function ExploreLocations() {
           <Link
             key={city}
             href={href}
-            className="group relative isolate flex min-h-[320px] items-end overflow-hidden bg-charcoal p-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-charcoal lg:min-h-[400px]"
+            className="group relative isolate flex min-h-[320px] items-end overflow-hidden bg-charcoal-light p-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne lg:min-h-[400px]"
           >
             <Image
               src={image}
@@ -112,7 +111,6 @@ async function ExploreLocations() {
               sizes="(min-width: 768px) 33vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            {/* Premium gradient overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
             <div className="relative text-warm-white">
               <h3 className="font-serif text-3xl mb-2">{city}</h3>
@@ -134,7 +132,6 @@ async function HomepageBuilders() {
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
-  // If there's an error (like the table not existing yet) or no data, use fallback
   if (error || !data || data.length === 0) {
     const fallbackBuilders = ["Prestige Group", "Sobha Realty", "Lodha", "Godrej Properties", "Brigade Group", "DLF"];
     return <BuilderMarquee builders={fallbackBuilders} />;
@@ -150,7 +147,7 @@ async function HomepageBuilders() {
 // 4. Main Page
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col font-sans bg-warm-white">
+    <main className="min-h-screen flex flex-col font-sans bg-charcoal">
       <Navbar />
 
       {/* Hero Section */}
@@ -164,17 +161,16 @@ export default function Home() {
           sizes="100vw"
           className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/70 to-charcoal/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/95 via-charcoal/80 to-charcoal/30" />
 
         <div className="relative mx-auto w-full max-w-7xl text-warm-white">
           <h1 className="max-w-3xl font-serif text-5xl leading-tight sm:text-6xl lg:text-7xl drop-shadow-lg">
             Find your next home with Raon Estate
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-beige/90 drop-shadow-md">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-300 drop-shadow-md">
             Explore villas, apartments, and residential plots in Goa, Hyderabad, and Bengaluru.
           </p>
           
-          {/* Search Bar Wrapper with shadow */}
           <div className="mt-10 max-w-4xl shadow-2xl">
             <HeroSearch />
           </div>
@@ -182,33 +178,33 @@ export default function Home() {
       </section>
 
       {/* Selected Properties */}
-      <section className="bg-warm-white px-5 py-20 sm:px-8">
+      <section className="bg-charcoal px-5 py-20 sm:px-8">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-charcoal/15 pb-5">
-            <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">
+          <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-5">
+            <h2 className="font-serif text-3xl text-warm-white sm:text-4xl">
               Selected properties
             </h2>
             <Link 
               href="/properties" 
-              className="text-sm uppercase tracking-widest border-b border-charcoal pb-1 hover:text-champagne hover:border-champagne transition-all"
+              className="text-sm uppercase tracking-widest border-b border-champagne text-champagne pb-1 hover:text-white hover:border-white transition-all"
             >
               View all properties
             </Link>
           </div>
 
-          <Suspense fallback={<p className="py-12 text-center text-charcoal">Loading properties…</p>}>
+          <Suspense fallback={<p className="py-12 text-center text-warm-white">Loading properties…</p>}>
             <FeaturedProperties />
           </Suspense>
         </div>
       </section>
 
       {/* Explore by Location */}
-      <section className="bg-beige px-5 py-20 sm:px-8 border-y border-gray-200">
+      <section className="bg-charcoal-light px-5 py-20 sm:px-8 border-y border-white/5">
         <div className="mx-auto max-w-7xl">
-          <h2 className="mb-10 font-serif text-3xl text-charcoal sm:text-4xl">
+          <h2 className="mb-10 font-serif text-3xl text-warm-white sm:text-4xl">
             Explore by location
           </h2>
-          <Suspense fallback={<p className="py-12 text-center text-charcoal">Loading locations…</p>}>
+          <Suspense fallback={<p className="py-12 text-center text-warm-white">Loading locations…</p>}>
             <ExploreLocations />
           </Suspense>
         </div>
@@ -220,15 +216,15 @@ export default function Home() {
       </Suspense>
 
       {/* Footer */}
-      <footer className="bg-charcoal px-5 py-16 text-warm-white sm:px-8 mt-auto">
+      <footer className="bg-[#050505] px-5 py-16 text-warm-white sm:px-8 mt-auto border-t border-white/10">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-wrap justify-between gap-x-12 gap-y-10">
             
             <div>
               <Link href="/" className="font-serif text-2xl tracking-widest font-bold">
-                RAON <span className="font-light">ESTATE</span>
+                RAON <span className="font-light text-champagne">ESTATE</span>
               </Link>
-              <p className="mt-4 text-sm text-gray-400 max-w-xs font-light">
+              <p className="mt-4 text-sm text-gray-400 max-w-xs font-light leading-relaxed">
                 Discover exceptional properties in Goa, Hyderabad, and Bengaluru. Your premium real estate partner.
               </p>
             </div>
@@ -258,7 +254,7 @@ export default function Home() {
 
           </div>
 
-          <p className="mt-16 border-t border-gray-800 pt-8 text-sm text-gray-500 font-light">
+          <p className="mt-16 border-t border-white/10 pt-8 text-sm text-gray-600 font-light">
             © {new Date().getFullYear()} RAON ESTATE. All rights reserved.
           </p>
         </div>
