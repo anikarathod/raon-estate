@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* 1. LIGHT MODE PALETTE (Pure White) */
+/* 1. LIGHT MODE PALETTE (Warm Alabaster & Espresso) */
 :root {
-  --background: #ffffff;       /* Pure White */
-  --foreground: #1A1A1A;       /* Deep Charcoal for text */
-  --card: #F9F9F9;             /* Very light gray for cards */
-  --card-foreground: #1A1A1A;
-  --border-main: #E5E5E5;      /* Light gray border */
+  --background: #F7F4ED;       /* Warm Alabaster (Premium Cream) */
+  --foreground: #1C1E1B;       /* Espresso / Dark Charcoal */
+  --card: #EBE6DD;             /* Soft Stone for cards */
+  --card-foreground: #1C1E1B;
+  --border-main: #D6D1C7;      /* Warm, subtle border */
   --accent: #A88A58;           /* Champagne Gold */
   --accent-light: #E5D3B3;
 }

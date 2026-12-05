@@ -12,7 +12,6 @@ const heroImage = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?
 
 const locations = [
   { city: "Goa", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80" },
-  // FIXED: Changed Hyderabad to a real cityscape
   { city: "Hyderabad", image: "https://images.unsplash.com/photo-1572445271230-a78b5944a659?auto=format&fit=crop&w=800&q=80" },
   { city: "Bengaluru", image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=800&q=80" },
 ];
@@ -24,7 +23,6 @@ const footerLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
-// Fallback builders in case the database is empty
 const defaultBuilders = ["Prestige Group", "Sobha Realty", "Lodha", "Godrej Properties", "Brigade Group", "DLF"];
 
 function getRecentProperties() {
@@ -86,7 +84,6 @@ async function ExploreLocations() {
 async function HomepageBuilders() {
   const { data, error } = await supabase.from("builders").select("name").eq("is_active", true).order("sort_order", { ascending: true }).order("name", { ascending: true });
   
-  // Use real builders from DB or fallback
   if (error || !data || data.length === 0) {
     return <BuilderMarquee builders={defaultBuilders} />;
   }
@@ -100,17 +97,21 @@ export default function Home() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative isolate flex min-h-[85svh] items-center bg-background px-5 pb-16 pt-32 sm:px-8 sm:pb-24 sm:pt-40">
+      <section className="relative isolate flex min-h-[85svh] items-center bg-charcoal px-5 pb-16 pt-32 sm:px-8 sm:pb-24 sm:pt-40">
         <Image src={heroImage} alt="Hero" fill unoptimized priority sizes="100vw" className="object-cover object-center" />
         
-        {/* The overlay: We use charcoal/80 here so the text is always visible in both light and dark modes */}
-        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/70 to-charcoal/30 dark:from-background/95 dark:via-background/80 dark:to-background/30" />
+        {/* 
+          FIXED: This overlay provides a rich, dark shade over the image 
+          to ensure the white text and search bar pop beautifully.
+        */}
+        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent dark:from-background dark:via-transparent" />
 
-        <div className="relative mx-auto w-full max-w-7xl text-warm-white dark:text-foreground">
-          <h1 className="max-w-3xl font-serif text-5xl leading-tight sm:text-6xl lg:text-7xl drop-shadow-lg">
+        <div className="relative mx-auto w-full max-w-7xl text-white">
+          <h1 className="max-w-3xl font-serif text-5xl leading-tight sm:text-6xl lg:text-7xl drop-shadow-xl">
             Find your next home with Raon Estate
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-200 dark:text-foreground/80 drop-shadow-md">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-200 drop-shadow-lg">
             Explore villas, apartments, and residential plots in Goa, Hyderabad, and Bengaluru.
           </p>
           <div className="mt-10 max-w-4xl shadow-2xl">
@@ -141,10 +142,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FIXED: Split About Section */}
+      {/* Split About Section */}
       <section className="bg-background px-5 py-24 sm:px-8">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
-          {/* Added proper sizing to this container so the image doesn't break */}
           <div className="w-full lg:w-1/2 h-[400px] lg:h-[600px] relative overflow-hidden">
             <Image 
               src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80" 
