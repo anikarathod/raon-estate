@@ -1,26 +1,39 @@
+
 @import "tailwindcss";
 
-/* 1. LIGHT MODE PALETTE (Warm Alabaster & Espresso) */
+/* ========================================
+   1. LIGHT MODE PALETTE
+   Warm Alabaster & Espresso
+======================================== */
+
 :root {
-  --background: #F7F4ED;       /* Warm Alabaster (Premium Cream) */
-  --foreground: #1C1E1B;       /* Espresso / Dark Charcoal */
-  --card: #EBE6DD;             /* Soft Stone for cards */
+  --background: #F7F4ED;
+  --foreground: #1C1E1B;
+  --card: #EBE6DD;
   --card-foreground: #1C1E1B;
-  --border-main: #D6D1C7;      /* Warm, subtle border */
-  --accent: #A88A58;           /* Champagne Gold */
+  --border-main: #D6D1C7;
+  --accent: #A88A58;
   --accent-light: #E5D3B3;
 }
 
-/* 2. DARK MODE PALETTE (Obsidian & Gold) */
+/* ========================================
+   2. DARK MODE PALETTE
+   Obsidian & Gold
+======================================== */
+
 .dark {
-  --background: #0A0A0A;       /* Obsidian Black */
-  --foreground: #F5F5F5;       /* Cream White */
-  --card: #161616;             /* Dark Charcoal */
+  --background: #0A0A0A;
+  --foreground: #F5F5F5;
+  --card: #161616;
   --card-foreground: #F5F5F5;
   --border-main: rgba(255, 255, 255, 0.1);
-  --accent: #D4AF37;           /* Bright Gold */
+  --accent: #D4AF37;
   --accent-light: #F3E5AB;
 }
+
+/* ========================================
+   3. TAILWIND THEME
+======================================== */
 
 @theme {
   --color-background: var(--background);
@@ -28,8 +41,12 @@
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-border-main: var(--border-main);
+
   --color-champagne: var(--accent);
   --color-champagne-light: var(--accent-light);
+
+  --color-charcoal: #1C1E1B;
+  --color-warm-white: #F7F4ED;
 }
 
 @theme inline {
@@ -37,98 +54,414 @@
   --font-sans: var(--font-inter, Arial), Arial, sans-serif;
 }
 
+/* Class-based dark mode */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ========================================
+   4. GLOBAL BASE STYLES
+======================================== */
+
 @layer base {
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-inter, Arial), Arial, sans-serif;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 
   :focus-visible {
     outline: 2px solid var(--color-champagne);
     outline-offset: 4px;
   }
+
 }
 
-/* Builder Marquee Styles */
+/* ========================================
+   5. BUILDER MARQUEE
+======================================== */
+
 @layer components {
+
   .builder-marquee {
-    --builder-gap: 1rem;
-    padding-block: clamp(2rem, 5vw, 3.5rem);
+    --builder-gap: 1.25rem;
+
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+
     background: var(--color-card);
+
     border-top: 1px solid var(--color-border-main);
     border-bottom: 1px solid var(--color-border-main);
   }
 
+  /* Section heading */
+
   .builder-marquee__header {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    justify-content: center;
+
+    gap: 0.5rem;
+
     max-width: 80rem;
-    margin: 0 auto 1.25rem;
+
+    margin: 0 auto 2rem;
     padding-inline: 1.25rem;
+
+    text-align: center;
   }
 
   .builder-marquee__header h2 {
     font-family: var(--font-playfair, Georgia), Georgia, serif;
+
     font-size: clamp(1.75rem, 4vw, 2.5rem);
+
     line-height: 1.15;
+
     color: var(--color-foreground);
   }
+
+  .builder-marquee__header p {
+    max-width: 40rem;
+    line-height: 1.7;
+  }
+
+  /* Scrolling viewport */
 
   .builder-marquee__viewport {
     overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 5%,
+      black 95%,
+      transparent
+    );
+
+    padding-block: 0.75rem;
   }
+
+  /* Infinite scrolling track */
 
   .builder-marquee__track {
     display: flex;
+
     width: max-content;
-    animation: builder-scroll 38s linear infinite;
+
+    animation: builder-scroll 90s linear infinite;
+
+    will-change: transform;
   }
+
+  /* Builder list */
 
   .builder-marquee__list {
     display: flex;
+
     flex: none;
+
     gap: var(--builder-gap);
+
     min-width: 100vw;
+
     padding-inline-end: var(--builder-gap);
+
     list-style: none;
   }
 
+  /* ========================================
+     6. CLICKABLE BUILDER CARDS
+  ======================================== */
+
   .builder-marquee__card {
     display: grid;
-    flex: 1 0 clamp(10rem, 18vw, 15rem);
-    min-height: 5rem;
-    place-items: center;
-    padding: 0.75rem 1rem;
+
+    flex: 1 0 clamp(11rem, 18vw, 16rem);
+
+    min-height: 5.5rem;
+
+    place-items: stretch;
+
+    padding: 0;
+
     border: 1px solid var(--color-border-main);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
+
     background: var(--color-background);
+
     color: var(--color-foreground);
+
     text-align: center;
+
     font-weight: 500;
-    letter-spacing: 0.05em;
-    transition: all 0.3s ease;
+    letter-spacing: 0.04em;
+
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease,
+      transform 0.3s ease;
   }
 
-  .builder-marquee__card:hover {
-    border-color: var(--color-champagne);
-    color: var(--color-champagne);
+  /* Entire card is clickable */
+
+  .builder-marquee__card a {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 0.75rem;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 1.25rem 1rem;
+
+    border-radius: inherit;
+
+    color: inherit;
+
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition: color 0.3s ease;
   }
+
+  /* Builder name */
+
+  .builder-marquee__card a span {
+    line-height: 1.4;
+  }
+
+  /* Arrow icon */
+
+  .builder-marquee__card a svg {
+    flex-shrink: 0;
+
+    color: var(--color-champagne);
+
+    opacity: 0.8;
+
+    transition:
+      transform 0.3s ease,
+      opacity 0.3s ease;
+  }
+
+  /* Premium hover effect */
+
+  .builder-marquee__card:hover,
+  .builder-marquee__card:focus-within {
+    border-color: var(--color-champagne);
+
+    color: var(--color-champagne);
+
+    transform: translateY(-4px);
+
+    box-shadow: 0 8px 25px rgba(168, 138, 88, 0.15);
+  }
+
+  .builder-marquee__card:hover a svg,
+  .builder-marquee__card:focus-within a svg {
+    transform: translate(3px, -3px);
+
+    opacity: 1;
+  }
+
+  /* Dark mode card hover */
+
+  .dark .builder-marquee__card:hover,
+  .dark .builder-marquee__card:focus-within {
+    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.12);
+  }
+
+  /* ========================================
+     7. PAUSE SCROLLING ON INTERACTION
+  ======================================== */
 
   @media (hover: hover) {
-    .builder-marquee__viewport:hover .builder-marquee__track {
+
+    .builder-marquee__viewport:hover
+    .builder-marquee__track {
       animation-play-state: paused;
     }
+
   }
+
+  .builder-marquee__viewport:focus-within
+  .builder-marquee__track {
+    animation-play-state: paused;
+  }
+
+  .builder-marquee__viewport:active
+  .builder-marquee__track {
+    animation-play-state: paused;
+  }
+
+  /* ========================================
+     8. VIEW ALL BUILDERS BUTTON
+  ======================================== */
+
+  .builder-marquee a[href="/builders"] {
+    position: relative;
+
+    text-decoration: none;
+
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease,
+      transform 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .builder-marquee a[href="/builders"]:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 5px 20px rgba(168, 138, 88, 0.2);
+  }
+
+  /* ========================================
+     9. MOBILE RESPONSIVE DESIGN
+  ======================================== */
+
+  @media (max-width: 640px) {
+
+    .builder-marquee {
+      --builder-gap: 0.75rem;
+
+      padding-block: 2rem;
+    }
+
+    .builder-marquee__header {
+      margin-bottom: 1.25rem;
+
+      padding-inline: 1rem;
+    }
+
+    .builder-marquee__header h2 {
+      font-size: 1.8rem;
+    }
+
+    .builder-marquee__header p {
+      font-size: 0.875rem;
+    }
+
+    .builder-marquee__viewport {
+      overflow-x: auto;
+
+      mask-image: none;
+
+      scrollbar-width: thin;
+
+      scrollbar-color:
+        var(--color-champagne)
+        transparent;
+    }
+
+    .builder-marquee__track {
+      animation: none;
+
+      transform: none;
+
+      will-change: auto;
+    }
+
+    .builder-marquee__list {
+      min-width: 0;
+
+      padding-inline: 1rem;
+    }
+
+    .builder-marquee__list--duplicate {
+      display: none;
+    }
+
+    .builder-marquee__card {
+      flex: 0 0 11rem;
+
+      min-height: 4.75rem;
+
+      font-size: 0.875rem;
+    }
+
+    .builder-marquee__card a {
+      gap: 0.5rem;
+
+      padding: 1rem 0.75rem;
+    }
+
+    .builder-marquee__card a svg {
+      width: 14px;
+      height: 14px;
+    }
+
+  }
+
+  /* ========================================
+     10. ACCESSIBILITY - REDUCED MOTION
+  ======================================== */
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .builder-marquee__viewport {
+      overflow-x: auto;
+
+      mask-image: none;
+    }
+
+    .builder-marquee__track {
+      animation: none;
+
+      transform: none;
+
+      will-change: auto;
+    }
+
+    .builder-marquee__list {
+      min-width: 0;
+
+      padding-inline: 1rem;
+    }
+
+    .builder-marquee__list--duplicate {
+      display: none;
+    }
+
+    .builder-marquee__card,
+    .builder-marquee__card a,
+    .builder-marquee__card a svg {
+      transition: none;
+    }
+
+    .builder-marquee__card:hover,
+    .builder-marquee__card:focus-within {
+      transform: none;
+    }
+
+  }
+
 }
 
+/* ========================================
+   11. INFINITE SCROLL ANIMATION
+======================================== */
+
 @keyframes builder-scroll {
+
+  from {
+    transform: translateX(0);
+  }
+
   to {
     transform: translateX(-50%);
   }
+
 }

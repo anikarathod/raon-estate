@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,8 +8,7 @@ import { useEffect, useState } from "react";
 import AdminBuilders from "@/components/AdminBuilders";
 import { supabase } from "@/lib/supabase";
 
-type AdminTab = "properties" | "inquiries" | "seller_leads" | "builders";
-type DataTab = Exclude<AdminTab, "builders">;
+type AdminTab = "properties" | "builders";
 
 type Property = {
   id: string | number;
@@ -20,52 +20,45 @@ type Property = {
   status: string | null;
 };
 
-type Lead = {
-  id: string | number;
-  created_at: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  message: string | null;
-};
-
-type BuyerLead = Lead & {
-  properties: { title: string } | { title: string }[] | null;
-};
-
-type SellerLead = Lead & {
-  property_type: string | null;
-  location: string | null;
-  expected_price: string | number | null;
-};
-
-const tableClass = "w-full min-w-[48rem] text-left text-sm";
-const tableWrapperClass =
-  "overflow-x-auto rounded-lg border border-charcoal/15 bg-warm-white";
-const headerClass = "bg-beige text-charcoal-light";
-const cellClass = "px-4 py-3";
-
 export default function AdminDashboard() {
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("properties");
-  const [loading, setLoading] = useState(true);
-  const [dashboardError, setDashboardError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [loadErrors, setLoadErrors] = useState<Partial<Record<DataTab, string>>>({});
-  const [deletingId, setDeletingId] = useState<Property["id"] | null>(null);
-  const [signingOut, setSigningOut] = useState(false);
+  const [activeTab, setActiveTab] =
+    useState<AdminTab>("properties");
 
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [inquiries, setInquiries] = useState<BuyerLead[]>([]);
-  const [sellerLeads, setSellerLeads] = useState<SellerLead[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [dashboardError, setDashboardError] =
+    useState("");
+
+  const [actionError, setActionError] =
+    useState("");
+
+  const [deletingId, setDeletingId] =
+    useState<Property["id"] | null>(null);
+
+  const [signingOut, setSigningOut] =
+    useState(false);
+
+  const [properties, setProperties] =
+    useState<Property[]>([]);
+
+  const [search, setSearch] = useState("");
+
+  // ========================================
+  // LOAD ADMIN DASHBOARD
+  // ========================================
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadDashboard() {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
         if (cancelled) return;
 
         if (error || !session) {
@@ -73,35 +66,33 @@ export default function AdminDashboard() {
           return;
         }
 
-        const [propertyResult, buyerResult, sellerResult] = await Promise.all([
-          supabase
-            .from("properties")
-            .select("id, title, images, location_area, location_city, price_label, status")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("inquiries")
-            .select("id, created_at, name, email, phone, message, properties(title)")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("seller_leads")
-            .select("id, created_at, name, email, phone, message, property_type, location, expected_price")
-            .order("created_at", { ascending: false }),
-        ]);
+        const {
+          data,
+          error: propertyError,
+        } = await supabase
+          .from("properties")
+          .select(
+            "id, title, images, location_area, location_city, price_label, status"
+          )
+          .order("created_at", {
+            ascending: false,
+          });
 
         if (cancelled) return;
 
-        setProperties(propertyResult.data ?? []);
-        setInquiries(buyerResult.data ?? []);
-        setSellerLeads(sellerResult.data ?? []);
-        setLoadErrors({
-          properties: propertyResult.error ? "Could not load properties." : undefined,
-          inquiries: buyerResult.error ? "Could not load buyer leads." : undefined,
-          seller_leads: sellerResult.error ? "Could not load seller leads." : undefined,
-        });
+        if (propertyError) {
+          throw propertyError;
+        }
+
+        setProperties(data ?? []);
         setLoading(false);
+
       } catch {
         if (!cancelled) {
-          setDashboardError("Could not load the dashboard. Refresh the page to try again.");
+          setDashboardError(
+            "Could not load the dashboard. Refresh the page to try again."
+          );
+
           setLoading(false);
         }
       }
@@ -114,24 +105,45 @@ export default function AdminDashboard() {
     };
   }, [router]);
 
+  // ========================================
+  // ADMIN LOGOUT
+  // ========================================
+
   async function handleLogout() {
     setActionError("");
     setSigningOut(true);
 
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } =
+        await supabase.auth.signOut();
+
       if (error) throw error;
+
       router.replace("/admin/login");
+
     } catch {
-      setActionError("Could not sign out. Please try again.");
+      setActionError(
+        "Could not sign out. Please try again."
+      );
+
       setSigningOut(false);
     }
   }
 
-  async function handleDeleteProperty(property: Property) {
-    if (deletingId !== null || !window.confirm(`Delete "${property.title}"?`)) {
-      return;
-    }
+  // ========================================
+  // DELETE PROPERTY
+  // ========================================
+
+  async function handleDeleteProperty(
+    property: Property
+  ) {
+    if (deletingId !== null) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${property.title}"?`
+    );
+
+    if (!confirmed) return;
 
     setActionError("");
     setDeletingId(property.id);
@@ -145,262 +157,568 @@ export default function AdminDashboard() {
         .maybeSingle();
 
       if (error || !data) {
-        setActionError("Could not confirm deletion. Refresh the dashboard to check the property.");
-        return;
+        throw error ||
+          new Error("Could not confirm deletion.");
       }
 
-      setProperties((current) => current.filter(({ id }) => id !== property.id));
-    } catch {
-      setActionError("Could not reach Supabase. Refresh the dashboard to check the property.");
+      setProperties((current) =>
+        current.filter(
+          ({ id }) => id !== property.id
+        )
+      );
+
+    } catch (err: unknown) {
+      setActionError(
+        typeof err === "object" &&
+          err !== null &&
+          "message" in err
+          ? String(err.message)
+          : "Could not delete property. Please try again."
+      );
+
     } finally {
       setDeletingId(null);
     }
   }
 
+  // ========================================
+  // SEARCH PROPERTIES
+  // ========================================
+
+  const searchTerm = search.trim().toLowerCase();
+
+  const filteredProperties = properties.filter(
+    (property) =>
+      [
+        property.title,
+        property.location_area,
+        property.location_city,
+        property.price_label,
+        property.status,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(searchTerm)
+  );
+
+  // ========================================
+  // LOADING SCREEN
+  // ========================================
+
   if (loading) {
     return (
-      <p role="status" className="grid min-h-screen place-items-center bg-beige font-serif text-2xl">
-        Loading dashboard…
-      </p>
+      <div className="grid min-h-screen place-items-center bg-background">
+
+        <div className="text-center">
+
+          <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-border-main border-t-champagne" />
+
+          <p
+            role="status"
+            className="font-serif text-2xl text-foreground"
+          >
+            Loading dashboard...
+          </p>
+
+        </div>
+
+      </div>
     );
   }
 
   if (dashboardError) {
-    return <p role="alert" className="p-6 text-red-700">{dashboardError}</p>;
+    return (
+      <div className="min-h-screen bg-background p-8">
+
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+        >
+          {dashboardError}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-5 rounded-md bg-charcoal px-5 py-3 text-sm text-warm-white"
+        >
+          Refresh Dashboard
+        </button>
+
+      </div>
+    );
   }
 
-  const tabs: { id: AdminTab; label: string }[] = [
-    { id: "properties", label: "Properties" },
+  // ========================================
+  // DASHBOARD TABS
+  // ========================================
+
+  const tabs: {
+    id: AdminTab;
+    label: string;
+  }[] = [
     {
-      id: "inquiries",
-      label: loadErrors.inquiries ? "Buyer Leads" : `Buyer Leads (${inquiries.length})`,
+      id: "properties",
+      label: `Properties (${properties.length})`,
     },
     {
-      id: "seller_leads",
-      label: loadErrors.seller_leads
-        ? "Seller Leads"
-        : `Seller Leads (${sellerLeads.length})`,
+      id: "builders",
+      label: "Builders",
     },
-    { id: "builders", label: "Builders" },
   ];
 
-  const tabError = activeTab === "builders" ? undefined : loadErrors[activeTab];
+  // ========================================
+  // ADMIN DASHBOARD
+  // ========================================
 
   return (
-    <div className="min-h-screen bg-beige text-charcoal">
+    <div className="min-h-screen bg-background text-foreground">
+
+      {/* Admin Header */}
+
       <header className="bg-charcoal text-warm-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <span className="font-serif text-xl tracking-wide">RAON ADMIN</span>
+
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+
+          <div>
+
+            <span className="font-serif text-xl tracking-wide">
+              RAON ADMIN
+            </span>
+
+            <p className="mt-1 text-[10px] uppercase tracking-widest text-champagne">
+              Property Management
+            </p>
+
+          </div>
+
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/" className="hover:underline">
-              View website
+
+            <Link
+              href="/"
+              className="transition-colors hover:text-champagne"
+            >
+              View Website
             </Link>
+
             <button
               type="button"
               disabled={signingOut}
               onClick={handleLogout}
-              className="rounded bg-champagne px-4 py-2 font-medium text-charcoal disabled:opacity-60"
+              className="rounded-md bg-champagne px-4 py-2 font-medium text-charcoal transition-colors hover:bg-white disabled:opacity-60"
             >
-              {signingOut ? "Signing out…" : "Sign out"}
+              {signingOut
+                ? "Signing out..."
+                : "Sign out"}
             </button>
+
           </div>
+
         </div>
+
       </header>
 
+      {/* Dashboard Content */}
+
       <main className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
+
+        {/* Page Heading */}
+
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-serif text-3xl sm:text-4xl">Dashboard</h1>
+
+          <div>
+
+            <h1 className="font-serif text-3xl sm:text-4xl">
+              Dashboard
+            </h1>
+
+            <p className="mt-2 text-sm text-foreground/60">
+              Manage your properties and builders.
+            </p>
+
+          </div>
+
           {activeTab === "properties" && (
+
             <Link
               href="/admin/add"
-              className="rounded bg-charcoal px-4 py-2.5 text-sm font-medium text-warm-white"
+              className="rounded-md bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
             >
-              + Add property
+              + Add Property
             </Link>
+
           )}
+
         </div>
 
-        <nav aria-label="Dashboard sections" className="flex flex-wrap gap-2 border-b border-charcoal/15">
+        {/* Properties and Builders Tabs */}
+
+        <nav
+          aria-label="Dashboard sections"
+          className="flex flex-wrap gap-5 border-b border-border-main"
+        >
+
           {tabs.map(({ id, label }) => (
+
             <button
               key={id}
               type="button"
               aria-pressed={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`border-b-2 px-3 py-3 text-sm ${
+              onClick={() => {
+                setActiveTab(id);
+                setActionError("");
+              }}
+              className={`border-b-2 px-3 py-4 text-sm transition-colors ${
                 activeTab === id
-                  ? "border-charcoal font-semibold text-charcoal"
-                  : "border-transparent text-charcoal-light hover:border-champagne"
+                  ? "border-champagne font-semibold text-champagne"
+                  : "border-transparent text-foreground/60 hover:border-champagne hover:text-champagne"
               }`}
             >
               {label}
             </button>
+
           ))}
+
         </nav>
 
+        {/* Error Message */}
+
         {actionError && (
-          <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-800">
+
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
             {actionError}
           </p>
+
         )}
 
-        {tabError && (
-          <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-800">
-            {tabError} Refresh the page to try again.
-          </p>
-        )}
+        {/* ========================================
+            PROPERTIES SECTION
+        ======================================== */}
 
-        {activeTab === "properties" && !tabError && (
-          <div className={tableWrapperClass}>
-            {properties.length === 0 ? (
-              <p className="p-6 text-sm">No properties added yet.</p>
-            ) : (
-              <table className={tableClass}>
-                <thead className={headerClass}>
-                  <tr>
-                    <th scope="col" className={cellClass}>Property</th>
-                    <th scope="col" className={cellClass}>Location</th>
-                    <th scope="col" className={cellClass}>Price</th>
-                    <th scope="col" className={cellClass}>Status</th>
-                    <th scope="col" className={`${cellClass} text-right`}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-charcoal/10">
-                  {properties.map((property) => (
-                    <tr key={property.id}>
-                      <td className={cellClass}>
-                        <div className="flex items-center gap-3">
-                          {property.images?.[0] ? (
-                            // Listing images can come from external storage hosts.
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={property.images[0]}
-                              alt=""
-                              loading="lazy"
-                              className="h-12 w-16 shrink-0 rounded object-cover"
-                            />
-                          ) : (
-                            <span className="grid h-12 w-16 shrink-0 place-items-center rounded bg-beige text-xs">
-                              No photo
-                            </span>
-                          )}
-                          <span className="font-medium">{property.title}</span>
-                        </div>
-                      </td>
-                      <td className={cellClass}>
-                        {[property.location_area, property.location_city].filter(Boolean).join(", ") || "—"}
-                      </td>
-                      <td className={cellClass}>{property.price_label || "—"}</td>
-                      <td className={`${cellClass} capitalize`}>
-                        {property.status || "Available"}
-                      </td>
-                      <td className={`${cellClass} text-right`}>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${property.title}`}
-                          disabled={deletingId !== null}
-                          onClick={() => handleDeleteProperty(property)}
-                          className="text-red-700 underline underline-offset-4 disabled:opacity-50"
-                        >
-                          {deletingId === property.id ? "Deleting…" : "Delete"}
-                        </button>
-                      </td>
+        {activeTab === "properties" && (
+
+          <>
+
+            {/* Search Properties */}
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+
+              <div className="relative w-full max-w-md">
+
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-4-4" />
+                </svg>
+
+                <input
+                  type="search"
+                  aria-label="Search properties"
+                  value={search}
+                  onChange={(e) =>
+                    setSearch(e.target.value)
+                  }
+                  placeholder="Search property, city or location..."
+                  className="w-full rounded-md border border-border-main bg-card py-3 pl-10 pr-4 text-sm outline-none focus:border-champagne"
+                />
+
+              </div>
+
+              <p className="text-sm text-foreground/60">
+
+                Showing {filteredProperties.length} of{" "}
+                {properties.length} properties
+
+              </p>
+
+            </div>
+
+            {/* Property Table */}
+
+            <div className="overflow-x-auto rounded-lg border border-border-main bg-card">
+
+              {filteredProperties.length === 0 ? (
+
+                <div className="p-12 text-center">
+
+                  <h2 className="font-serif text-xl">
+
+                    {properties.length === 0
+                      ? "No properties added yet"
+                      : "No matching properties"}
+
+                  </h2>
+
+                  <p className="mt-3 text-sm text-foreground/60">
+
+                    {properties.length === 0
+                      ? "Add your first property to get started."
+                      : "Try searching for another property or location."}
+
+                  </p>
+
+                  {properties.length === 0 ? (
+
+                    <Link
+                      href="/admin/add"
+                      className="mt-5 inline-block rounded-md bg-charcoal px-5 py-3 text-sm text-warm-white hover:bg-champagne hover:text-charcoal"
+                    >
+                      + Add Property
+                    </Link>
+
+                  ) : (
+
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="mt-5 text-sm text-champagne underline"
+                    >
+                      Clear Search
+                    </button>
+
+                  )}
+
+                </div>
+
+              ) : (
+
+                <table className="w-full min-w-[56rem] text-left text-sm">
+
+                  <thead className="border-b border-border-main bg-background text-foreground/70">
+
+                    <tr>
+
+                      <th scope="col" className="px-5 py-4">
+                        Property
+                      </th>
+
+                      <th scope="col" className="px-5 py-4">
+                        Location
+                      </th>
+
+                      <th scope="col" className="px-5 py-4">
+                        Price
+                      </th>
+
+                      <th scope="col" className="px-5 py-4">
+                        Status
+                      </th>
+
+                      <th scope="col" className="px-5 py-4 text-right">
+                        Actions
+                      </th>
+
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        )}
 
-        {activeTab === "inquiries" && !tabError && (
-          <LeadTable
-            personHeading="Customer"
-            detailsHeading="Property"
-            emptyMessage="No buyer leads yet."
-            leads={inquiries.map((lead) => {
-              const property = Array.isArray(lead.properties)
-                ? lead.properties[0]
-                : lead.properties;
+                  </thead>
 
-              return { ...lead, details: property?.title || "General inquiry" };
-            })}
-          />
-        )}
+                  <tbody className="divide-y divide-border-main">
 
-        {activeTab === "seller_leads" && !tabError && (
-          <LeadTable
-            personHeading="Owner"
-            detailsHeading="Property details"
-            emptyMessage="No seller leads yet."
-            leads={sellerLeads.map((lead) => ({
-              ...lead,
-              details: [lead.property_type, lead.location].filter(Boolean).join(" · "),
-              price: lead.expected_price,
-            }))}
-          />
-        )}
+                    {filteredProperties.map((property) => (
 
-        {activeTab === "builders" && <AdminBuilders />}
-      </main>
-    </div>
-  );
-}
+                      <tr
+                        key={property.id}
+                        className="transition-colors hover:bg-background/70"
+                      >
 
-function LeadTable({
-  personHeading,
-  detailsHeading,
-  emptyMessage,
-  leads,
-}: {
-  personHeading: string;
-  detailsHeading: string;
-  emptyMessage: string;
-  leads: (Lead & { details: string; price?: string | number | null })[];
-}) {
-  return (
-    <div className={tableWrapperClass}>
-      {leads.length === 0 ? (
-        <p className="p-6 text-sm">{emptyMessage}</p>
-      ) : (
-        <table className={tableClass}>
-          <thead className={headerClass}>
-            <tr>
-              {["Date", personHeading, "Contact", detailsHeading, "Message"].map(
-                (heading) => (
-                  <th key={heading} scope="col" className={cellClass}>
-                    {heading}
-                  </th>
-                ),
+                        {/* Property Image and Name */}
+
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center gap-4">
+
+                            <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md">
+
+                              {property.images?.[0] ? (
+
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={property.images[0]}
+                                  alt={property.title}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+
+                              ) : (
+
+                                <div className="grid h-full w-full place-items-center bg-background text-xs text-foreground/50">
+                                  No Photo
+                                </div>
+
+                              )}
+
+                              {!!property.images?.length && (
+
+                                <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+                                  {property.images.length} Photos
+                                </span>
+
+                              )}
+
+                            </div>
+
+                            <span className="max-w-[240px] font-medium">
+                              {property.title}
+                            </span>
+
+                          </div>
+
+                        </td>
+
+                        {/* Location */}
+
+                        <td className="px-5 py-4">
+
+                          {[
+                            property.location_area,
+                            property.location_city,
+                          ]
+                            .filter(Boolean)
+                            .join(", ") || "—"}
+
+                        </td>
+
+                        {/* Price */}
+
+                        <td className="whitespace-nowrap px-5 py-4 font-medium text-champagne">
+
+                          {property.price_label || "—"}
+
+                        </td>
+
+                        {/* Property Status */}
+
+                        <td className="px-5 py-4">
+
+                          <span className="inline-block rounded-full border border-border-main bg-background px-3 py-1 text-xs capitalize">
+
+                            {property.status || "Available"}
+
+                          </span>
+
+                        </td>
+
+                        {/* Edit and Delete Actions */}
+
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center justify-end gap-3">
+
+                            {/* Edit Property */}
+
+                            <Link
+                              href={`/admin/edit/${encodeURIComponent(String(property.id))}`}
+                              aria-label={`Edit ${property.title}`}
+                              className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-700 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+                            >
+
+                              <svg
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m16 3 5 5" />
+                                <path d="M4 20l4-1L21 6l-5-5L3 14l-1 6z" />
+                              </svg>
+
+                              Edit
+
+                            </Link>
+
+                            {/* Delete Property */}
+
+                            <button
+                              type="button"
+                              aria-label={`Delete ${property.title}`}
+                              disabled={deletingId !== null}
+                              onClick={() =>
+                                handleDeleteProperty(property)
+                              }
+                              className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+
+                              <svg
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M3 6h18" />
+                                <path d="M8 6V4h8v2" />
+                                <path d="m19 6-1 14H6L5 6" />
+                                <path d="M10 10v6" />
+                                <path d="M14 10v6" />
+                              </svg>
+
+                              {deletingId === property.id
+                                ? "Deleting..."
+                                : "Delete"}
+
+                            </button>
+
+                          </div>
+
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+
+                </table>
+
               )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-charcoal/10">
-            {leads.map((lead) => (
-              <tr key={lead.id}>
-                <td className={`${cellClass} whitespace-nowrap`}>
-                  {new Date(lead.created_at).toLocaleDateString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                  })}
-                </td>
-                <td className={`${cellClass} font-medium`}>{lead.name}</td>
-                <td className={cellClass}>
-                  {lead.email && <div>{lead.email}</div>}
-                  {lead.phone && <div>{lead.phone}</div>}
-                  {!lead.email && !lead.phone && "—"}
-                </td>
-                <td className={cellClass}>
-                  <div>{lead.details || "—"}</div>
-                  {lead.price != null && <div className="font-medium">{lead.price}</div>}
-                </td>
-                <td className={`${cellClass} max-w-xs whitespace-pre-wrap break-words`}>
-                  {lead.message || "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+
+            </div>
+
+          </>
+
+        )}
+
+        {/* ========================================
+            BUILDERS SECTION
+        ======================================== */}
+
+        {activeTab === "builders" && (
+          <AdminBuilders />
+        )}
+
+      </main>
+
+      {/* Admin Footer */}
+
+      <footer className="mx-auto max-w-7xl border-t border-border-main px-5 py-6 text-center text-xs text-foreground/50">
+
+        © {new Date().getFullYear()} RAON ESTATE.
+        Admin Management System.
+
+      </footer>
+
     </div>
   );
 }

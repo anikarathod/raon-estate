@@ -4,11 +4,33 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import BuilderMarquee from "@/components/BuilderMarquee";
-import HeroSearch from "@/components/HeroSearch";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import Navbar from "@/components/Navbar";
 import PropertyCard from "@/components/PropertyCard";
 import { supabase } from "@/lib/supabase";
+
+// ========================================
+// HERO CITY BUTTONS
+// ========================================
+
+const heroCities = [
+  {
+    name: "Hyderabad",
+    value: "Hyderabad",
+  },
+  {
+    name: "Goa",
+    value: "Goa",
+  },
+  {
+    name: "Bangalore",
+    value: "Bengaluru",
+  },
+];
+
+// ========================================
+// LOCATIONS
+// ========================================
 
 const locations = [
   {
@@ -38,16 +60,10 @@ const footerLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
-const defaultBuilders = [
-  "Prestige Group",
-  "Sobha Realty",
-  "Lodha",
-  "Godrej Properties",
-  "Brigade Group",
-  "DLF",
-];
+// ========================================
+// FETCH RECENT PROPERTIES
+// ========================================
 
-// Fetch recent properties
 function getRecentProperties() {
   return supabase
     .from("properties")
@@ -57,7 +73,10 @@ function getRecentProperties() {
     .limit(3);
 }
 
-// Featured properties
+// ========================================
+// FEATURED PROPERTIES
+// ========================================
+
 async function FeaturedProperties() {
   const featured = await getRecentProperties().eq(
     "is_featured",
@@ -88,17 +107,22 @@ async function FeaturedProperties() {
 
   return (
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+
       {properties.map((property) => (
         <PropertyCard
           key={property.id}
           property={property}
         />
       ))}
+
     </div>
   );
 }
 
-// Explore locations
+// ========================================
+// EXPLORE LOCATIONS
+// ========================================
+
 async function ExploreLocations() {
   const results = await Promise.all(
     locations.map(async (location) => {
@@ -119,6 +143,7 @@ async function ExploreLocations() {
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
+
       {results.map(({ city, image, count }) => {
         const href =
           count === 0
@@ -140,6 +165,7 @@ async function ExploreLocations() {
             href={href}
             className="group relative isolate flex min-h-[320px] items-end overflow-hidden bg-card p-8 lg:min-h-[400px]"
           >
+
             <Image
               src={image}
               alt={city}
@@ -152,22 +178,29 @@ async function ExploreLocations() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
 
             <div className="relative text-white">
+
               <h3 className="mb-2 font-serif text-3xl">
-                {city}
+                {city === "Bengaluru" ? "Bangalore" : city}
               </h3>
 
               <p className="text-sm uppercase tracking-widest text-champagne">
                 {label}
               </p>
+
             </div>
+
           </Link>
         );
       })}
+
     </div>
   );
 }
 
-// Builders
+// ========================================
+// BUILDERS FROM SUPABASE
+// ========================================
+
 async function HomepageBuilders() {
   const { data, error } = await supabase
     .from("builders")
@@ -177,123 +210,172 @@ async function HomepageBuilders() {
     .order("name", { ascending: true });
 
   if (error || !data || data.length === 0) {
-    return <BuilderMarquee builders={defaultBuilders} />;
+    return null;
   }
 
-  return (
-    <BuilderMarquee
-      builders={Array.from(
-        new Set(
-          data
-            .map(({ name }) => name.trim())
-            .filter(Boolean)
-        )
-      )}
-    />
+  const builders = Array.from(
+    new Set(
+      data
+        .map(({ name }) => name.trim())
+        .filter(Boolean)
+    )
   );
+
+  if (builders.length === 0) {
+    return null;
+  }
+
+  return <BuilderMarquee builders={builders} />;
 }
 
-// Homepage
+// ========================================
+// HOMEPAGE
+// ========================================
+
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col bg-background font-sans">
 
+      {/* NAVIGATION BAR */}
+
       <Navbar />
 
       {/* ========================================
-          1. NEW HERO SECTION
+          1. HERO SECTION
       ======================================== */}
 
       <section className="relative isolate flex min-h-[85svh] items-center overflow-hidden bg-charcoal px-5 pb-28 pt-32 sm:px-8 sm:pt-40">
 
-        {/* Automatic background slideshow */}
+        {/* AUTOMATIC BACKGROUND SLIDESHOW */}
+
         <HeroSlideshow />
 
-        {/* Hero content */}
+        {/* HERO CONTENT */}
+
         <div className="relative z-10 mx-auto w-full max-w-6xl text-center text-white">
 
-          {/* Locations */}
-          <p className="mb-5 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
-            Goa • Hyderabad • Bengaluru
+          {/* TOP TAGLINE */}
+
+          <p className="mb-6 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
+            Exceptional Properties. Extraordinary Living.
           </p>
 
-          {/* Main heading */}
+          {/* MAIN HEADING */}
+
           <h1 className="mx-auto max-w-5xl font-serif text-4xl leading-tight drop-shadow-xl sm:text-6xl lg:text-7xl">
+
             Discover Your Dream Home.
-            <span className="block">
+
+            <span className="mt-2 block">
               Invest in Your Future.
             </span>
+
           </h1>
 
-          {/* Description */}
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+          {/* HERO DESCRIPTION */}
+
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+
             Discover exceptional properties across
             India&apos;s most sought-after destinations
             with Raon Estate.
+
           </p>
 
-          {/* Property search */}
-          <div className="mx-auto mt-10 max-w-5xl">
-            <HeroSearch />
+          {/* CITY BUTTONS */}
+
+          <div className="mx-auto mt-12 w-full max-w-3xl">
+
+            <p className="mb-6 text-xs font-medium uppercase tracking-[0.25em] text-white/90 sm:text-sm">
+
+              Choose Your Preferred Location
+
+            </p>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+              {heroCities.map((city) => (
+
+                <Link
+                  key={city.value}
+                  href={`/properties?city=${encodeURIComponent(city.value)}`}
+                  className="group flex min-h-[64px] items-center justify-center gap-3 rounded-lg border border-champagne bg-champagne px-6 py-5 text-base font-semibold text-charcoal shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-white hover:bg-white hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                >
+
+                  {/* LOCATION ICON */}
+
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+
+                  {/* CITY NAME */}
+
+                  <span>{city.name}</span>
+
+                  {/* ARROW ICON */}
+
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="transition-transform duration-300 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+
+                </Link>
+
+              ))}
+
+            </div>
+
           </div>
 
         </div>
+
       </section>
 
       {/* ========================================
-          2. STATISTICS BAR
+          2. BUILDERS MARQUEE
+          DIRECTLY BELOW HERO
       ======================================== */}
 
-      <section className="border-b border-border-main bg-card py-10">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 divide-x divide-border-main px-5 text-center sm:px-8 md:grid-cols-4">
-
-          <div>
-            <p className="mb-2 font-serif text-3xl text-champagne sm:text-4xl">
-              ₹500Cr+
-            </p>
-            <p className="text-xs uppercase tracking-widest text-foreground/60">
-              Properties Sold
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2 font-serif text-3xl text-champagne sm:text-4xl">
-              15+
-            </p>
-            <p className="text-xs uppercase tracking-widest text-foreground/60">
-              Years Experience
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2 font-serif text-3xl text-champagne sm:text-4xl">
-              100%
-            </p>
-            <p className="text-xs uppercase tracking-widest text-foreground/60">
-              Client Satisfaction
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2 font-serif text-3xl text-champagne sm:text-4xl">
-              3
-            </p>
-            <p className="text-xs uppercase tracking-widest text-foreground/60">
-              Prime Locations
-            </p>
-          </div>
-
-        </div>
-      </section>
+      <Suspense fallback={null}>
+        <HomepageBuilders />
+      </Suspense>
 
       {/* ========================================
           3. ABOUT RAON ESTATE
       ======================================== */}
 
       <section className="bg-background px-5 py-24 sm:px-8">
+
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16">
 
+          {/* ABOUT IMAGE */}
+
           <div className="relative h-[400px] w-full overflow-hidden lg:h-[600px] lg:w-1/2">
+
             <Image
               src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"
               alt="Luxury Interior"
@@ -302,32 +384,43 @@ export default function Home() {
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-cover"
             />
+
           </div>
+
+          {/* ABOUT CONTENT */}
 
           <div className="w-full lg:w-1/2">
 
             <h2 className="mb-6 font-serif text-4xl leading-tight text-foreground sm:text-5xl">
+
               A Legacy of Excellence in Real Estate
+
             </h2>
 
             <p className="mb-6 leading-relaxed text-foreground/70">
+
               RAON ESTATE is a premier real estate advisory
               firm specializing in the acquisition and sale
               of exceptional properties. We believe that
               finding a home is more than a transaction;
               it is a curation of lifestyle, architecture,
               and investment.
+
             </p>
 
             <Link
               href="/about"
               className="inline-block border-b border-champagne pb-1 text-sm uppercase tracking-widest text-champagne transition-all hover:border-foreground hover:text-foreground"
             >
+
               Discover Our Story
+
             </Link>
 
           </div>
+
         </div>
+
       </section>
 
       {/* ========================================
@@ -335,19 +428,24 @@ export default function Home() {
       ======================================== */}
 
       <section className="bg-background px-5 py-20 sm:px-8">
+
         <div className="mx-auto max-w-7xl">
 
           <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-border-main pb-5">
 
             <h2 className="font-serif text-3xl text-foreground sm:text-4xl">
+
               Selected Properties
+
             </h2>
 
             <Link
               href="/properties"
               className="border-b border-foreground pb-1 text-sm uppercase tracking-widest text-foreground transition-all hover:border-champagne hover:text-champagne"
             >
+
               View All Properties
+
             </Link>
 
           </div>
@@ -359,10 +457,13 @@ export default function Home() {
               </p>
             }
           >
+
             <FeaturedProperties />
+
           </Suspense>
 
         </div>
+
       </section>
 
       {/* ========================================
@@ -370,10 +471,13 @@ export default function Home() {
       ======================================== */}
 
       <section className="border-y border-border-main bg-card px-5 py-20 sm:px-8">
+
         <div className="mx-auto max-w-7xl">
 
           <h2 className="mb-10 font-serif text-3xl text-foreground sm:text-4xl">
+
             Explore by Location
+
           </h2>
 
           <Suspense
@@ -383,22 +487,17 @@ export default function Home() {
               </p>
             }
           >
+
             <ExploreLocations />
+
           </Suspense>
 
         </div>
+
       </section>
 
       {/* ========================================
-          6. BUILDERS MARQUEE
-      ======================================== */}
-
-      <Suspense fallback={null}>
-        <HomepageBuilders />
-      </Suspense>
-
-      {/* ========================================
-          7. SELL YOUR PROPERTY
+          6. SELL YOUR PROPERTY
       ======================================== */}
 
       <section className="relative overflow-hidden bg-charcoal px-5 py-24 text-center text-warm-white sm:px-8 dark:border-y dark:border-border-main dark:bg-card">
@@ -408,26 +507,33 @@ export default function Home() {
         <div className="relative z-10 mx-auto max-w-3xl">
 
           <h2 className="mb-6 font-serif text-4xl sm:text-5xl">
+
             Looking to sell your premium property?
+
           </h2>
 
           <p className="mb-10 text-lg text-gray-300 dark:text-foreground/70">
+
             Connect with our luxury specialists to get
             the best value for your home.
+
           </p>
 
           <Link
             href="/contact"
             className="inline-block bg-champagne px-10 py-4 text-sm font-medium uppercase tracking-widest text-charcoal transition-colors hover:bg-white"
           >
+
             Contact Us
+
           </Link>
 
         </div>
+
       </section>
 
       {/* ========================================
-          8. FOOTER
+          7. FOOTER
       ======================================== */}
 
       <footer className="mt-auto border-t border-border-main bg-card px-5 py-16 text-foreground sm:px-8">
@@ -436,76 +542,101 @@ export default function Home() {
 
           <div className="flex flex-wrap justify-between gap-x-12 gap-y-10">
 
-            {/* Company details */}
+            {/* COMPANY DETAILS */}
+
             <div>
 
               <Link
                 href="/"
                 className="font-serif text-2xl font-bold tracking-widest"
               >
+
                 RAON{" "}
+
                 <span className="font-light text-champagne">
                   ESTATE
                 </span>
+
               </Link>
 
               <p className="mt-4 max-w-xs text-sm font-light leading-relaxed text-foreground/60">
+
                 Discover exceptional properties in Goa,
                 Hyderabad, and Bengaluru. Your premium
                 real estate partner.
+
               </p>
 
             </div>
 
-            {/* Quick links */}
+            {/* QUICK LINKS */}
+
             <nav aria-label="Footer">
 
               <h4 className="mb-4 text-sm uppercase tracking-widest text-champagne">
+
                 Quick Links
+
               </h4>
 
               <ul className="space-y-3 text-sm font-light text-foreground/60">
 
                 {footerLinks.map(({ href, label }) => (
+
                   <li key={href}>
+
                     <Link
                       href={href}
                       className="transition-colors hover:text-champagne"
                     >
+
                       {label}
+
                     </Link>
+
                   </li>
+
                 ))}
 
               </ul>
+
             </nav>
 
-            {/* Contact details */}
+            {/* CONTACT DETAILS */}
+
             <address className="space-y-3 text-sm font-light not-italic text-foreground/60">
 
               <h4 className="mb-4 text-sm uppercase tracking-widest text-champagne">
+
                 Contact
+
               </h4>
 
               <a
                 href="mailto:raonestate@gmail.com"
                 className="block transition-colors hover:text-champagne"
               >
+
                 raonestate@gmail.com
+
               </a>
 
               <a
                 href="tel:+916305370324"
                 className="block transition-colors hover:text-champagne"
               >
+
                 +91 63053 70324
+
               </a>
 
               <a
                 href="https://raonestate.in"
                 className="block transition-colors hover:text-champagne"
               >
+
                 www.raonestate.in
+
               </a>
 
             </address>
@@ -513,11 +644,14 @@ export default function Home() {
           </div>
 
           <p className="mt-16 border-t border-border-main pt-8 text-sm font-light text-foreground/40">
+
             © {new Date().getFullYear()} RAON ESTATE.
             All rights reserved.
+
           </p>
 
         </div>
+
       </footer>
 
     </main>
