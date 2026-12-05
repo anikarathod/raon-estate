@@ -96,14 +96,9 @@ export default function Home() {
     <main className="min-h-screen flex flex-col font-sans bg-background">
       <Navbar />
 
-      {/* Hero Section */}
+      {/* 1. HERO SECTION */}
       <section className="relative isolate flex min-h-[85svh] items-center bg-charcoal px-5 pb-16 pt-32 sm:px-8 sm:pb-24 sm:pt-40">
         <Image src={heroImage} alt="Hero" fill unoptimized priority sizes="100vw" className="object-cover object-center" />
-        
-        {/* 
-          FIXED: This overlay provides a rich, dark shade over the image 
-          to ensure the white text and search bar pop beautifully.
-        */}
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent dark:from-background dark:via-transparent" />
 
@@ -120,7 +115,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Stats Bar */}
+      {/* 2. STATS BAR */}
       <section className="bg-card border-b border-border-main py-10">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-border-main">
           <div>
@@ -142,7 +137,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Split About Section */}
+      {/* 3. SPLIT ABOUT SECTION */}
       <section className="bg-background px-5 py-24 sm:px-8">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
           <div className="w-full lg:w-1/2 h-[400px] lg:h-[600px] relative overflow-hidden">
@@ -170,7 +165,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Selected Properties */}
+      {/* 4. FEATURED PROPERTIES */}
       <section className="bg-background px-5 py-20 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-border-main pb-5">
@@ -185,7 +180,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Explore by Location */}
+      {/* 5. EXPLORE BY LOCATION */}
       <section className="bg-card px-5 py-20 sm:px-8 border-y border-border-main">
         <div className="mx-auto max-w-7xl">
           <h2 className="mb-10 font-serif text-3xl text-foreground sm:text-4xl">Explore by location</h2>
@@ -195,11 +190,12 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 6. EXPLORE BUILDERS (Marquee) */}
       <Suspense fallback={null}>
         <HomepageBuilders />
       </Suspense>
 
-      {/* Luxury CTA Band */}
+      {/* 7. LUXURY CTA BAND */}
       <section className="bg-charcoal text-warm-white py-24 px-5 sm:px-8 text-center relative overflow-hidden dark:bg-card dark:border-y dark:border-border-main">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-20" />
         <div className="relative z-10 max-w-3xl mx-auto">
@@ -214,7 +210,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* 8. FOOTER */}
       <footer className="bg-card px-5 py-16 text-foreground sm:px-8 mt-auto border-t border-border-main">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-wrap justify-between gap-x-12 gap-y-10">
