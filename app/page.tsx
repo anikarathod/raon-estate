@@ -12,6 +12,7 @@ const heroImage = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?
 
 const locations = [
   { city: "Goa", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80" },
+  // FIXED: Changed Hyderabad to a real cityscape
   { city: "Hyderabad", image: "https://images.unsplash.com/photo-1572445271230-a78b5944a659?auto=format&fit=crop&w=800&q=80" },
   { city: "Bengaluru", image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=800&q=80" },
 ];
@@ -22,6 +23,9 @@ const footerLinks = [
   { href: "/about", label: "About us" },
   { href: "/contact", label: "Contact" },
 ];
+
+// Fallback builders in case the database is empty
+const defaultBuilders = ["Prestige Group", "Sobha Realty", "Lodha", "Godrej Properties", "Brigade Group", "DLF"];
 
 function getRecentProperties() {
   return supabase.from("properties").select("*").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(3);
@@ -66,7 +70,7 @@ async function ExploreLocations() {
 
         return (
           <Link key={city} href={href} className="group relative isolate flex min-h-[320px] items-end overflow-hidden bg-card p-8 lg:min-h-[400px]">
-            <Image src={image} alt="" fill unoptimized sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+            <Image src={image} alt={city} fill unoptimized sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
             <div className="relative text-white">
               <h3 className="font-serif text-3xl mb-2">{city}</h3>
@@ -81,9 +85,12 @@ async function ExploreLocations() {
 
 async function HomepageBuilders() {
   const { data, error } = await supabase.from("builders").select("name").eq("is_active", true).order("sort_order", { ascending: true }).order("name", { ascending: true });
+  
+  // Use real builders from DB or fallback
   if (error || !data || data.length === 0) {
-    return <BuilderMarquee builders={["Prestige Group", "Sobha Realty", "Lodha", "Godrej Properties", "Brigade Group", "DLF"]} />;
+    return <BuilderMarquee builders={defaultBuilders} />;
   }
+  
   return <BuilderMarquee builders={Array.from(new Set(data.map(({ name }) => name.trim()).filter(Boolean)))} />;
 }
 
@@ -94,14 +101,16 @@ export default function Home() {
 
       {/* Hero Section */}
       <section className="relative isolate flex min-h-[85svh] items-center bg-background px-5 pb-16 pt-32 sm:px-8 sm:pb-24 sm:pt-40">
-        <Image src={heroImage} alt="" fill unoptimized priority sizes="100vw" className="object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/30" />
+        <Image src={heroImage} alt="Hero" fill unoptimized priority sizes="100vw" className="object-cover object-center" />
+        
+        {/* The overlay: We use charcoal/80 here so the text is always visible in both light and dark modes */}
+        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/70 to-charcoal/30 dark:from-background/95 dark:via-background/80 dark:to-background/30" />
 
-        <div className="relative mx-auto w-full max-w-7xl text-foreground">
+        <div className="relative mx-auto w-full max-w-7xl text-warm-white dark:text-foreground">
           <h1 className="max-w-3xl font-serif text-5xl leading-tight sm:text-6xl lg:text-7xl drop-shadow-lg">
             Find your next home with Raon Estate
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/80 drop-shadow-md">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-200 dark:text-foreground/80 drop-shadow-md">
             Explore villas, apartments, and residential plots in Goa, Hyderabad, and Bengaluru.
           </p>
           <div className="mt-10 max-w-4xl shadow-2xl">
@@ -110,7 +119,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NEW: Stats & Trust Bar */}
+      {/* Stats Bar */}
       <section className="bg-card border-b border-border-main py-10">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-border-main">
           <div>
@@ -132,10 +141,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* NEW: Split About Section */}
+      {/* FIXED: Split About Section */}
       <section className="bg-background px-5 py-24 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-16">
-          <div className="w-full lg:w-1/2 h-[500px] relative">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+          {/* Added proper sizing to this container so the image doesn't break */}
+          <div className="w-full lg:w-1/2 h-[400px] lg:h-[600px] relative overflow-hidden">
             <Image 
               src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80" 
               alt="Luxury Interior" 
@@ -189,12 +199,12 @@ export default function Home() {
         <HomepageBuilders />
       </Suspense>
 
-      {/* NEW: Luxury CTA Band */}
-      <section className="bg-charcoal text-warm-white py-24 px-5 sm:px-8 text-center relative overflow-hidden">
+      {/* Luxury CTA Band */}
+      <section className="bg-charcoal text-warm-white py-24 px-5 sm:px-8 text-center relative overflow-hidden dark:bg-card dark:border-y dark:border-border-main">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-20" />
         <div className="relative z-10 max-w-3xl mx-auto">
           <h2 className="font-serif text-4xl sm:text-5xl mb-6">Looking to sell your premium property?</h2>
-          <p className="text-gray-300 mb-10 text-lg">Connect with our luxury specialists to get the best value for your home.</p>
+          <p className="text-gray-300 mb-10 text-lg dark:text-foreground/70">Connect with our luxury specialists to get the best value for your home.</p>
           <Link 
             href="/contact" 
             className="inline-block bg-champagne text-charcoal px-10 py-4 uppercase tracking-widest text-sm font-medium hover:bg-white transition-colors"
