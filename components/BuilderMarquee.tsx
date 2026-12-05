@@ -1,53 +1,30 @@
 "use client";
 
-import { useState } from "react";
-
-type BuilderMarqueeProps = {
-  builders: readonly string[];
-};
-
-export default function BuilderMarquee({ builders }: BuilderMarqueeProps) {
-  const [paused, setPaused] = useState(false);
-
-  if (builders.length === 0) return null;
+export default function BuilderMarquee({ builders }: { builders: string[] }) {
+  // Duplicate the array to create a seamless infinite scroll effect
+  const duplicatedBuilders = [...builders, ...builders];
 
   return (
-    <section
-      className="builder-marquee"
-      aria-labelledby="builder-marquee-title"
-      data-paused={paused}
-    >
-      <div className="builder-marquee__header">
-        <h2 id="builder-marquee-title">Explore builders</h2>
-        <button
-          type="button"
-          className="builder-marquee__control"
-          onClick={() => setPaused((current) => !current)}
-        >
-          {paused ? "Resume motion" : "Pause motion"}
-        </button>
+    <section className="py-16 bg-warm-white border-t border-gray-200 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-10">
+        <h2 className="font-serif text-3xl text-charcoal sm:text-4xl text-center">
+          Explore builders
+        </h2>
+        <p className="text-gray-500 font-light text-center mt-2">
+          We partner with India's most trusted developers.
+        </p>
       </div>
 
-      <div className="builder-marquee__viewport">
-        <div className="builder-marquee__track">
-          <ul className="builder-marquee__list">
-            {builders.map((name) => (
-              <li key={name} className="builder-marquee__card">
-                {name}
-              </li>
-            ))}
-          </ul>
-
-          <ul
-            className="builder-marquee__list builder-marquee__list--duplicate"
-            aria-hidden="true"
-          >
-            {builders.map((name) => (
-              <li key={name} className="builder-marquee__card">
-                {name}
-              </li>
-            ))}
-          </ul>
+      <div className="relative flex overflow-x-hidden group">
+        <div className="animate-marquee whitespace-nowrap flex space-x-8 py-4">
+          {duplicatedBuilders.map((builder, index) => (
+            <div 
+              key={index}
+              className="flex-shrink-0 w-64 h-24 border border-gray-200 flex items-center justify-center bg-white shadow-sm"
+            >
+              <span className="font-serif text-lg text-charcoal">{builder}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

@@ -1,47 +1,107 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+
+const navigation = [
+  { href: "/properties", label: "Properties" },
+  { href: "/properties?category=new_project", label: "New Projects" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+];
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  const useSolidNav = pathname !== "/" || isOpen;
 
   return (
-    <>
-      <nav className="absolute top-0 w-full z-50 flex items-center justify-between px-6 py-6 md:px-8 text-warm-white">
-        {/* Logo */}
-        <Link href="/" className="text-xl md:text-2xl font-serif tracking-widest font-bold z-50 relative">
+    <nav
+      aria-label="Main navigation"
+      className={`absolute inset-x-0 top-0 z-50 ${
+        useSolidNav
+          ? "border-b border-charcoal/10 bg-warm-white text-charcoal"
+          : "bg-transparent text-warm-white"
+      }`}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isOpen) {
+          setIsOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+    >
+      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link
+          href="/"
+          onClick={() => setIsOpen(false)}
+          className="shrink-0 font-serif text-xl font-bold tracking-widest md:text-2xl"
+        >
           RAON <span className="font-light">ESTATE</span>
         </Link>
 
-        {/* Desktop Menu */}
-        <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest">
-          <Link href="/properties" className="hover:text-champagne transition-colors">Properties</Link>
-          <Link href="/properties?category=new_project" className="hover:text-champagne transition-colors">New Projects</Link>
-          <Link href="/about" className="hover:text-champagne transition-colors">About</Link>
-          <Link href="/contact" className="hover:text-champagne transition-colors">Contact</Link>
-        </div>
+        <ul className="hidden items-center gap-5 text-sm uppercase tracking-wider md:flex lg:gap-8">
+          {navigation.map(({ href, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
 
-        {/* Mobile Hamburger Button */}
-        <button 
-          onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden z-50 relative w-8 h-8 flex flex-col justify-center items-center space-y-1.5 focus:outline-none"
+        <button
+          ref={menuButton}
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls="raon-mobile-menu"
+          onClick={() => setIsOpen((open) => !open)}
+          className="inline-flex min-h-11 items-center gap-2 rounded border border-current px-3 text-sm font-medium md:hidden"
         >
-          <span className={`block w-6 h-[2px] bg-warm-white transition-transform duration-300 ${isOpen ? 'rotate-45 translate-y-[8px]' : ''}`}></span>
-          <span className={`block w-6 h-[2px] bg-warm-white transition-opacity duration-300 ${isOpen ? 'opacity-0' : ''}`}></span>
-          <span className={`block w-6 h-[2px] bg-warm-white transition-transform duration-300 ${isOpen ? '-rotate-45 -translate-y-[8px]' : ''}`}></span>
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            {isOpen ? (
+              <path d="m6 6 12 12M18 6 6 18" />
+            ) : (
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            )}
+          </svg>
+          {isOpen ? "Close" : "Menu"}
         </button>
-      </nav>
-
-      {/* Mobile Menu Overlay */}
-      <div className={`fixed inset-0 bg-charcoal z-40 flex flex-col items-center justify-center transition-transform duration-500 ease-in-out md:hidden ${isOpen ? 'translate-y-0' : '-translate-y-full'}`}>
-        <div className="flex flex-col space-y-8 text-center text-2xl font-serif text-warm-white uppercase tracking-widest">
-          <Link href="/properties" onClick={() => setIsOpen(false)} className="hover:text-champagne transition-colors">Properties</Link>
-          <Link href="/properties?category=new_project" onClick={() => setIsOpen(false)} className="hover:text-champagne transition-colors">New Projects</Link>
-          <Link href="/about" onClick={() => setIsOpen(false)} className="hover:text-champagne transition-colors">About</Link>
-          <Link href="/contact" onClick={() => setIsOpen(false)} className="hover:text-champagne transition-colors">Contact</Link>
-        </div>
       </div>
-    </>
+
+      <div
+        id="raon-mobile-menu"
+        hidden={!isOpen}
+        className="absolute inset-x-0 top-full border-b border-charcoal/10 bg-warm-white px-5 py-3 text-charcoal shadow-lg md:hidden"
+      >
+        <ul className="divide-y divide-charcoal/10">
+          {navigation.map(({ href, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={() => setIsOpen(false)}
+                className="flex min-h-12 items-center py-3 text-base font-medium"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
   );
 }

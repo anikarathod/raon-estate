@@ -1,6 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 
-// Define the shape of our property data
 export type Property = {
   id: string;
   title: string;
@@ -12,34 +12,113 @@ export type Property = {
   bathrooms: number;
   area_sqft: number;
   images: string[];
+  status?: string | null;
+  category?: string | null;
+  property_type?: string | null;
 };
 
+const propertyTypeLabels: Record<string, string> = {
+  apartment: "Residential apartment",
+  residential_apartment: "Residential apartment",
+  luxury_villa: "Luxury villa",
+  independent_house: "Independent house",
+  residential_plot: "Residential plot",
+  new_project: "New project",
+};
+
+const areaFormatter = new Intl.NumberFormat("en-IN");
+
 export default function PropertyCard({ property }: { property: Property }) {
-  // Fallback image if none exists
-  const imageUrl = property.images?.[0] || "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80";
+  const imageUrl = property.images?.find((image) => image?.trim())?.trim();
+  const city = property.location_city?.trim();
+  const locality = property.location_area?.trim();
+  const price = property.price_label?.trim() || "Price on request";
+
+  const status = property.status?.trim().replace(/[_-]+/g, " ");
+  const type = property.property_type?.trim() || property.category?.trim() || "";
+  const typeKey = type.toLowerCase().replace(/[\s-]+/g, "_");
+  const typeLabel = propertyTypeLabels[typeKey] || type.replace(/[_-]+/g, " ");
+
+  const specs = [
+    property.bedrooms > 0 ? `${property.bedrooms} BHK` : null,
+    property.bathrooms > 0
+      ? `${property.bathrooms} ${property.bathrooms === 1 ? "bath" : "baths"}`
+      : null,
+    property.area_sqft > 0
+      ? `${areaFormatter.format(property.area_sqft)} sq.ft`
+      : null,
+  ].filter(Boolean);
 
   return (
-    <Link href={`/properties/${property.slug}`} className="group cursor-pointer block">
-      <div className="relative h-[400px] overflow-hidden mb-4 bg-gray-200">
-        <img 
-          src={imageUrl} 
-          alt={property.title}
-          className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-105"
-        />
-        <div className="absolute top-4 right-4 bg-charcoal text-warm-white px-4 py-2 text-sm tracking-wider font-medium">
-          {property.price_label || "Price on Request"}
-        </div>
+    <Link
+      href={`/properties/${encodeURIComponent(property.slug)}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-charcoal/15 bg-warm-white text-charcoal shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-charcoal"
+    >
+      <div className="relative isolate aspect-square overflow-hidden bg-beige">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            unoptimized
+            className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+          />
+        ) : (
+          <div className="grid h-full place-items-center text-sm text-charcoal-light">
+            Photo coming soon
+          </div>
+        )}
+
+        {status && (
+          <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-md bg-charcoal/95 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-warm-white">
+            {status}
+          </span>
+        )}
       </div>
-      <div>
-        <p className="text-champagne text-sm tracking-widest uppercase mb-1">
-          {property.location_area}, {property.location_city}
+
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        {(typeLabel || city) && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            {typeLabel && (
+              <span className="text-xs font-semibold uppercase tracking-wider text-charcoal-light">
+                {typeLabel}
+              </span>
+            )}
+
+            {city && (
+              <span className="ml-auto rounded-full bg-beige px-3 py-1 text-xs font-medium">
+                {city}
+              </span>
+            )}
+          </div>
+        )}
+
+        <h3 className="text-xl font-semibold leading-snug sm:text-2xl">
+          {property.title}
+        </h3>
+
+        {locality && (
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-charcoal-light">
+            {locality}
+          </p>
+        )}
+
+        <p className="mt-4 text-xl font-bold tabular-nums sm:text-2xl">
+          {price}
         </p>
-        <h3 className="text-2xl font-serif text-charcoal mb-3">{property.title}</h3>
-        <div className="flex space-x-6 text-sm text-gray-500 font-light border-t border-gray-200 pt-3">
-          <span>{property.bedrooms} Beds</span>
-          <span>{property.bathrooms} Baths</span>
-          <span>{property.area_sqft} sq.ft</span>
-        </div>
+
+        {specs.length > 0 && (
+          <div className="mt-auto pt-5">
+            <ul
+              aria-label="Property specifications"
+              className="flex flex-wrap gap-x-5 gap-y-2 border-t border-charcoal/15 pt-4 text-sm text-charcoal-light"
+            >
+              {specs.map((spec) => (
+                <li key={spec}>{spec}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </Link>
   );
