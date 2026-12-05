@@ -1,21 +1,10 @@
 "use client";
 
-import { useState } from "react";
-
 export default function BuilderMarquee({ builders }: { builders: string[] }) {
-  const [isPaused, setIsPaused] = useState(false);
-
   return (
-    <section className="builder-marquee" data-paused={isPaused}>
+    <section className="builder-marquee">
       <div className="builder-marquee__header">
         <h2>Explore builders</h2>
-        <button
-          onClick={() => setIsPaused(!isPaused)}
-          className="builder-marquee__control"
-          aria-pressed={isPaused}
-        >
-          {isPaused ? "Play motion" : "Pause motion"}
-        </button>
       </div>
 
       <div className="builder-marquee__viewport">
