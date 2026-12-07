@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import BuilderMarquee from "@/components/BuilderMarquee";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import PropertyCard from "@/components/PropertyCard";
+import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 
 // ========================================
@@ -33,38 +34,19 @@ const heroCities = [
 
 const locations = [
   {
-    city: "Goa",
-    image:
-      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80",
-  },
-  {
     city: "Hyderabad",
     image:
       "https://images.unsplash.com/photo-1572445271230-a78b5944a659?auto=format&fit=crop&w=800&q=80",
   },
   {
+    city: "Goa",
+    image:
+      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80",
+  },
+  {
     city: "Bengaluru",
     image:
       "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=800&q=80",
-  },
-];
-
-// ========================================
-// FOOTER NAVIGATION
-// ========================================
-
-const footerLinks = [
-  {
-    href: "/properties",
-    label: "Properties",
-  },
-  {
-    href: "/about",
-    label: "About Us",
-  },
-  {
-    href: "/contact",
-    label: "Contact Us",
   },
 ];
 
@@ -248,11 +230,9 @@ export default function Home() {
   return (
     <main className="flex min-h-screen flex-col bg-background font-sans">
 
-      {/* 
-        Navbar is now handled globally
+      {/*
+        Navbar is handled globally
         inside app/layout.tsx.
-
-        Do not add another Navbar here.
       */}
 
       {/* ========================================
@@ -559,128 +539,10 @@ export default function Home() {
       </section>
 
       {/* ========================================
-          7. FOOTER
+          7. NEW PREMIUM FOOTER
       ======================================== */}
 
-      <footer className="mt-auto border-t border-border-main bg-card px-5 py-16 text-foreground sm:px-8">
-
-        <div className="mx-auto max-w-7xl">
-
-          <div className="flex flex-wrap justify-between gap-x-12 gap-y-10">
-
-            {/* COMPANY DETAILS */}
-
-            <div>
-
-              <Link
-                href="/"
-                className="font-serif text-2xl font-bold tracking-widest"
-              >
-
-                RAON{" "}
-
-                <span className="font-light text-champagne">
-                  ESTATE
-                </span>
-
-              </Link>
-
-              <p className="mt-4 max-w-xs text-sm font-light leading-relaxed text-foreground/60">
-
-                Discover exceptional properties in Goa,
-                Hyderabad, and Bengaluru. Your premium
-                real estate partner.
-
-              </p>
-
-            </div>
-
-            {/* QUICK LINKS */}
-
-            <nav aria-label="Footer">
-
-              <h4 className="mb-4 text-sm uppercase tracking-widest text-champagne">
-
-                Quick Links
-
-              </h4>
-
-              <ul className="space-y-3 text-sm font-light text-foreground/60">
-
-                {footerLinks.map(({ href, label }) => (
-
-                  <li key={href}>
-
-                    <Link
-                      href={href}
-                      className="transition-colors hover:text-champagne"
-                    >
-
-                      {label}
-
-                    </Link>
-
-                  </li>
-
-                ))}
-
-              </ul>
-
-            </nav>
-
-            {/* CONTACT DETAILS */}
-
-            <address className="space-y-3 text-sm font-light not-italic text-foreground/60">
-
-              <h4 className="mb-4 text-sm uppercase tracking-widest text-champagne">
-
-                Contact Us
-
-              </h4>
-
-              <a
-                href="mailto:raonestate@gmail.com"
-                className="block transition-colors hover:text-champagne"
-              >
-
-                raonestate@gmail.com
-
-              </a>
-
-              <a
-                href="tel:+916305370324"
-                className="block transition-colors hover:text-champagne"
-              >
-
-                +91 63053 70324
-
-              </a>
-
-              <a
-                href="https://raonestate.in"
-                className="block transition-colors hover:text-champagne"
-              >
-
-                www.raonestate.in
-
-              </a>
-
-            </address>
-
-          </div>
-
-          {/* COPYRIGHT */}
-
-          <p className="mt-16 border-t border-border-main pt-8 text-sm font-light text-foreground/40">
-
-            © {new Date().getFullYear()} RAON ESTATE.
-            All rights reserved.
-
-          </p>
-
-        </div>
-
-      </footer>
+      <Footer />
 
     </main>
   );
