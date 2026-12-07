@@ -4,6 +4,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/ThemeProvider";
+import Navbar from "@/components/Navbar";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const inter = Inter({
@@ -37,6 +38,11 @@ export default function RootLayout({
           defaultTheme="light"
           enableSystem
         >
+
+          {/* Global Navigation Bar */}
+          <Navbar />
+
+          {/* Website Page Content */}
           {children}
 
           {/* Global Floating WhatsApp Button */}

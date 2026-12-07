@@ -5,7 +5,6 @@ import { Suspense } from "react";
 
 import BuilderMarquee from "@/components/BuilderMarquee";
 import HeroSlideshow from "@/components/HeroSlideshow";
-import Navbar from "@/components/Navbar";
 import PropertyCard from "@/components/PropertyCard";
 import { supabase } from "@/lib/supabase";
 
@@ -50,14 +49,23 @@ const locations = [
   },
 ];
 
+// ========================================
+// FOOTER NAVIGATION
+// ========================================
+
 const footerLinks = [
-  { href: "/properties", label: "Properties" },
   {
-    href: "/properties?category=new_project",
-    label: "New projects",
+    href: "/properties",
+    label: "Properties",
   },
-  { href: "/about", label: "About us" },
-  { href: "/contact", label: "Contact" },
+  {
+    href: "/about",
+    label: "About Us",
+  },
+  {
+    href: "/contact",
+    label: "Contact Us",
+  },
 ];
 
 // ========================================
@@ -156,7 +164,9 @@ async function ExploreLocations() {
             : count === 0
               ? "Enquire about availability"
               : `${count} ${
-                  count === 1 ? "property" : "properties"
+                  count === 1
+                    ? "property"
+                    : "properties"
                 }`;
 
         return (
@@ -180,7 +190,9 @@ async function ExploreLocations() {
             <div className="relative text-white">
 
               <h3 className="mb-2 font-serif text-3xl">
-                {city === "Bengaluru" ? "Bangalore" : city}
+                {city === "Bengaluru"
+                  ? "Bangalore"
+                  : city}
               </h3>
 
               <p className="text-sm uppercase tracking-widest text-champagne">
@@ -236,15 +248,18 @@ export default function Home() {
   return (
     <main className="flex min-h-screen flex-col bg-background font-sans">
 
-      {/* NAVIGATION BAR */}
+      {/* 
+        Navbar is now handled globally
+        inside app/layout.tsx.
 
-      <Navbar />
+        Do not add another Navbar here.
+      */}
 
       {/* ========================================
           1. HERO SECTION
       ======================================== */}
 
-      <section className="relative isolate flex min-h-[85svh] items-center overflow-hidden bg-charcoal px-5 pb-28 pt-32 sm:px-8 sm:pt-40">
+      <section className="relative isolate flex min-h-[calc(100svh-80px)] items-center overflow-hidden bg-charcoal px-5 py-16 sm:px-8 sm:py-24">
 
         {/* AUTOMATIC BACKGROUND SLIDESHOW */}
 
@@ -257,7 +272,9 @@ export default function Home() {
           {/* TOP TAGLINE */}
 
           <p className="mb-6 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
+
             Exceptional Properties. Extraordinary Living.
+
           </p>
 
           {/* MAIN HEADING */}
@@ -316,8 +333,15 @@ export default function Home() {
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
+
                     <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
+
+                    <circle
+                      cx="12"
+                      cy="10"
+                      r="3"
+                    />
+
                   </svg>
 
                   {/* CITY NAME */}
@@ -339,8 +363,11 @@ export default function Home() {
                     className="transition-transform duration-300 group-hover:translate-x-1"
                     aria-hidden="true"
                   >
+
                     <path d="M5 12h14" />
+
                     <path d="m12 5 7 7-7 7" />
+
                   </svg>
 
                 </Link>
@@ -357,7 +384,6 @@ export default function Home() {
 
       {/* ========================================
           2. BUILDERS MARQUEE
-          DIRECTLY BELOW HERO
       ======================================== */}
 
       <Suspense fallback={null}>
@@ -608,7 +634,7 @@ export default function Home() {
 
               <h4 className="mb-4 text-sm uppercase tracking-widest text-champagne">
 
-                Contact
+                Contact Us
 
               </h4>
 
@@ -642,6 +668,8 @@ export default function Home() {
             </address>
 
           </div>
+
+          {/* COPYRIGHT */}
 
           <p className="mt-16 border-t border-border-main pt-8 text-sm font-light text-foreground/40">
 

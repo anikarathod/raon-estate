@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import LeadForm from "@/components/LeadForm";
-import Navbar from "@/components/Navbar";
 import PropertyGallery from "@/components/PropertyGallery";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +26,6 @@ const categoryLabels: Record<string, string> = {
 export default async function PropertyDetailPage({
   params,
 }: PropertyDetailPageProps) {
-
   const { slug } = await params;
 
   // ========================================
@@ -55,7 +53,6 @@ export default async function PropertyDetailPage({
   } | null = null;
 
   if (property.builder_id) {
-
     const {
       data: builderData,
       error: builderError,
@@ -140,11 +137,12 @@ export default async function PropertyDetailPage({
   return (
     <main className="min-h-screen bg-background pb-24 font-sans text-foreground">
 
-      {/* NAVBAR */}
+      {/*
+        GLOBAL NAVBAR
 
-      <div className="relative h-20">
-        <Navbar />
-      </div>
+        Navbar is already included in app/layout.tsx.
+        No additional Navbar is required here.
+      */}
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-10">
 
@@ -174,9 +172,7 @@ export default async function PropertyDetailPage({
           </Link>
 
           {builder && (
-
             <>
-
               <span>/</span>
 
               <Link
@@ -185,9 +181,7 @@ export default async function PropertyDetailPage({
               >
                 {builder.name}
               </Link>
-
             </>
-
           )}
 
           <span>/</span>
@@ -215,11 +209,9 @@ export default async function PropertyDetailPage({
             </span>
 
             {property.is_featured && (
-
               <span className="rounded-full border border-champagne/50 px-4 py-1.5 text-xs font-medium text-champagne">
                 Featured Property
               </span>
-
             )}
 
           </div>
@@ -303,7 +295,7 @@ export default async function PropertyDetailPage({
                 Property Overview
               </h2>
 
-              {/* SPECIFICATIONS */}
+              {/* PROPERTY SPECIFICATIONS */}
 
               {specs.length > 0 && (
 
@@ -318,6 +310,8 @@ export default async function PropertyDetailPage({
 
                       <div className="mb-3 text-champagne">
 
+                        {/* BEDROOM ICON */}
+
                         {spec.icon === "bed" && (
 
                           <svg
@@ -331,10 +325,14 @@ export default async function PropertyDetailPage({
                             strokeLinejoin="round"
                             aria-hidden="true"
                           >
+
                             <path d="M3 18v-7m18 7v-7M3 14h18M5 14V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M8 14v-3h8v3" />
+
                           </svg>
 
                         )}
+
+                        {/* BATHROOM ICON */}
 
                         {spec.icon === "bath" && (
 
@@ -349,10 +347,14 @@ export default async function PropertyDetailPage({
                             strokeLinejoin="round"
                             aria-hidden="true"
                           >
+
                             <path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3ZM5 12V5a2 2 0 0 1 4 0v1M8 20l-1 2m9-2 1 2" />
+
                           </svg>
 
                         )}
+
+                        {/* AREA ICON */}
 
                         {spec.icon === "area" && (
 
@@ -367,6 +369,7 @@ export default async function PropertyDetailPage({
                             strokeLinejoin="round"
                             aria-hidden="true"
                           >
+
                             <rect
                               x="3"
                               y="3"
@@ -374,7 +377,9 @@ export default async function PropertyDetailPage({
                               height="18"
                               rx="1"
                             />
+
                             <path d="m8 16 8-8M11 8h5v5" />
+
                           </svg>
 
                         )}
@@ -382,9 +387,7 @@ export default async function PropertyDetailPage({
                       </div>
 
                       <p className="font-serif text-2xl">
-
                         {Number(spec.value).toLocaleString("en-IN")}
-
                       </p>
 
                       <p className="mt-2 text-xs uppercase tracking-widest text-foreground/50">
@@ -399,7 +402,9 @@ export default async function PropertyDetailPage({
 
               )}
 
-              {/* PROPERTY DETAILS TABLE */}
+              {/* ========================================
+                  PROPERTY DETAILS TABLE
+              ======================================== */}
 
               <div className="divide-y divide-border-main">
 
@@ -514,7 +519,7 @@ export default async function PropertyDetailPage({
             </section>
 
             {/* ========================================
-                BUILDER PROJECTS
+                MORE BUILDER PROJECTS
             ======================================== */}
 
             {builder && (
@@ -530,9 +535,11 @@ export default async function PropertyDetailPage({
                 </h2>
 
                 <p className="mt-4 text-sm leading-relaxed text-foreground/60">
+
                   Discover other available properties
                   and projects from this developer
                   across our locations.
+
                 </p>
 
                 <Link
@@ -549,7 +556,7 @@ export default async function PropertyDetailPage({
           </div>
 
           {/* ========================================
-              RIGHT COLUMN - INQUIRY FORM
+              RIGHT COLUMN - ENQUIRY FORM
           ======================================== */}
 
           <aside className="min-w-0">
@@ -567,18 +574,22 @@ export default async function PropertyDetailPage({
                 </h3>
 
                 <p className="mb-6 mt-3 text-sm leading-relaxed text-white/60">
+
                   Connect with our real estate specialists
                   for pricing, availability, floor plans
                   and a private site visit.
+
                 </p>
 
-                {/* EXISTING INQUIRY FORM */}
+                {/* EXISTING ENQUIRY FORM */}
 
                 <LeadForm propertyId={property.id} />
 
               </div>
 
-              {/* DIRECT CONTACT */}
+              {/* ========================================
+                  DIRECT CONTACT DETAILS
+              ======================================== */}
 
               <div className="rounded-xl border border-border-main bg-card p-5">
 
@@ -606,7 +617,9 @@ export default async function PropertyDetailPage({
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
+
                       <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2.1l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.6l3 .6a2 2 0 0 1 1.8 2.1Z" />
+
                     </svg>
 
                     Call +91 63053 70324
@@ -633,15 +646,18 @@ export default async function PropertyDetailPage({
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
+
                       <path d="M21 11.5a9 9 0 0 1-9 9 9.5 9.5 0 0 1-4-.9L3 21l1.4-4.8a9 9 0 1 1 16.6-4.7Z" />
+
                       <path d="M8 8c0 4.4 3.6 8 8 8l1-2-3-1-1 1a7 7 0 0 1-3-3l1-1-1-3-2 1Z" />
+
                     </svg>
 
                     WhatsApp Enquiry
 
                   </a>
 
-                  {/* EMAIL */}
+                  {/* EMAIL BUTTON */}
 
                   <a
                     href={`mailto:raonestate@gmail.com?subject=${encodeURIComponent(
@@ -649,7 +665,9 @@ export default async function PropertyDetailPage({
                     )}`}
                     className="block w-full break-all rounded-lg border border-border-main px-4 py-3 text-center text-sm transition-colors hover:border-champagne hover:text-champagne"
                   >
+
                     raonestate@gmail.com
+
                   </a>
 
                 </div>
@@ -691,7 +709,7 @@ export default async function PropertyDetailPage({
       </div>
 
       {/* ========================================
-          MOBILE CONTACT BAR
+          MOBILE FIXED CONTACT BAR
       ======================================== */}
 
       <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-border-main bg-background p-3 shadow-lg lg:hidden">

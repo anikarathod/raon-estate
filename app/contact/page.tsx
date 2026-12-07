@@ -1,129 +1,791 @@
+
 "use client";
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 
+const locations = [
+  {
+    city: "Goa",
+    description: "North Goa & South Goa",
+  },
+  {
+    city: "Hyderabad",
+    description: "Hyderabad, Telangana",
+  },
+  {
+    city: "Bangalore",
+    description: "Bengaluru, Karnataka",
+  },
+];
+
+const inputClass =
+  "w-full rounded-lg border border-border-main bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:border-champagne focus:ring-1 focus:ring-champagne";
+
+const labelClass =
+  "mb-2 block text-xs font-medium uppercase tracking-wider text-foreground/60";
+
 export default function ContactPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  // ========================================
+  // CONTACT FORM SUBMISSION
+  // ========================================
+
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
+
+    if (loading) return;
+
     setLoading(true);
     setError(null);
 
     const formData = new FormData(e.currentTarget);
+
     const data = {
-      name: formData.get("name") as string,
-      email: formData.get("email") as string,
-      phone: formData.get("phone") as string,
-      message: formData.get("message") as string,
-      source: "contact_page", // Differentiate from property leads
+      name: String(formData.get("name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      phone: String(formData.get("phone") ?? "").trim(),
+      message: String(formData.get("message") ?? "").trim(),
+      source: "contact_page",
     };
 
-    // Note: property_id is null here, which is allowed by our database schema
-    const { error: dbError } = await supabase.from("inquiries").insert([data]);
+    try {
+      if (
+        !data.name ||
+        !data.email ||
+        !data.phone ||
+        !data.message
+      ) {
+        setError("Please complete all required fields.");
+        return;
+      }
 
-    setLoading(false);
+      const { error: dbError } = await supabase
+        .from("inquiries")
+        .insert([data]);
 
-    if (dbError) {
-      setError("Failed to send message. Please try again.");
-      console.error(dbError);
-    } else {
+      if (dbError) {
+        console.error(dbError);
+
+        setError(
+          "Failed to send your message. Please try again or contact us directly."
+        );
+
+        return;
+      }
+
       setSuccess(true);
+
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        "Something went wrong. Please try again."
+      );
+
+    } finally {
+      setLoading(false);
     }
   };
 
+  // ========================================
+  // CONTACT PAGE
+  // ========================================
+
   return (
-    <main className="min-h-screen bg-beige pt-32 pb-24 px-8">
-      <div className="max-w-7xl mx-auto">
-        
-        <div className="text-center mb-16">
-          <p className="text-champagne text-sm tracking-widest uppercase mb-4">Get in Touch</p>
-          <h1 className="text-5xl md:text-6xl font-serif text-charcoal mb-6">Contact Us</h1>
-          <p className="text-gray-500 font-light text-lg max-w-2xl mx-auto">
-            Whether you are buying, selling, or just exploring the market, our team is here to assist you.
+    <main className="min-h-screen bg-background px-5 pb-24 pt-10 font-sans text-foreground sm:px-8 sm:pt-14">
+
+      {/*
+        GLOBAL NAVBAR
+
+        Navbar is already included inside
+        app/layout.tsx.
+      */}
+
+      <div className="mx-auto max-w-7xl">
+
+        {/* ========================================
+            BREADCRUMB
+        ======================================== */}
+
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-10 flex items-center gap-2 text-sm text-foreground/60"
+        >
+
+          <Link
+            href="/"
+            className="transition-colors hover:text-champagne"
+          >
+            Home
+          </Link>
+
+          <span>/</span>
+
+          <span className="text-foreground">
+            Contact Us
+          </span>
+
+        </nav>
+
+        {/* ========================================
+            PAGE HEADER
+        ======================================== */}
+
+        <header className="mb-14 text-center sm:mb-16">
+
+          <p className="mb-4 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
+
+            Get in Touch
+
           </p>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 bg-warm-white shadow-xl overflow-hidden">
-          
-          {/* Left Side: Contact Info */}
-          <div className="bg-charcoal text-warm-white p-12 lg:p-16">
-            <h2 className="text-3xl font-serif mb-8">Our Offices</h2>
-            
-            <div className="space-y-8">
-              <div>
-                <h3 className="text-champagne text-sm tracking-widest uppercase mb-2">Goa</h3>
-                <p className="font-light text-gray-300">Assagao, North Goa<br />+91 98765 43210</p>
-              </div>
-              <div>
-                <h3 className="text-champagne text-sm tracking-widest uppercase mb-2">Hyderabad</h3>
-                <p className="font-light text-gray-300">Jubilee Hills, Hyderabad<br />+91 98765 43211</p>
-              </div>
-              <div>
-                <h3 className="text-champagne text-sm tracking-widest uppercase mb-2">Bengaluru</h3>
-                <p className="font-light text-gray-300">Whitefield, Bengaluru<br />+91 98765 43212</p>
-              </div>
-              <div className="pt-8 border-t border-gray-700">
-                <h3 className="text-champagne text-sm tracking-widest uppercase mb-2">Email</h3>
-                <p className="font-light text-gray-300">contact@raonestate.com</p>
-              </div>
-            </div>
-          </div>
+          <h1 className="mb-6 font-serif text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
 
-          {/* Right Side: Form */}
-          <div className="p-12 lg:p-16">
-            {success ? (
-              <div className="h-full flex flex-col items-center justify-center text-center">
-                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl mb-6">✓</div>
-                <h2 className="text-3xl font-serif text-charcoal mb-4">Message Sent</h2>
-                <p className="text-gray-500 font-light mb-8">Thank you for reaching out. A member of our team will contact you shortly.</p>
-                <Link href="/" className="bg-charcoal text-warm-white px-8 py-3 uppercase tracking-widest text-sm hover:bg-champagne hover:text-charcoal transition-colors">
-                  Return Home
-                </Link>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <h2 className="text-3xl font-serif text-charcoal mb-8">Send a Message</h2>
-                {error && <div className="text-red-500 text-sm">{error}</div>}
-                
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-gray-500 mb-2">Full Name</label>
-                  <input type="text" name="name" required className="w-full p-4 border border-gray-300 bg-transparent outline-none focus:border-champagne transition-colors text-charcoal" />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-gray-500 mb-2">Email</label>
-                    <input type="email" name="email" required className="w-full p-4 border border-gray-300 bg-transparent outline-none focus:border-champagne transition-colors text-charcoal" />
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-wider text-gray-500 mb-2">Phone</label>
-                    <input type="tel" name="phone" required className="w-full p-4 border border-gray-300 bg-transparent outline-none focus:border-champagne transition-colors text-charcoal" />
-                  </div>
-                </div>
+            Contact Us
 
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-gray-500 mb-2">Message</label>
-                  <textarea name="message" required rows={5} className="w-full p-4 border border-gray-300 bg-transparent outline-none focus:border-champagne transition-colors text-charcoal resize-none"></textarea>
-                </div>
+          </h1>
 
-                <button 
-                  type="submit" 
-                  disabled={loading}
-                  className="w-full bg-charcoal text-warm-white py-4 mt-4 uppercase tracking-widest text-sm hover:bg-champagne hover:text-charcoal transition-all duration-300"
+          <div className="mx-auto mb-6 h-px w-16 bg-champagne" />
+
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-foreground/60 sm:text-lg">
+
+            Whether you are buying, selling or exploring
+            premium real estate opportunities, our team
+            is here to guide you every step of the way.
+
+          </p>
+
+        </header>
+
+        {/* ========================================
+            CONTACT INFORMATION AND FORM
+        ======================================== */}
+
+        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border-main bg-card shadow-xl lg:grid-cols-2">
+
+          {/* ========================================
+              LEFT SIDE - CONTACT INFORMATION
+          ======================================== */}
+
+          <section className="bg-charcoal p-7 text-warm-white sm:p-10 lg:p-14">
+
+            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
+
+              RAON ESTATE
+
+            </p>
+
+            <h2 className="mb-5 font-serif text-3xl leading-tight sm:text-4xl">
+
+              Let's Find Your Dream Property
+
+            </h2>
+
+            <p className="mb-10 text-sm leading-relaxed text-white/60 sm:text-base">
+
+              Connect with our real estate specialists
+              for personalised property recommendations,
+              pricing, availability and site visits.
+
+            </p>
+
+            {/* ========================================
+                OUR LOCATIONS
+            ======================================== */}
+
+            <h3 className="mb-6 font-serif text-2xl">
+
+              Our Locations
+
+            </h3>
+
+            <div className="space-y-6">
+
+              {locations.map((location) => (
+
+                <div
+                  key={location.city}
+                  className="flex items-start gap-4"
                 >
-                  {loading ? "Sending..." : "Send Message"}
+
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+
+                      <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+
+                      <circle cx="12" cy="10" r="3" />
+
+                    </svg>
+
+                  </div>
+
+                  <div>
+
+                    <h4 className="mb-1 text-sm font-medium uppercase tracking-widest text-champagne">
+
+                      {location.city}
+
+                    </h4>
+
+                    <p className="text-sm text-white/60">
+
+                      {location.description}
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+              ))}
+
+            </div>
+
+            {/* ========================================
+                CONTACT DETAILS
+            ======================================== */}
+
+            <div className="mt-10 space-y-6 border-t border-white/15 pt-8">
+
+              {/* PHONE */}
+
+              <div className="flex items-start gap-4">
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+
+                  <svg
+                    width="21"
+                    height="21"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2.1l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.6l3 .6a2 2 0 0 1 1.8 2.1Z" />
+
+                  </svg>
+
+                </div>
+
+                <div>
+
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+
+                    Call Us
+
+                  </h4>
+
+                  <a
+                    href="tel:+916305370324"
+                    className="text-base text-white transition-colors hover:text-champagne"
+                  >
+
+                    +91 63053 70324
+
+                  </a>
+
+                </div>
+
+              </div>
+
+              {/* EMAIL */}
+
+              <div className="flex items-start gap-4">
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <rect
+                      x="3"
+                      y="5"
+                      width="18"
+                      height="14"
+                      rx="2"
+                    />
+
+                    <path d="m3 7 9 6 9-6" />
+
+                  </svg>
+
+                </div>
+
+                <div className="min-w-0">
+
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+
+                    Email Us
+
+                  </h4>
+
+                  <a
+                    href="mailto:raonestate@gmail.com"
+                    className="break-all text-base text-white transition-colors hover:text-champagne"
+                  >
+
+                    raonestate@gmail.com
+
+                  </a>
+
+                </div>
+
+              </div>
+
+              {/* WEBSITE */}
+
+              <div className="flex items-start gap-4">
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="M3 12h18" />
+
+                    <ellipse
+                      cx="12"
+                      cy="12"
+                      rx="4"
+                      ry="9"
+                    />
+
+                  </svg>
+
+                </div>
+
+                <div>
+
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+
+                    Website
+
+                  </h4>
+
+                  <a
+                    href="https://raonestate.in"
+                    className="text-base text-white transition-colors hover:text-champagne"
+                  >
+
+                    www.raonestate.in
+
+                  </a>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* ========================================
+                DIRECT CONTACT BUTTONS
+            ======================================== */}
+
+            <div className="mt-10 grid gap-3 sm:grid-cols-2">
+
+              <a
+                href="tel:+916305370324"
+                className="flex min-h-12 items-center justify-center rounded-lg bg-champagne px-5 py-3 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
+              >
+
+                Call Now
+
+              </a>
+
+              <a
+                href={`https://wa.me/916305370324?text=${encodeURIComponent(
+                  "Hi Raon Estate, I would like to know more about your available properties."
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-12 items-center justify-center rounded-lg bg-[#25D366] px-5 py-3 text-sm font-semibold text-[#102A19] transition-colors hover:bg-[#20BA5A]"
+              >
+
+                WhatsApp Us
+
+              </a>
+
+            </div>
+
+          </section>
+
+          {/* ========================================
+              RIGHT SIDE - CONTACT FORM
+          ======================================== */}
+
+          <section className="bg-card p-7 sm:p-10 lg:p-14">
+
+            {success ? (
+
+              <div
+                role="status"
+                className="flex min-h-[500px] flex-col items-center justify-center text-center"
+              >
+
+                <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+
+                  <svg
+                    width="38"
+                    height="38"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <path d="m5 12 4 4L19 6" />
+
+                  </svg>
+
+                </div>
+
+                <h2 className="mb-4 font-serif text-3xl text-foreground">
+
+                  Message Sent Successfully
+
+                </h2>
+
+                <p className="mb-8 max-w-sm text-sm leading-relaxed text-foreground/60">
+
+                  Thank you for contacting RAON ESTATE.
+                  Our team will get in touch with you shortly.
+
+                </p>
+
+                <div className="flex flex-wrap justify-center gap-3">
+
+                  <Link
+                    href="/"
+                    className="rounded-lg bg-charcoal px-7 py-3.5 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+                  >
+
+                    Return Home
+
+                  </Link>
+
+                  <Link
+                    href="/properties"
+                    className="rounded-lg border border-border-main px-7 py-3.5 text-sm font-medium transition-colors hover:border-champagne hover:text-champagne"
+                  >
+
+                    Explore Properties
+
+                  </Link>
+
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuccess(false);
+                    setError(null);
+                  }}
+                  className="mt-6 text-sm text-champagne underline underline-offset-4"
+                >
+
+                  Send Another Message
+
                 </button>
+
+              </div>
+
+            ) : (
+
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-6"
+              >
+
+                {/* FORM HEADER */}
+
+                <div className="mb-8">
+
+                  <p className="mb-3 text-xs uppercase tracking-[0.2em] text-champagne">
+
+                    We're Here to Help
+
+                  </p>
+
+                  <h2 className="mb-3 font-serif text-3xl text-foreground sm:text-4xl">
+
+                    Send a Message
+
+                  </h2>
+
+                  <p className="text-sm leading-relaxed text-foreground/60">
+
+                    Fill in your details and let us know
+                    how we can assist you.
+
+                  </p>
+
+                </div>
+
+                {/* ERROR MESSAGE */}
+
+                {error && (
+
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-400"
+                  >
+
+                    {error}
+
+                  </div>
+
+                )}
+
+                {/* FULL NAME */}
+
+                <div>
+
+                  <label
+                    htmlFor="name"
+                    className={labelClass}
+                  >
+
+                    Full Name *
+
+                  </label>
+
+                  <input
+                    id="name"
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    placeholder="Enter your full name"
+                    required
+                    maxLength={120}
+                    className={inputClass}
+                  />
+
+                </div>
+
+                {/* EMAIL AND PHONE */}
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                  <div>
+
+                    <label
+                      htmlFor="email"
+                      className={labelClass}
+                    >
+
+                      Email Address *
+
+                    </label>
+
+                    <input
+                      id="email"
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      placeholder="Your email address"
+                      required
+                      maxLength={254}
+                      className={inputClass}
+                    />
+
+                  </div>
+
+                  <div>
+
+                    <label
+                      htmlFor="phone"
+                      className={labelClass}
+                    >
+
+                      Phone Number *
+
+                    </label>
+
+                    <input
+                      id="phone"
+                      type="tel"
+                      name="phone"
+                      autoComplete="tel"
+                      placeholder="+91"
+                      required
+                      maxLength={30}
+                      className={inputClass}
+                    />
+
+                  </div>
+
+                </div>
+
+                {/* MESSAGE */}
+
+                <div>
+
+                  <label
+                    htmlFor="message"
+                    className={labelClass}
+                  >
+
+                    Your Message *
+
+                  </label>
+
+                  <textarea
+                    id="message"
+                    name="message"
+                    required
+                    rows={6}
+                    maxLength={3000}
+                    placeholder="Tell us about your preferred location, property type, budget or any other requirements..."
+                    className={`${inputClass} resize-y`}
+                  />
+
+                </div>
+
+                {/* SUBMIT BUTTON */}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-champagne px-6 py-4 text-sm font-semibold uppercase tracking-widest text-charcoal transition-all duration-300 hover:bg-charcoal hover:text-warm-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+
+                  {loading && (
+
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                    />
+
+                  )}
+
+                  {loading
+                    ? "Sending Message..."
+                    : "Send Message"}
+
+                  {!loading && (
+
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+
+                      <path d="M5 12h14" />
+
+                      <path d="m12 5 7 7-7 7" />
+
+                    </svg>
+
+                  )}
+
+                </button>
+
+                <p className="text-center text-xs leading-relaxed text-foreground/50">
+
+                  By submitting this form, you agree to
+                  be contacted by RAON ESTATE regarding
+                  your enquiry.
+
+                </p>
+
               </form>
+
             )}
-          </div>
+
+          </section>
 
         </div>
+
+        {/* ========================================
+            EXPLORE PROPERTIES CTA
+        ======================================== */}
+
+        <section className="mt-16 rounded-xl border border-border-main bg-card px-6 py-12 text-center sm:px-10">
+
+          <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
+
+            Discover Your Next Address
+
+          </p>
+
+          <h2 className="mb-4 font-serif text-3xl text-foreground sm:text-4xl">
+
+            Your Dream Home Awaits
+
+          </h2>
+
+          <p className="mx-auto mb-7 max-w-xl text-sm leading-relaxed text-foreground/60 sm:text-base">
+
+            Explore our collection of premium apartments,
+            luxury villas, residential plots and exclusive
+            projects across Goa, Hyderabad and Bangalore.
+
+          </p>
+
+          <Link
+            href="/properties"
+            className="inline-flex items-center justify-center rounded-lg bg-charcoal px-8 py-4 text-sm font-medium uppercase tracking-wider text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+          >
+
+            Explore Properties
+
+          </Link>
+
+        </section>
+
       </div>
+
     </main>
   );
 }

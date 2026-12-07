@@ -1,7 +1,5 @@
 
 import Link from "next/link";
-
-import Navbar from "@/components/Navbar";
 import PropertyCard from "@/components/PropertyCard";
 import { supabase } from "@/lib/supabase";
 
@@ -92,7 +90,7 @@ function displayCity(city: string) {
   return city === "Bengaluru" ? "Bangalore" : city;
 }
 
-// Convert price labels into numeric rupee values.
+// Convert price labels into numeric rupee values
 
 function parsePrice(value: unknown): number | null {
   if (typeof value === "number") {
@@ -108,11 +106,9 @@ function parsePrice(value: unknown): number | null {
     .replace(/,/g, "")
     .trim();
 
-  // Do not treat per-square-foot rates as total prices.
+  // Ignore per-square-foot prices
 
-  if (
-    /per\s*(sq|sft)|\/\s*(sq|sft)|psf/.test(text)
-  ) {
+  if (/per\s*(sq|sft)|\/\s*(sq|sft)|psf/.test(text)) {
     return null;
   }
 
@@ -156,6 +152,93 @@ function normalizeStatus(value: unknown) {
 }
 
 // ========================================
+// SEARCH ICON
+// ========================================
+
+function SearchIcon({
+  size = 18,
+}: {
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </svg>
+  );
+}
+
+// ========================================
+// BUDGET FILTER COMPONENT
+// ========================================
+
+function BudgetFilter({
+  name,
+  label,
+  emptyLabel,
+  value,
+  options,
+}: {
+  name: string;
+  label: string;
+  emptyLabel: string;
+  value: number | null;
+  options: {
+    value: number;
+    label: string;
+  }[];
+}) {
+  return (
+    <div>
+      <label htmlFor={name} className={labelClass}>
+        {label}
+      </label>
+
+      <select
+        id={name}
+        name={name}
+        defaultValue={
+          value === null ? "" : String(value)
+        }
+        className={inputClass}
+      >
+        <option value="">
+          {emptyLabel}
+        </option>
+
+        {options.map((budget) => (
+          <option
+            key={budget.value}
+            value={budget.value}
+          >
+            {budget.label}
+          </option>
+        ))}
+
+        {value !== null &&
+          !options.some(
+            (budget) => budget.value === value
+          ) && (
+            <option value={value}>
+              ₹{value.toLocaleString("en-IN")}
+            </option>
+          )}
+      </select>
+    </div>
+  );
+}
+
+// ========================================
 // MAIN PROPERTIES PAGE
 // ========================================
 
@@ -168,9 +251,6 @@ export default async function PropertiesPage({
   const category = getParam(params.category);
   const search = getParam(params.search);
   const possession = getParam(params.possession);
-
-  // Read selected builder from URL
-
   const builder = getParam(params.builder);
 
   const minPrice = getPrice(
@@ -181,7 +261,8 @@ export default async function PropertiesPage({
     getParam(params.maxPrice)
   );
 
-  const isNewProjects = category === "new_project";
+  const isNewProjects =
+    category === "new_project";
 
   const invalidBudget =
     minPrice !== null &&
@@ -190,12 +271,12 @@ export default async function PropertiesPage({
 
   const hasFilters = Boolean(
     city ||
-    category ||
-    search ||
-    possession ||
-    builder ||
-    minPrice !== null ||
-    maxPrice !== null
+      category ||
+      search ||
+      possession ||
+      builder ||
+      minPrice !== null ||
+      maxPrice !== null
   );
 
   // ========================================
@@ -228,10 +309,8 @@ export default async function PropertiesPage({
       );
 
       builderError = true;
-
     } else if (!builderData) {
       builderNotFound = true;
-
     } else {
       selectedBuilder = builderData;
     }
@@ -245,10 +324,14 @@ export default async function PropertiesPage({
     .from("properties")
     .select("*")
     .eq("listing_type", "buy")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false });
+    .order("created_at", {
+      ascending: false,
+    })
+    .order("id", {
+      ascending: false,
+    });
 
-  // Filter by builder ID
+  // Filter by selected builder
 
   if (selectedBuilder) {
     query = query.eq(
@@ -260,17 +343,22 @@ export default async function PropertiesPage({
   // Filter by city
 
   if (city) {
-    query = query.eq("location_city", city);
+    query = query.eq(
+      "location_city",
+      city
+    );
   }
 
   // Filter by property category
 
   if (category) {
-    query = query.eq("category", category);
+    query = query.eq(
+      "category",
+      category
+    );
   }
 
-  // Do not show unrelated properties when
-  // the requested builder does not exist.
+  // Do not display unrelated builder properties
 
   const { data, error } =
     builderNotFound || builderError
@@ -292,7 +380,7 @@ export default async function PropertiesPage({
     ? []
     : (data ?? []).filter((property) => {
 
-        // Search project name, locality or city
+        // Search property name, locality or city
 
         if (search) {
           const keyword = search.toLowerCase();
@@ -340,14 +428,15 @@ export default async function PropertiesPage({
           }
         }
 
-        // Possession status filtering
+        // Possession filtering
 
         if (possession) {
-          const propertyPossession = normalizeStatus(
-            property.possession_status ??
-            property.possession ??
-            property.status
-          );
+          const propertyPossession =
+            normalizeStatus(
+              property.possession_status ??
+                property.possession ??
+                property.status
+            );
 
           if (
             propertyPossession !==
@@ -379,7 +468,7 @@ export default async function PropertiesPage({
         ? `Properties for Sale in ${displayCity(city)}`
         : "Explore Our Properties";
 
-  // Preserve all filters when changing cities
+  // Preserve filters when changing cities
 
   const preservedFilters = {
     ...(builder ? { builder } : {}),
@@ -396,13 +485,15 @@ export default async function PropertiesPage({
       : {}),
   };
 
-  // Reset search filters but retain selected builder
+  // Clear search filters but retain builder
 
   const clearFiltersHref = builder
     ? `/properties?builder=${encodeURIComponent(builder)}`
     : "/properties";
 
-  const projectMode = Boolean(builder || isNewProjects);
+  const projectMode = Boolean(
+    builder || isNewProjects
+  );
 
   const resultLabel = projectMode
     ? properties.length === 1
@@ -412,7 +503,9 @@ export default async function PropertiesPage({
       ? "property"
       : "properties";
 
-  const hasError = Boolean(error || builderError);
+  const hasError = Boolean(
+    error || builderError
+  );
 
   // ========================================
   // PAGE DESIGN
@@ -421,15 +514,20 @@ export default async function PropertiesPage({
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
 
-      {/* NAVBAR */}
+      {/*
+        GLOBAL NAVBAR
 
-      <div className="relative h-20">
-        <Navbar />
-      </div>
+        Navbar is already included inside
+        app/layout.tsx.
+
+        Do not add another Navbar here.
+      */}
 
       <main className="mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
 
-        {/* BREADCRUMB */}
+        {/* ========================================
+            BREADCRUMB
+        ======================================== */}
 
         <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-foreground/60">
 
@@ -489,7 +587,9 @@ export default async function PropertiesPage({
           </p>
 
           <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
+
             {title}
+
           </h1>
 
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/60 sm:text-lg">
@@ -500,7 +600,9 @@ export default async function PropertiesPage({
 
           </p>
 
-          {/* SELECTED BUILDER */}
+          {/* ========================================
+              SELECTED BUILDER
+          ======================================== */}
 
           {builder && (
 
@@ -520,6 +622,7 @@ export default async function PropertiesPage({
                   className="text-champagne"
                   aria-hidden="true"
                 >
+
                   <rect
                     x="4"
                     y="3"
@@ -527,42 +630,65 @@ export default async function PropertiesPage({
                     height="18"
                     rx="1"
                   />
+
                   <path d="M9 21v-4h6v4" />
+
                   <path d="M9 7h.01M15 7h.01M9 12h.01M15 12h.01" />
+
                 </svg>
 
                 <div>
 
                   <p className="text-[10px] uppercase tracking-widest text-foreground/50">
+
                     Selected Builder
+
                   </p>
 
                   <p className="mt-1 text-sm font-semibold">
+
                     {builderName}
+
                   </p>
 
                 </div>
+
+                {/* Remove builder filter */}
 
                 <Link
                   href={{
                     pathname: "/properties",
                     query: {
                       ...(city ? { city } : {}),
-                      ...(category ? { category } : {}),
-                      ...(search ? { search } : {}),
-                      ...(possession ? { possession } : {}),
+                      ...(category
+                        ? { category }
+                        : {}),
+                      ...(search
+                        ? { search }
+                        : {}),
+                      ...(possession
+                        ? { possession }
+                        : {}),
                       ...(minPrice !== null
-                        ? { minPrice: String(minPrice) }
+                        ? {
+                            minPrice:
+                              String(minPrice),
+                          }
                         : {}),
                       ...(maxPrice !== null
-                        ? { maxPrice: String(maxPrice) }
+                        ? {
+                            maxPrice:
+                              String(maxPrice),
+                          }
                         : {}),
                     },
                   }}
                   aria-label="Remove builder filter"
                   className="ml-3 flex h-7 w-7 items-center justify-center rounded-full border border-border-main text-lg hover:border-champagne hover:text-champagne"
                 >
+
                   ×
+
                 </Link>
 
               </div>
@@ -571,7 +697,9 @@ export default async function PropertiesPage({
                 href="/"
                 className="text-sm text-champagne underline underline-offset-4"
               >
+
                 Explore Other Builders
+
               </Link>
 
             </div>
@@ -597,11 +725,15 @@ export default async function PropertiesPage({
                     pathname: "/properties",
                     query: {
                       ...preservedFilters,
-                      ...(name ? { city: name } : {}),
+                      ...(name
+                        ? { city: name }
+                        : {}),
                     },
                   }}
                   aria-current={
-                    selected ? "page" : undefined
+                    selected
+                      ? "page"
+                      : undefined
                   }
                   className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm transition-all ${
                     selected
@@ -609,9 +741,11 @@ export default async function PropertiesPage({
                       : "border-border-main hover:border-champagne hover:bg-card"
                   }`}
                 >
+
                   {name
                     ? displayCity(name)
                     : "All Locations"}
+
                 </Link>
               );
             })}
@@ -659,10 +793,7 @@ export default async function PropertiesPage({
             className="space-y-4"
           >
 
-            {/* IMPORTANT:
-                Retain the selected builder
-                when applying other filters.
-            */}
+            {/* Retain selected builder */}
 
             {builder && (
               <input
@@ -672,11 +803,13 @@ export default async function PropertiesPage({
               />
             )}
 
-            {/* MAIN SEARCH ROW */}
+            {/* ========================================
+                MAIN SEARCH ROW
+            ======================================== */}
 
             <div className="grid gap-3 md:grid-cols-[220px_1fr_auto]">
 
-              {/* CITY */}
+              {/* City selection */}
 
               <select
                 name="city"
@@ -700,7 +833,7 @@ export default async function PropertiesPage({
 
               </select>
 
-              {/* SEARCH */}
+              {/* Search property or locality */}
 
               <input
                 type="search"
@@ -711,26 +844,14 @@ export default async function PropertiesPage({
                 className={inputClass}
               />
 
-              {/* SEARCH BUTTON */}
+              {/* Search button */}
 
               <button
                 type="submit"
                 className="flex items-center justify-center gap-2 rounded-lg bg-champagne px-8 py-3.5 text-sm font-semibold uppercase tracking-wider text-charcoal transition-all hover:bg-charcoal hover:text-white"
               >
 
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-4-4" />
-                </svg>
+                <SearchIcon />
 
                 Search
 
@@ -738,107 +859,33 @@ export default async function PropertiesPage({
 
             </div>
 
-            {/* SECONDARY FILTERS */}
+            {/* ========================================
+                SECONDARY FILTERS
+            ======================================== */}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 
-              {/* MINIMUM BUDGET */}
+              {/* Minimum budget */}
 
-              <div>
+              <BudgetFilter
+                name="minPrice"
+                label="Minimum Budget"
+                emptyLabel="No Minimum"
+                value={minPrice}
+                options={minimumBudgets}
+              />
 
-                <label
-                  htmlFor="minPrice"
-                  className={labelClass}
-                >
-                  Minimum Budget
-                </label>
+              {/* Maximum budget */}
 
-                <select
-                  id="minPrice"
-                  name="minPrice"
-                  defaultValue={
-                    minPrice === null
-                      ? ""
-                      : String(minPrice)
-                  }
-                  className={inputClass}
-                >
+              <BudgetFilter
+                name="maxPrice"
+                label="Maximum Budget"
+                emptyLabel="No Maximum"
+                value={maxPrice}
+                options={maximumBudgets}
+              />
 
-                  <option value="">
-                    No Minimum
-                  </option>
-
-                  {minimumBudgets.map((budget) => (
-                    <option
-                      key={budget.value}
-                      value={budget.value}
-                    >
-                      {budget.label}
-                    </option>
-                  ))}
-
-                  {minPrice !== null &&
-                    !minimumBudgets.some(
-                      (budget) => budget.value === minPrice
-                    ) && (
-                      <option value={minPrice}>
-                        ₹{minPrice.toLocaleString("en-IN")}
-                      </option>
-                    )}
-
-                </select>
-
-              </div>
-
-              {/* MAXIMUM BUDGET */}
-
-              <div>
-
-                <label
-                  htmlFor="maxPrice"
-                  className={labelClass}
-                >
-                  Maximum Budget
-                </label>
-
-                <select
-                  id="maxPrice"
-                  name="maxPrice"
-                  defaultValue={
-                    maxPrice === null
-                      ? ""
-                      : String(maxPrice)
-                  }
-                  className={inputClass}
-                >
-
-                  <option value="">
-                    No Maximum
-                  </option>
-
-                  {maximumBudgets.map((budget) => (
-                    <option
-                      key={budget.value}
-                      value={budget.value}
-                    >
-                      {budget.label}
-                    </option>
-                  ))}
-
-                  {maxPrice !== null &&
-                    !maximumBudgets.some(
-                      (budget) => budget.value === maxPrice
-                    ) && (
-                      <option value={maxPrice}>
-                        ₹{maxPrice.toLocaleString("en-IN")}
-                      </option>
-                    )}
-
-                </select>
-
-              </div>
-
-              {/* PROPERTY TYPE */}
+              {/* Property type */}
 
               <div>
 
@@ -846,7 +893,9 @@ export default async function PropertiesPage({
                   htmlFor="category"
                   className={labelClass}
                 >
+
                   Property Type
+
                 </label>
 
                 <select
@@ -861,19 +910,23 @@ export default async function PropertiesPage({
                   </option>
 
                   {categories.map((item) => (
+
                     <option
                       key={item.value}
                       value={item.value}
                     >
+
                       {item.label}
+
                     </option>
+
                   ))}
 
                 </select>
 
               </div>
 
-              {/* POSSESSION STATUS */}
+              {/* Possession status */}
 
               <div>
 
@@ -881,7 +934,9 @@ export default async function PropertiesPage({
                   htmlFor="possession"
                   className={labelClass}
                 >
+
                   Possession Status
+
                 </label>
 
                 <select
@@ -896,12 +951,16 @@ export default async function PropertiesPage({
                   </option>
 
                   {possessionOptions.map((item) => (
+
                     <option
                       key={item.value}
                       value={item.value}
                     >
+
                       {item.label}
+
                     </option>
+
                   ))}
 
                 </select>
@@ -910,13 +969,17 @@ export default async function PropertiesPage({
 
             </div>
 
+            {/* Apply filters */}
+
             <div className="flex justify-end">
 
               <button
                 type="submit"
                 className="rounded-lg bg-charcoal px-7 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
               >
+
                 Apply Filters
+
               </button>
 
             </div>
@@ -925,7 +988,9 @@ export default async function PropertiesPage({
 
         </section>
 
-        {/* INVALID BUDGET */}
+        {/* ========================================
+            INVALID BUDGET WARNING
+        ======================================== */}
 
         {invalidBudget && (
 
@@ -933,8 +998,10 @@ export default async function PropertiesPage({
             role="alert"
             className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
           >
+
             Minimum budget cannot be greater than
             maximum budget. Please adjust your filters.
+
           </p>
 
         )}
@@ -945,50 +1012,46 @@ export default async function PropertiesPage({
 
         {hasError ? (
 
+          /* DATABASE ERROR */
+
           <div
             role="alert"
             className="mt-8 rounded-xl border border-border-main bg-card p-8"
           >
 
             <h2 className="font-serif text-2xl">
+
               Listings are temporarily unavailable
+
             </h2>
 
             <p className="mt-3 text-foreground/60">
+
               Refresh the page to try again or contact
               our team about available properties.
+
             </p>
 
             <Link
               href="/contact"
               className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-charcoal px-5 text-sm font-medium text-warm-white"
             >
+
               Contact Us
+
             </Link>
 
           </div>
 
         ) : properties.length === 0 ? (
 
-          /* EMPTY RESULTS */
+        /* NO MATCHING PROPERTIES */
 
           <div className="mt-10 rounded-xl border border-border-main bg-card px-6 py-16 text-center">
 
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-background">
 
-              <svg
-                width="30"
-                height="30"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-4-4" />
-              </svg>
+              <SearchIcon size={30} />
 
             </div>
 
@@ -1020,7 +1083,9 @@ export default async function PropertiesPage({
                   href={clearFiltersHref}
                   className="rounded-lg bg-champagne px-6 py-3 text-sm font-medium text-charcoal hover:bg-charcoal hover:text-white"
                 >
+
                   View All {builderName} Projects
+
                 </Link>
 
               )}
@@ -1029,14 +1094,18 @@ export default async function PropertiesPage({
                 href="/properties"
                 className="rounded-lg bg-charcoal px-6 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
               >
+
                 View All Properties
+
               </Link>
 
               <Link
                 href="/contact"
                 className="rounded-lg border border-border-main px-6 py-3 text-sm font-medium transition-colors hover:border-champagne"
               >
+
                 Talk to an Advisor
+
               </Link>
 
             </div>
@@ -1045,7 +1114,7 @@ export default async function PropertiesPage({
 
         ) : (
 
-          /* MATCHING PROPERTY CARDS */
+         /* MATCHING PROPERTY CARDS */
 
           <section className="mt-10">
 
@@ -1077,12 +1146,14 @@ export default async function PropertiesPage({
               </div>
 
               <span className="rounded-full bg-card px-4 py-2 text-xs font-medium text-foreground/60">
+
                 Newest Listings First
+
               </span>
 
             </div>
 
-            {/* PROPERTY GRID */}
+            {/* Property grid */}
 
             <ul className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
 
@@ -1092,7 +1163,11 @@ export default async function PropertiesPage({
                   key={property.id}
                   className="min-w-0"
                 >
-                  <PropertyCard property={property} />
+
+                  <PropertyCard
+                    property={property}
+                  />
+
                 </li>
 
               ))}
@@ -1104,13 +1179,15 @@ export default async function PropertiesPage({
         )}
 
         {/* ========================================
-            CONTACT CTA
+            CONTACT CALL TO ACTION
         ======================================== */}
 
         <section className="mt-20 rounded-xl bg-charcoal px-6 py-12 text-center text-warm-white sm:px-12">
 
           <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
+
             Personalised Property Assistance
+
           </p>
 
           <h2 className="font-serif text-3xl sm:text-4xl">
@@ -1122,9 +1199,11 @@ export default async function PropertiesPage({
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+
             Our real estate specialists can help you
             discover properties that match your
             requirements, lifestyle and budget.
+
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -1133,7 +1212,9 @@ export default async function PropertiesPage({
               href="/contact"
               className="rounded-lg bg-champagne px-7 py-3.5 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
             >
+
               Contact Our Team
+
             </Link>
 
             <a
@@ -1146,7 +1227,9 @@ export default async function PropertiesPage({
               rel="noopener noreferrer"
               className="rounded-lg border border-white/30 px-7 py-3.5 text-sm font-medium transition-colors hover:border-champagne hover:text-champagne"
             >
+
               WhatsApp Us
+
             </a>
 
           </div>
