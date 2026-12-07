@@ -60,10 +60,7 @@ const maximumBudgets = [
 ];
 
 const inputClass =
-  "w-full min-w-0 rounded-lg border border-border-main " +
-  "bg-background px-4 py-3.5 text-sm text-foreground " +
-  "outline-none transition-all focus:border-champagne " +
-  "focus:ring-1 focus:ring-champagne";
+  "w-full min-w-0 rounded-lg border border-border-main bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:border-champagne focus:ring-1 focus:ring-champagne";
 
 const labelClass =
   "mb-2 block text-xs font-medium uppercase tracking-wider text-foreground/60";
@@ -89,8 +86,6 @@ function getPrice(value: string) {
 function displayCity(city: string) {
   return city === "Bengaluru" ? "Bangalore" : city;
 }
-
-// Convert price labels into numeric rupee values
 
 function parsePrice(value: unknown): number | null {
   if (typeof value === "number") {
@@ -179,6 +174,37 @@ function SearchIcon({
 }
 
 // ========================================
+// FILTER ICON
+// ========================================
+
+function FilterIcon({
+  size = 20,
+}: {
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+      <circle cx="8" cy="6" r="2" fill="currentColor" />
+      <circle cx="16" cy="12" r="2" fill="currentColor" />
+      <circle cx="10" cy="18" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+// ========================================
 // BUDGET FILTER COMPONENT
 // ========================================
 
@@ -207,9 +233,7 @@ function BudgetFilter({
       <select
         id={name}
         name={name}
-        defaultValue={
-          value === null ? "" : String(value)
-        }
+        defaultValue={value === null ? "" : String(value)}
         className={inputClass}
       >
         <option value="">
@@ -269,15 +293,14 @@ export default async function PropertiesPage({
     maxPrice !== null &&
     minPrice > maxPrice;
 
-  const hasFilters = Boolean(
-    city ||
-      category ||
-      search ||
-      possession ||
-      builder ||
-      minPrice !== null ||
-      maxPrice !== null
-  );
+  const activeFilterCount = [
+    Boolean(city),
+    Boolean(category),
+    Boolean(search),
+    Boolean(possession),
+    minPrice !== null,
+    maxPrice !== null,
+  ].filter(Boolean).length;
 
   // ========================================
   // FIND SELECTED BUILDER
@@ -331,16 +354,12 @@ export default async function PropertiesPage({
       ascending: false,
     });
 
-  // Filter by selected builder
-
   if (selectedBuilder) {
     query = query.eq(
       "builder_id",
       selectedBuilder.id
     );
   }
-
-  // Filter by city
 
   if (city) {
     query = query.eq(
@@ -349,16 +368,12 @@ export default async function PropertiesPage({
     );
   }
 
-  // Filter by property category
-
   if (category) {
     query = query.eq(
       "category",
       category
     );
   }
-
-  // Do not display unrelated builder properties
 
   const { data, error } =
     builderNotFound || builderError
@@ -380,7 +395,7 @@ export default async function PropertiesPage({
     ? []
     : (data ?? []).filter((property) => {
 
-        // Search property name, locality or city
+        // Search by project name or locality
 
         if (search) {
           const keyword = search.toLowerCase();
@@ -434,8 +449,8 @@ export default async function PropertiesPage({
           const propertyPossession =
             normalizeStatus(
               property.possession_status ??
-                property.possession ??
-                property.status
+              property.possession ??
+              property.status
             );
 
           if (
@@ -468,8 +483,6 @@ export default async function PropertiesPage({
         ? `Properties for Sale in ${displayCity(city)}`
         : "Explore Our Properties";
 
-  // Preserve filters when changing cities
-
   const preservedFilters = {
     ...(builder ? { builder } : {}),
     ...(category ? { category } : {}),
@@ -484,8 +497,6 @@ export default async function PropertiesPage({
       ? { maxPrice: String(maxPrice) }
       : {}),
   };
-
-  // Clear search filters but retain builder
 
   const clearFiltersHref = builder
     ? `/properties?builder=${encodeURIComponent(builder)}`
@@ -514,20 +525,11 @@ export default async function PropertiesPage({
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
 
-      {/*
-        GLOBAL NAVBAR
-
-        Navbar is already included inside
-        app/layout.tsx.
-
-        Do not add another Navbar here.
-      */}
+      {/* Global Navbar is already in app/layout.tsx */}
 
       <main className="mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
 
-        {/* ========================================
-            BREADCRUMB
-        ======================================== */}
+        {/* BREADCRUMB */}
 
         <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-foreground/60">
 
@@ -572,9 +574,7 @@ export default async function PropertiesPage({
 
         </div>
 
-        {/* ========================================
-            PAGE HEADER
-        ======================================== */}
+        {/* PAGE HEADER */}
 
         <header className="border-b border-border-main pb-8">
 
@@ -600,9 +600,7 @@ export default async function PropertiesPage({
 
           </p>
 
-          {/* ========================================
-              SELECTED BUILDER
-          ======================================== */}
+          {/* SELECTED BUILDER */}
 
           {builder && (
 
@@ -622,7 +620,6 @@ export default async function PropertiesPage({
                   className="text-champagne"
                   aria-hidden="true"
                 >
-
                   <rect
                     x="4"
                     y="3"
@@ -640,75 +637,53 @@ export default async function PropertiesPage({
                 <div>
 
                   <p className="text-[10px] uppercase tracking-widest text-foreground/50">
-
                     Selected Builder
-
                   </p>
 
                   <p className="mt-1 text-sm font-semibold">
-
                     {builderName}
-
                   </p>
 
                 </div>
-
-                {/* Remove builder filter */}
 
                 <Link
                   href={{
                     pathname: "/properties",
                     query: {
                       ...(city ? { city } : {}),
-                      ...(category
-                        ? { category }
-                        : {}),
-                      ...(search
-                        ? { search }
-                        : {}),
-                      ...(possession
-                        ? { possession }
-                        : {}),
+                      ...(category ? { category } : {}),
+                      ...(search ? { search } : {}),
+                      ...(possession ? { possession } : {}),
+
                       ...(minPrice !== null
-                        ? {
-                            minPrice:
-                              String(minPrice),
-                          }
+                        ? { minPrice: String(minPrice) }
                         : {}),
+
                       ...(maxPrice !== null
-                        ? {
-                            maxPrice:
-                              String(maxPrice),
-                          }
+                        ? { maxPrice: String(maxPrice) }
                         : {}),
                     },
                   }}
                   aria-label="Remove builder filter"
-                  className="ml-3 flex h-7 w-7 items-center justify-center rounded-full border border-border-main text-lg hover:border-champagne hover:text-champagne"
+                  className="ml-3 flex h-7 w-7 items-center justify-center rounded-full border border-border-main text-lg transition-colors hover:border-champagne hover:text-champagne"
                 >
-
                   ×
-
                 </Link>
 
               </div>
 
               <Link
-                href="/"
+                href="/builders"
                 className="text-sm text-champagne underline underline-offset-4"
               >
-
                 Explore Other Builders
-
               </Link>
 
             </div>
 
           )}
 
-          {/* ========================================
-              QUICK CITY FILTERS
-          ======================================== */}
+          {/* QUICK CITY FILTERS */}
 
           <nav
             aria-label="Filter properties by location"
@@ -716,24 +691,22 @@ export default async function PropertiesPage({
           >
 
             {["", ...cities].map((name) => {
+
               const selected = city === name;
 
               return (
+
                 <Link
                   key={name || "all"}
                   href={{
                     pathname: "/properties",
                     query: {
                       ...preservedFilters,
-                      ...(name
-                        ? { city: name }
-                        : {}),
+                      ...(name ? { city: name } : {}),
                     },
                   }}
                   aria-current={
-                    selected
-                      ? "page"
-                      : undefined
+                    selected ? "page" : undefined
                   }
                   className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm transition-all ${
                     selected
@@ -747,7 +720,9 @@ export default async function PropertiesPage({
                     : "All Locations"}
 
                 </Link>
+
               );
+
             })}
 
           </nav>
@@ -755,242 +730,409 @@ export default async function PropertiesPage({
         </header>
 
         {/* ========================================
-            ADVANCED SEARCH FILTERS
+            COLLAPSIBLE PROPERTY FILTERS
         ======================================== */}
 
-        <section className="mt-8 rounded-xl border border-border-main bg-card p-5 shadow-sm sm:p-6">
+        <details
+          key={JSON.stringify(params)}
+          className="group mt-6"
+        >
 
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          {/* FILTER BUTTON */}
 
-            <h2 className="font-serif text-2xl">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 rounded-xl border border-border-main bg-card px-4 py-4 shadow-sm sm:px-6 [&::-webkit-details-marker]:hidden">
 
-              {builder
-                ? "Filter Builder Projects"
-                : "Find Your Property"}
+            <div className="flex items-center gap-3">
 
-            </h2>
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-main bg-background text-champagne">
 
-            {hasFilters && (
+                <FilterIcon size={21} />
 
-              <Link
-                href={clearFiltersHref}
-                className="text-sm text-foreground/60 underline underline-offset-4 transition-colors hover:text-champagne"
+              </div>
+
+              <div>
+
+                <h2 className="font-serif text-lg sm:text-xl">
+                  Refine Your Search
+                </h2>
+
+                <p className="mt-1 hidden text-xs text-foreground/50 sm:block">
+                  Find properties that match your preferences
+                </p>
+
+              </div>
+
+            </div>
+
+            <span className="inline-flex items-center justify-center gap-2 rounded-lg bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal">
+
+              <span className="group-open:hidden">
+                Filters
+              </span>
+
+              <span className="hidden group-open:inline">
+                Hide Filters
+              </span>
+
+              {activeFilterCount > 0 && (
+
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-champagne px-1 text-xs font-semibold text-charcoal">
+
+                  {activeFilterCount}
+
+                </span>
+
+              )}
+
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="transition-transform duration-300 group-open:rotate-180"
               >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
 
-                {builder
-                  ? "Reset Search Filters"
-                  : "Clear All Filters"}
+            </span>
 
-              </Link>
+          </summary>
 
-            )}
+          {/* EXPANDED FILTER PANEL */}
+
+          <div className="mt-3 rounded-xl border border-border-main bg-card p-5 shadow-sm sm:p-6">
+
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+
+              <div>
+
+                <h3 className="font-serif text-xl sm:text-2xl">
+
+                  {builder
+                    ? "Filter Builder Projects"
+                    : "Find Your Ideal Property"}
+
+                </h3>
+
+                <p className="mt-1 text-sm text-foreground/50">
+                  Select your preferred location, budget and property type.
+                </p>
+
+              </div>
+
+              {activeFilterCount > 0 && (
+
+                <Link
+                  href={clearFiltersHref}
+                  className="inline-flex items-center gap-2 text-sm text-foreground/60 transition-colors hover:text-champagne"
+                >
+
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 9-9 9.7 9.7 0 0 0-6.7 2.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+
+                  Reset Filters
+
+                </Link>
+
+              )}
+
+            </div>
+
+            {/* FILTER FORM */}
+
+            <form
+              action="/properties"
+              method="GET"
+              className="space-y-5"
+            >
+
+              {builder && (
+
+                <input
+                  type="hidden"
+                  name="builder"
+                  value={builder}
+                />
+
+              )}
+
+              {/* LOCATION AND SEARCH */}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr]">
+
+                <div>
+
+                  <label
+                    htmlFor="filter-city"
+                    className={labelClass}
+                  >
+                    Location
+                  </label>
+
+                  <select
+                    id="filter-city"
+                    name="city"
+                    defaultValue={city}
+                    className={inputClass}
+                  >
+
+                    <option value="">
+                      All Locations
+                    </option>
+
+                    {cities.map((name) => (
+
+                      <option
+                        key={name}
+                        value={name}
+                      >
+                        {displayCity(name)}
+                      </option>
+
+                    ))}
+
+                  </select>
+
+                </div>
+
+                <div>
+
+                  <label
+                    htmlFor="filter-search"
+                    className={labelClass}
+                  >
+                    Search Property
+                  </label>
+
+                  <div className="relative">
+
+                    <div className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-champagne">
+
+                      <SearchIcon size={18} />
+
+                    </div>
+
+                    <input
+                      id="filter-search"
+                      type="search"
+                      name="search"
+                      defaultValue={search}
+                      placeholder="Search locality or project name"
+                      className={`${inputClass} pl-12`}
+                    />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* ADVANCED FILTER OPTIONS */}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+                <BudgetFilter
+                  name="minPrice"
+                  label="Minimum Budget"
+                  emptyLabel="No Minimum"
+                  value={minPrice}
+                  options={minimumBudgets}
+                />
+
+                <BudgetFilter
+                  name="maxPrice"
+                  label="Maximum Budget"
+                  emptyLabel="No Maximum"
+                  value={maxPrice}
+                  options={maximumBudgets}
+                />
+
+                <div>
+
+                  <label
+                    htmlFor="category"
+                    className={labelClass}
+                  >
+                    Property Type
+                  </label>
+
+                  <select
+                    id="category"
+                    name="category"
+                    defaultValue={category}
+                    className={inputClass}
+                  >
+
+                    <option value="">
+                      All Property Types
+                    </option>
+
+                    {categories.map((item) => (
+
+                      <option
+                        key={item.value}
+                        value={item.value}
+                      >
+                        {item.label}
+                      </option>
+
+                    ))}
+
+                  </select>
+
+                </div>
+
+                <div>
+
+                  <label
+                    htmlFor="possession"
+                    className={labelClass}
+                  >
+                    Possession Status
+                  </label>
+
+                  <select
+                    id="possession"
+                    name="possession"
+                    defaultValue={possession}
+                    className={inputClass}
+                  >
+
+                    <option value="">
+                      All Possession Statuses
+                    </option>
+
+                    {possessionOptions.map((item) => (
+
+                      <option
+                        key={item.value}
+                        value={item.value}
+                      >
+                        {item.label}
+                      </option>
+
+                    ))}
+
+                  </select>
+
+                </div>
+
+              </div>
+
+              {/* APPLY FILTERS */}
+
+              <div className="flex flex-col items-center justify-between gap-4 border-t border-border-main pt-5 sm:flex-row">
+
+                <p className="text-xs text-foreground/50">
+
+                  {builder
+                    ? `Searching projects by ${builderName}`
+                    : "Discover properties across Goa, Hyderabad and Bangalore."}
+
+                </p>
+
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-champagne px-8 py-3.5 text-sm font-semibold text-charcoal transition-all duration-300 hover:bg-charcoal hover:text-warm-white sm:w-auto"
+                >
+
+                  <SearchIcon size={18} />
+
+                  Apply Filters
+
+                </button>
+
+              </div>
+
+            </form>
 
           </div>
 
-          <form
-            action="/properties"
-            method="GET"
-            className="space-y-4"
-          >
+        </details>
 
-            {/* Retain selected builder */}
+        {/* ACTIVE FILTER SUMMARY */}
 
-            {builder && (
-              <input
-                type="hidden"
-                name="builder"
-                value={builder}
-              />
+        {activeFilterCount > 0 && (
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+
+            <span className="mr-2 text-xs font-medium uppercase tracking-wider text-foreground/50">
+              Active Filters
+            </span>
+
+            {city && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
+                {displayCity(city)}
+              </span>
             )}
 
-            {/* ========================================
-                MAIN SEARCH ROW
-            ======================================== */}
+            {search && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
+                Search: {search}
+              </span>
+            )}
 
-            <div className="grid gap-3 md:grid-cols-[220px_1fr_auto]">
+            {minPrice !== null && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
+                Min: ₹{minPrice.toLocaleString("en-IN")}
+              </span>
+            )}
 
-              {/* City selection */}
+            {maxPrice !== null && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
+                Max: ₹{maxPrice.toLocaleString("en-IN")}
+              </span>
+            )}
 
-              <select
-                name="city"
-                aria-label="Select city"
-                defaultValue={city}
-                className={inputClass}
-              >
+            {category && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
 
-                <option value="">
-                  All Locations
-                </option>
+                {categories.find(
+                  (item) => item.value === category
+                )?.label || category}
 
-                {cities.map((name) => (
-                  <option
-                    key={name}
-                    value={name}
-                  >
-                    {displayCity(name)}
-                  </option>
-                ))}
+              </span>
+            )}
 
-              </select>
+            {possession && (
+              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
 
-              {/* Search property or locality */}
+                {possessionOptions.find(
+                  (item) => item.value === possession
+                )?.label || possession}
 
-              <input
-                type="search"
-                name="search"
-                aria-label="Search locality or project"
-                defaultValue={search}
-                placeholder="Search locality or project name"
-                className={inputClass}
-              />
+              </span>
+            )}
 
-              {/* Search button */}
+            <Link
+              href={clearFiltersHref}
+              className="ml-2 text-xs font-medium text-champagne underline underline-offset-4"
+            >
+              Clear All
+            </Link>
 
-              <button
-                type="submit"
-                className="flex items-center justify-center gap-2 rounded-lg bg-champagne px-8 py-3.5 text-sm font-semibold uppercase tracking-wider text-charcoal transition-all hover:bg-charcoal hover:text-white"
-              >
+          </div>
 
-                <SearchIcon />
+        )}
 
-                Search
-
-              </button>
-
-            </div>
-
-            {/* ========================================
-                SECONDARY FILTERS
-            ======================================== */}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-
-              {/* Minimum budget */}
-
-              <BudgetFilter
-                name="minPrice"
-                label="Minimum Budget"
-                emptyLabel="No Minimum"
-                value={minPrice}
-                options={minimumBudgets}
-              />
-
-              {/* Maximum budget */}
-
-              <BudgetFilter
-                name="maxPrice"
-                label="Maximum Budget"
-                emptyLabel="No Maximum"
-                value={maxPrice}
-                options={maximumBudgets}
-              />
-
-              {/* Property type */}
-
-              <div>
-
-                <label
-                  htmlFor="category"
-                  className={labelClass}
-                >
-
-                  Property Type
-
-                </label>
-
-                <select
-                  id="category"
-                  name="category"
-                  defaultValue={category}
-                  className={inputClass}
-                >
-
-                  <option value="">
-                    All Property Types
-                  </option>
-
-                  {categories.map((item) => (
-
-                    <option
-                      key={item.value}
-                      value={item.value}
-                    >
-
-                      {item.label}
-
-                    </option>
-
-                  ))}
-
-                </select>
-
-              </div>
-
-              {/* Possession status */}
-
-              <div>
-
-                <label
-                  htmlFor="possession"
-                  className={labelClass}
-                >
-
-                  Possession Status
-
-                </label>
-
-                <select
-                  id="possession"
-                  name="possession"
-                  defaultValue={possession}
-                  className={inputClass}
-                >
-
-                  <option value="">
-                    All Possession Statuses
-                  </option>
-
-                  {possessionOptions.map((item) => (
-
-                    <option
-                      key={item.value}
-                      value={item.value}
-                    >
-
-                      {item.label}
-
-                    </option>
-
-                  ))}
-
-                </select>
-
-              </div>
-
-            </div>
-
-            {/* Apply filters */}
-
-            <div className="flex justify-end">
-
-              <button
-                type="submit"
-                className="rounded-lg bg-charcoal px-7 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
-              >
-
-                Apply Filters
-
-              </button>
-
-            </div>
-
-          </form>
-
-        </section>
-
-        {/* ========================================
-            INVALID BUDGET WARNING
-        ======================================== */}
+        {/* INVALID BUDGET WARNING */}
 
         {invalidBudget && (
 
@@ -999,8 +1141,8 @@ export default async function PropertiesPage({
             className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
           >
 
-            Minimum budget cannot be greater than
-            maximum budget. Please adjust your filters.
+            Minimum budget cannot be greater than maximum
+            budget. Please adjust your filters.
 
           </p>
 
@@ -1011,8 +1153,6 @@ export default async function PropertiesPage({
         ======================================== */}
 
         {hasError ? (
-
-          /* DATABASE ERROR */
 
           <div
             role="alert"
@@ -1027,8 +1167,8 @@ export default async function PropertiesPage({
 
             <p className="mt-3 text-foreground/60">
 
-              Refresh the page to try again or contact
-              our team about available properties.
+              Refresh the page to try again or contact our
+              team about available properties.
 
             </p>
 
@@ -1045,11 +1185,11 @@ export default async function PropertiesPage({
 
         ) : properties.length === 0 ? (
 
-        /* NO MATCHING PROPERTIES */
-
           <div className="mt-10 rounded-xl border border-border-main bg-card px-6 py-16 text-center">
 
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-background">
+            {/* NO MATCHING PROPERTIES */}
+
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-background text-champagne">
 
               <SearchIcon size={30} />
 
@@ -1081,7 +1221,7 @@ export default async function PropertiesPage({
 
                 <Link
                   href={clearFiltersHref}
-                  className="rounded-lg bg-champagne px-6 py-3 text-sm font-medium text-charcoal hover:bg-charcoal hover:text-white"
+                  className="rounded-lg bg-champagne px-6 py-3 text-sm font-medium text-charcoal transition-colors hover:bg-charcoal hover:text-white"
                 >
 
                   View All {builderName} Projects
@@ -1114,9 +1254,9 @@ export default async function PropertiesPage({
 
         ) : (
 
-         /* MATCHING PROPERTY CARDS */
-
           <section className="mt-10">
+
+            {/* MATCHING PROPERTY CARDS */}
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
 
@@ -1153,7 +1293,7 @@ export default async function PropertiesPage({
 
             </div>
 
-            {/* Property grid */}
+            {/* PROPERTY GRID */}
 
             <ul className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
 
@@ -1164,9 +1304,7 @@ export default async function PropertiesPage({
                   className="min-w-0"
                 >
 
-                  <PropertyCard
-                    property={property}
-                  />
+                  <PropertyCard property={property} />
 
                 </li>
 
@@ -1200,9 +1338,9 @@ export default async function PropertiesPage({
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
 
-            Our real estate specialists can help you
-            discover properties that match your
-            requirements, lifestyle and budget.
+            Our real estate specialists can help you discover
+            properties that match your requirements,
+            lifestyle and budget.
 
           </p>
 
