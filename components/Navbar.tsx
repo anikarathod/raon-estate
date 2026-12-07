@@ -9,6 +9,10 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const navLinks = [
   {
+    name: "Home",
+    href: "/",
+  },
+  {
     name: "Properties",
     href: "/properties",
   },
@@ -39,6 +43,10 @@ export default function Navbar() {
   // Highlight the current page
 
   const isActive = (href: string) => {
+    if (href === "/") {
+      return pathname === "/";
+    }
+
     return (
       pathname === href ||
       pathname.startsWith(`${href}/`)
@@ -183,7 +191,7 @@ export default function Navbar() {
 
         <div
           id="mobile-navigation"
-          className="absolute left-0 top-full w-full border-t border-border-main bg-background px-6 py-8 shadow-xl md:hidden"
+          className="absolute left-0 top-full w-full max-h-[calc(100dvh-110px)] overflow-y-auto border-t border-border-main bg-background px-6 py-8 shadow-xl md:hidden"
         >
 
           <div className="flex flex-col gap-3">
