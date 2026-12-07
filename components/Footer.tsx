@@ -62,22 +62,27 @@ export default function Footer() {
 
         <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:gap-10">
 
-          {/* BRAND AND OFFICIAL LOGO */}
+          {/* ========================================
+              BRAND AND ORIGINAL OFFICIAL LOGO
+          ======================================== */}
 
           <div>
 
             <Link
               href="/"
               aria-label="RAON ESTATE Home"
-              className="inline-flex items-center justify-center rounded-xl bg-[#F7F4ED] px-5 py-2"
+              className="inline-flex items-center justify-center overflow-hidden rounded-xl bg-[#F7F4ED] px-5 py-2"
             >
+
               <Image
                 src="/raon-logo.webp"
-                alt="RAON ESTATE - A Dream Home With Us For You"
+                alt="RAON ESTATE Official Logo"
                 width={1078}
                 height={1071}
+                unoptimized
                 className="h-[120px] w-auto object-contain"
               />
+
             </Link>
 
             <div className="mb-5 mt-6 h-px w-12 bg-[#D4B47C]" />
@@ -97,6 +102,7 @@ export default function Footer() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
 
               {socialLinks.map((social) => (
+
                 <a
                   key={social.name}
                   href={social.href}
@@ -114,6 +120,7 @@ export default function Footer() {
                   title={social.name}
                   className="flex h-10 w-10 items-center justify-center rounded-full border border-[#343831] text-[#D4B47C] transition-all duration-300 hover:-translate-y-1 hover:border-[#D4B47C] hover:bg-[#D4B47C] hover:text-[#141613]"
                 >
+
                   <svg
                     width="18"
                     height="18"
@@ -125,16 +132,22 @@ export default function Footer() {
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
+
                     {social.icon}
+
                   </svg>
+
                 </a>
+
               ))}
 
             </div>
 
           </div>
 
-          {/* QUICK LINKS */}
+          {/* ========================================
+              QUICK LINKS
+          ======================================== */}
 
           <div>
 
@@ -147,6 +160,7 @@ export default function Footer() {
             <ul className="space-y-4">
 
               {quickLinks.map((link) => (
+
                 <li key={link.href}>
 
                   <Link
@@ -166,7 +180,9 @@ export default function Footer() {
                       className="transition-transform duration-300 group-hover:translate-x-1"
                       aria-hidden="true"
                     >
+
                       <path d="m9 18 6-6-6-6" />
+
                     </svg>
 
                     {link.name}
@@ -174,13 +190,16 @@ export default function Footer() {
                   </Link>
 
                 </li>
+
               ))}
 
             </ul>
 
           </div>
 
-          {/* EXPLORE LOCATIONS */}
+          {/* ========================================
+              EXPLORE LOCATIONS
+          ======================================== */}
 
           <div>
 
@@ -193,6 +212,7 @@ export default function Footer() {
             <ul className="space-y-5">
 
               {locations.map((location) => (
+
                 <li key={location.value}>
 
                   <Link
@@ -214,8 +234,11 @@ export default function Footer() {
                       className="shrink-0 text-[#D4B47C]"
                       aria-hidden="true"
                     >
+
                       <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+
                       <circle cx="12" cy="10" r="3" />
+
                     </svg>
 
                     {location.name}
@@ -223,6 +246,7 @@ export default function Footer() {
                   </Link>
 
                 </li>
+
               ))}
 
             </ul>
@@ -231,13 +255,18 @@ export default function Footer() {
               href="/properties"
               className="mt-7 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#D4B47C] hover:underline"
             >
+
               View All Properties
+
               <span aria-hidden="true">→</span>
+
             </Link>
 
           </div>
 
-          {/* CONTACT INFORMATION */}
+          {/* ========================================
+              CONTACT INFORMATION
+          ======================================== */}
 
           <div>
 
@@ -268,7 +297,9 @@ export default function Footer() {
                   className="shrink-0 text-[#D4B47C]"
                   aria-hidden="true"
                 >
+
                   <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2.1l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.6l3 .6a2 2 0 0 1 1.8 2.1Z" />
+
                 </svg>
 
                 +91 63053 70324
@@ -294,8 +325,11 @@ export default function Footer() {
                   className="shrink-0 text-[#D4B47C]"
                   aria-hidden="true"
                 >
+
                   <rect x="3" y="5" width="18" height="14" rx="2" />
+
                   <path d="m3 7 9 6 9-6" />
+
                 </svg>
 
                 <span className="break-all">
@@ -323,8 +357,11 @@ export default function Footer() {
                   className="shrink-0 text-[#D4B47C]"
                   aria-hidden="true"
                 >
+
                   <circle cx="12" cy="12" r="9" />
+
                   <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+
                 </svg>
 
                 www.raonestate.in
@@ -333,21 +370,26 @@ export default function Footer() {
 
             </div>
 
-            {/* CONTACT CTA */}
+            {/* CONTACT BUTTON */}
 
             <Link
               href="/contact"
               className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#D4B47C] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#141613] transition-all duration-300 hover:bg-[#F0DFC0]"
             >
+
               Connect With Us
+
               <span aria-hidden="true">→</span>
+
             </Link>
 
           </div>
 
         </div>
 
-        {/* BOTTOM FOOTER */}
+        {/* ========================================
+            BOTTOM FOOTER
+        ======================================== */}
 
         <div className="mt-14 border-t border-[#343831] pt-7 sm:mt-16">
 
