@@ -1,63 +1,37 @@
-
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+
+type BuilderMarqueeProps = {
+  builders: string[];
+};
 
 export default function BuilderMarquee({
   builders,
-}: {
-  builders: string[];
-}) {
+}: BuilderMarqueeProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const pauseUntil = useRef(0);
-  const hovering = useRef(false);
-  const focused = useRef(false);
-  const touching = useRef(false);
-  const dragging = useRef(false);
+  const isDragging = useRef(false);
+  const isHovering = useRef(false);
+  const isTouching = useRef(false);
+  const isFocused = useRef(false);
   const hasDragged = useRef(false);
 
   const startX = useRef(0);
   const startScroll = useRef(0);
-
-  const [paused, setPaused] = useState(false);
+  const pauseUntil = useRef(0);
 
   const uniqueBuilders = Array.from(
     new Set(
-      builders
-        .map((builder) => builder.trim())
-        .filter(Boolean)
+      builders.map((builder) => builder.trim()).filter(Boolean)
     )
   );
 
-  // Pause automatic scrolling for 3 seconds.
+  const builderKey = JSON.stringify(uniqueBuilders);
 
-  function pauseTemporarily() {
-    pauseUntil.current = Date.now() + 3000;
-  }
-
-  // Maintain continuous scrolling in both directions.
-
-  function normalizeScroll() {
-    const viewport = viewportRef.current;
-    const list = listRef.current;
-
-    if (!viewport || !list) return;
-
-    const width = list.getBoundingClientRect().width;
-
-    if (width <= 0) return;
-
-    if (viewport.scrollLeft >= width * 2) {
-      viewport.scrollLeft -= width;
-    } else if (viewport.scrollLeft <= 0) {
-      viewport.scrollLeft += width;
-    }
-  }
-
-  // Automatic scrolling.
+  // Automatic continuous scrolling
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -65,178 +39,174 @@ export default function BuilderMarquee({
 
     if (!viewport || !list) return;
 
-    const width = list.getBoundingClientRect().width;
-
-    viewport.scrollLeft = width;
-
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     );
 
-    let frame: number;
-    let previousTime = 0;
-    let distance = 0;
+    let animationFrame = 0;
+    let lastTime = 0;
+    let position = list.offsetWidth;
+
+    viewport.scrollLeft = position;
 
     function animate(time: number) {
-      const elapsed = previousTime
-        ? Math.min(time - previousTime, 50)
+      if (!viewport || !list) return;
+
+      const width = list.offsetWidth;
+
+      const delta = lastTime
+        ? Math.min(time - lastTime, 50)
         : 0;
 
-      previousTime = time;
+      lastTime = time;
 
-      const element = viewportRef.current;
-
-      if (
-        element &&
-        !paused &&
-        !hovering.current &&
-        !focused.current &&
-        !touching.current &&
-        !dragging.current &&
+      const canScroll =
+        !isDragging.current &&
+        !isHovering.current &&
+        !isTouching.current &&
+        !isFocused.current &&
         !reducedMotion.matches &&
-        Date.now() > pauseUntil.current
-      ) {
-        // Scrolling speed: 35 pixels per second.
+        time > pauseUntil.current;
 
-        distance += (elapsed * 35) / 1000;
+      if (canScroll && width > 0) {
+        // Automatic scrolling speed
+        position += delta * 0.035;
 
-        const pixels = Math.floor(distance);
-
-        if (pixels > 0) {
-          element.scrollLeft += pixels;
-          distance -= pixels;
-
-          normalizeScroll();
+        if (position >= width * 2) {
+          position -= width;
         }
+
+        viewport.scrollLeft = position;
+      } else {
+        position = viewport.scrollLeft;
       }
 
-      frame = requestAnimationFrame(animate);
+      animationFrame = requestAnimationFrame(animate);
     }
 
-    frame = requestAnimationFrame(animate);
+    animationFrame = requestAnimationFrame(animate);
 
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(animationFrame);
+    };
+  }, [builderKey]);
 
-  }, [paused, uniqueBuilders.length]);
+  // Keep the slider inside the repeating area
 
-  // Left and right navigation arrows.
-
-  function scrollBuilders(direction: "left" | "right") {
+  function normalizeScroll() {
     const viewport = viewportRef.current;
+    const list = listRef.current;
 
-    if (!viewport) return;
+    if (!viewport || !list) return;
 
-    pauseTemporarily();
-    normalizeScroll();
+    const width = list.offsetWidth;
 
-    viewport.scrollBy({
-      left: direction === "left" ? -360 : 360,
-      behavior: window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches
-        ? "instant"
-        : "smooth",
-    });
+    if (width <= 0) return;
+
+    if (viewport.scrollLeft >= width * 2) {
+      viewport.scrollLeft -= width;
+    } else if (viewport.scrollLeft <= 1) {
+      viewport.scrollLeft += width;
+    }
   }
 
-  // Mouse drag functionality.
+  // Mouse drag
 
   function handlePointerDown(
-    event: React.PointerEvent<HTMLDivElement>
+    e: React.PointerEvent<HTMLDivElement>
   ) {
-    pauseTemporarily();
-
-    hasDragged.current = false;
-
-    if (event.pointerType !== "mouse") {
-      touching.current = true;
+    if (e.pointerType !== "mouse" || e.button !== 0) {
       return;
     }
 
-    if (event.button !== 0) return;
+    const viewport = viewportRef.current;
 
-    dragging.current = true;
+    if (!viewport) return;
 
-    startX.current = event.clientX;
+    isDragging.current = true;
+    hasDragged.current = false;
 
-    startScroll.current =
-      viewportRef.current?.scrollLeft ?? 0;
+    startX.current = e.clientX;
+    startScroll.current = viewport.scrollLeft;
   }
 
   function handlePointerMove(
-    event: React.PointerEvent<HTMLDivElement>
+    e: React.PointerEvent<HTMLDivElement>
   ) {
-    if (!dragging.current) return;
+    if (!isDragging.current) return;
 
     const viewport = viewportRef.current;
 
     if (!viewport) return;
 
-    const distance = event.clientX - startX.current;
+    const distance = e.clientX - startX.current;
 
     if (Math.abs(distance) > 5) {
       hasDragged.current = true;
 
       viewport.classList.add("is-dragging");
 
+      if (!viewport.hasPointerCapture(e.pointerId)) {
+        viewport.setPointerCapture(e.pointerId);
+      }
+    }
+
+    if (hasDragged.current) {
+      e.preventDefault();
+
       viewport.scrollLeft =
         startScroll.current - distance;
     }
   }
 
-  function stopDragging() {
-    dragging.current = false;
-    touching.current = false;
+  function stopDragging(
+    e: React.PointerEvent<HTMLDivElement>
+  ) {
+    const viewport = viewportRef.current;
 
-    viewportRef.current?.classList.remove(
-      "is-dragging"
-    );
+    if (!isDragging.current) return;
+
+    isDragging.current = false;
+
+    viewport?.classList.remove("is-dragging");
+
+    if (viewport?.hasPointerCapture(e.pointerId)) {
+      viewport.releasePointerCapture(e.pointerId);
+    }
 
     normalizeScroll();
-    pauseTemporarily();
+
+    pauseUntil.current = performance.now() + 2000;
+  }
+
+  function handleClickCapture(
+    e: React.MouseEvent<HTMLDivElement>
+  ) {
+    if (hasDragged.current) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      hasDragged.current = false;
+    }
   }
 
   if (uniqueBuilders.length === 0) {
     return null;
   }
 
-  // Render each builder card.
-
   function renderBuilders(copy: number) {
-    return uniqueBuilders.map((builder) => (
+    return uniqueBuilders.map((builder, index) => (
       <li
-        key={`${copy}-${builder}`}
-        className="builder-marquee__card"
+        key={`${copy}-${index}-${builder}`}
+        className="builder-marquee__item"
       >
         <Link
           href={`/properties?builder=${encodeURIComponent(builder)}`}
+          className="builder-marquee__link"
           tabIndex={copy === 1 ? 0 : -1}
           draggable={false}
-          onClick={(event) => {
-            if (hasDragged.current) {
-              event.preventDefault();
-              hasDragged.current = false;
-            }
-          }}
-          className="flex h-full w-full items-center justify-center gap-3"
         >
-          <span>{builder}</span>
-
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M7 17 17 7" />
-            <path d="M7 7h10v10" />
-          </svg>
+          {builder}
         </Link>
       </li>
     ));
@@ -245,201 +215,116 @@ export default function BuilderMarquee({
   return (
     <section className="builder-marquee">
 
-      {/* Section heading */}
+      {/* Section Heading */}
 
-      <div className="builder-marquee__header">
+      <div className="mx-auto mb-8 max-w-7xl px-5 text-center">
 
-        <h2>Explore Our Builders</h2>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-champagne">
+          Our Trusted Partners
+        </p>
+
+        <h2 className="font-serif text-3xl text-foreground md:text-4xl">
+          Leading Builders & Developers
+        </h2>
 
         <p className="mt-3 text-sm text-foreground/60">
-          Discover exceptional projects from leading
-          real estate developers.
+          Discover exceptional properties from trusted developers.
         </p>
 
       </div>
 
-      {/* Flexible builder slider */}
+      {/* Draggable Builder Slider */}
 
-      <div className="builder-slider">
+      <div
+        ref={viewportRef}
+        className="builder-marquee__viewport"
 
-        {/* Left arrow */}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
 
-        <button
-          type="button"
-          className="builder-slider__arrow"
-          onClick={() => scrollBuilders("left")}
-          aria-label="Scroll builders left"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        onLostPointerCapture={stopDragging}
+
+        onPointerEnter={() => {
+          isHovering.current = true;
+        }}
+
+        onPointerLeave={(e) => {
+          isHovering.current = false;
+
+          if (!hasDragged.current) {
+            stopDragging(e);
+          }
+        }}
+
+        onFocusCapture={() => {
+          isFocused.current = true;
+        }}
+
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            isFocused.current = false;
+          }
+        }}
+
+        onTouchStart={() => {
+          isTouching.current = true;
+          hasDragged.current = false;
+        }}
+
+        onTouchEnd={() => {
+          isTouching.current = false;
+          pauseUntil.current = performance.now() + 2500;
+        }}
+
+        onTouchCancel={() => {
+          isTouching.current = false;
+          pauseUntil.current = performance.now() + 2500;
+        }}
+
+        onClickCapture={handleClickCapture}
+
+        onDragStart={(e) => e.preventDefault()}
+      >
+
+        <div className="builder-marquee__track">
+
+          <ul
+            className="builder-marquee__list"
             aria-hidden="true"
           >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
+            {renderBuilders(0)}
+          </ul>
 
-        {/* Scrollable viewport */}
+          <ul
+            ref={listRef}
+            className="builder-marquee__list"
+          >
+            {renderBuilders(1)}
+          </ul>
 
-        <div
-          ref={viewportRef}
-          className="builder-marquee__viewport"
-          onMouseEnter={() => {
-            hovering.current = true;
-          }}
-          onMouseLeave={() => {
-            hovering.current = false;
-            stopDragging();
-          }}
-          onFocusCapture={() => {
-            focused.current = true;
-          }}
-          onBlurCapture={(event) => {
-            if (
-              !event.currentTarget.contains(
-                event.relatedTarget
-              )
-            ) {
-              focused.current = false;
-              pauseTemporarily();
-            }
-          }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={stopDragging}
-          onPointerCancel={stopDragging}
-          onWheel={pauseTemporarily}
-          onDragStart={(event) => {
-            event.preventDefault();
-          }}
-        >
-
-          <div className="builder-marquee__track">
-
-            {/* Left duplicate */}
-
-            <ul
-              className="builder-marquee__list"
-              aria-hidden="true"
-            >
-              {renderBuilders(0)}
-            </ul>
-
-            {/* Main accessible list */}
-
-            <ul
-              ref={listRef}
-              className="builder-marquee__list"
-            >
-              {renderBuilders(1)}
-            </ul>
-
-            {/* Right duplicate */}
-
-            <ul
-              className="builder-marquee__list"
-              aria-hidden="true"
-            >
-              {renderBuilders(2)}
-            </ul>
-
-          </div>
+          <ul
+            className="builder-marquee__list"
+            aria-hidden="true"
+          >
+            {renderBuilders(2)}
+          </ul>
 
         </div>
-
-        {/* Right arrow */}
-
-        <button
-          type="button"
-          className="builder-slider__arrow"
-          onClick={() => scrollBuilders("right")}
-          aria-label="Scroll builders right"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-
-      </div>
-
-      {/* Manual scrolling instruction */}
-
-      <p className="mt-4 text-center text-xs tracking-wide text-foreground/50">
-        ← Drag or swipe to explore builders →
-      </p>
-
-      {/* Pause and play control */}
-
-      <div className="mt-3 flex justify-center">
-
-        <button
-          type="button"
-          onClick={() => {
-            pauseTemporarily();
-            setPaused((previous) => !previous);
-          }}
-          className="flex items-center gap-2 text-xs text-foreground/60 transition-colors hover:text-champagne"
-        >
-          <span aria-hidden="true">
-            {paused ? "▶" : "Ⅱ"}
-          </span>
-
-          {paused
-            ? "Resume scrolling"
-            : "Pause scrolling"}
-        </button>
 
       </div>
 
       {/* View All Builders */}
 
-      <div className="mt-8 flex flex-col items-center gap-3 pb-6">
+      <div className="mt-8 text-center">
 
         <Link
           href="/builders"
-          className="group inline-flex items-center justify-center gap-3 rounded-md border border-champagne px-8 py-4 text-sm font-semibold uppercase tracking-widest text-champagne transition-all duration-300 hover:bg-champagne hover:text-charcoal"
+          className="inline-block rounded-md border border-champagne px-6 py-3 text-sm font-medium text-champagne transition-colors hover:bg-champagne hover:text-charcoal"
         >
-
           View All Builders
-
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="transition-transform duration-300 group-hover:translate-x-1"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
-          </svg>
-
         </Link>
-
-        <p className="text-xs tracking-wide text-foreground/50">
-          Explore {uniqueBuilders.length} builders
-        </p>
 
       </div>
 
