@@ -40,7 +40,7 @@ export default function Navbar() {
     return null;
   }
 
-  // Highlight the current page
+  // Highlight current page
 
   const isActive = (href: string) => {
     if (href === "/") {
@@ -54,7 +54,20 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border-main bg-background shadow-sm">
+    <header
+      className="sticky top-0 z-50 w-full border-b border-[#D6D1C7] bg-[#F7F4ED] text-[#1C1E1B] shadow-sm"
+      style={{
+        colorScheme: "light",
+        "--background": "#F7F4ED",
+        "--foreground": "#1C1E1B",
+        "--card": "#EBE6DD",
+        "--card-foreground": "#1C1E1B",
+        "--border-main": "#D6D1C7",
+        "--accent": "#A88A58",
+        "--accent-light": "#E5D3B3",
+        "--muted": "#77736B",
+      } as React.CSSProperties}
+    >
 
       <nav
         aria-label="Main navigation"
@@ -101,8 +114,8 @@ export default function Navbar() {
               }
               className={`group relative py-3 text-xs font-medium uppercase tracking-[0.15em] transition-colors duration-300 lg:text-sm ${
                 isActive(link.href)
-                  ? "text-champagne"
-                  : "text-foreground hover:text-champagne"
+                  ? "text-[#806337]"
+                  : "text-[#1C1E1B] hover:text-[#806337]"
               }`}
             >
 
@@ -111,7 +124,7 @@ export default function Navbar() {
               {/* Gold underline */}
 
               <span
-                className={`absolute bottom-0 left-0 h-[1px] bg-champagne transition-all duration-300 ${
+                className={`absolute bottom-0 left-0 h-[1px] bg-[#A88A58] transition-all duration-300 ${
                   isActive(link.href)
                     ? "w-full"
                     : "w-0 group-hover:w-full"
@@ -122,11 +135,15 @@ export default function Navbar() {
 
           ))}
 
-          {/* THEME TOGGLE */}
+          {/* DESKTOP THEME TOGGLE */}
 
-          <div className="border-l border-border-main pl-6">
+          <div className="border-l border-[#D6D1C7] pl-6">
 
-            <ThemeToggle />
+            <div className="text-[#1C1E1B] [&_button]:border-[#D6D1C7] [&_button]:bg-transparent [&_button]:text-[#1C1E1B] [&_svg]:text-[#1C1E1B]">
+
+              <ThemeToggle />
+
+            </div>
 
           </div>
 
@@ -138,7 +155,15 @@ export default function Navbar() {
 
         <div className="relative z-50 flex items-center gap-5 md:hidden">
 
-          <ThemeToggle />
+          {/* MOBILE THEME TOGGLE */}
+
+          <div className="text-[#1C1E1B] [&_button]:border-[#D6D1C7] [&_button]:bg-transparent [&_button]:text-[#1C1E1B] [&_svg]:text-[#1C1E1B]">
+
+            <ThemeToggle />
+
+          </div>
+
+          {/* HAMBURGER MENU */}
 
           <button
             type="button"
@@ -154,7 +179,7 @@ export default function Navbar() {
           >
 
             <span
-              className={`block h-[2px] w-6 bg-foreground transition-transform duration-300 ${
+              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-transform duration-300 ${
                 isOpen
                   ? "translate-y-[8px] rotate-45"
                   : ""
@@ -162,7 +187,7 @@ export default function Navbar() {
             />
 
             <span
-              className={`block h-[2px] w-6 bg-foreground transition-opacity duration-300 ${
+              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-opacity duration-300 ${
                 isOpen
                   ? "opacity-0"
                   : "opacity-100"
@@ -170,7 +195,7 @@ export default function Navbar() {
             />
 
             <span
-              className={`block h-[2px] w-6 bg-foreground transition-transform duration-300 ${
+              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-transform duration-300 ${
                 isOpen
                   ? "-translate-y-[8px] -rotate-45"
                   : ""
@@ -191,7 +216,7 @@ export default function Navbar() {
 
         <div
           id="mobile-navigation"
-          className="absolute left-0 top-full w-full max-h-[calc(100dvh-110px)] overflow-y-auto border-t border-border-main bg-background px-6 py-8 shadow-xl md:hidden"
+          className="absolute left-0 top-full max-h-[calc(100dvh-110px)] w-full overflow-y-auto border-t border-[#D6D1C7] bg-[#F7F4ED] px-6 py-8 text-[#1C1E1B] shadow-xl md:hidden"
         >
 
           <div className="flex flex-col gap-3">
@@ -207,10 +232,10 @@ export default function Navbar() {
                     ? "page"
                     : undefined
                 }
-                className={`rounded-lg border-b border-border-main px-4 py-5 text-center font-serif text-xl uppercase tracking-wider transition-colors ${
+                className={`rounded-lg border-b border-[#D6D1C7] px-4 py-5 text-center font-serif text-xl uppercase tracking-wider transition-colors ${
                   isActive(link.href)
-                    ? "text-champagne"
-                    : "text-foreground hover:text-champagne"
+                    ? "bg-[#EBE6DD] text-[#806337]"
+                    : "text-[#1C1E1B] hover:bg-[#EBE6DD] hover:text-[#806337]"
                 }`}
               >
 
@@ -222,14 +247,16 @@ export default function Navbar() {
 
           </div>
 
-          {/* MOBILE CONTACT BUTTON */}
+          {/* ========================================
+              MOBILE CONTACT BUTTON
+          ======================================== */}
 
           <div className="mt-8 text-center">
 
             <a
               href="tel:+916305370324"
               onClick={() => setIsOpen(false)}
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-champagne px-6 py-4 text-sm font-semibold uppercase tracking-widest text-charcoal transition-colors hover:bg-charcoal hover:text-warm-white"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#A88A58] px-6 py-4 text-sm font-semibold uppercase tracking-widest text-[#1C1E1B] transition-colors hover:bg-[#1C1E1B] hover:text-[#F7F4ED]"
             >
 
               <svg
@@ -250,7 +277,7 @@ export default function Navbar() {
 
             </a>
 
-            <p className="mt-6 text-xs uppercase tracking-widest text-foreground/50">
+            <p className="mt-6 text-xs uppercase tracking-widest text-[#77736B]">
 
               A Dream Home With Us For You
 
