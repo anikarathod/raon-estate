@@ -1,49 +1,44 @@
 
 @import "tailwindcss";
 
-/* ========================================
-   1. LIGHT MODE PALETTE
-   Warm Alabaster & Espresso
-======================================== */
+/* ==========================================
+   RAON ESTATE — BRAND COLOURS
+   PERMANENT LIGHT THEME
+========================================== */
 
 :root {
-  --background: #F7F4ED;
-  --foreground: #1C1E1B;
+  color-scheme: light;
 
-  --card: #EBE6DD;
-  --card-foreground: #1C1E1B;
+  --background: #FAFBFD;
+  --foreground: #1D1945;
 
-  --border-main: #D6D1C7;
+  --card: #FFFFFF;
+  --card-foreground: #1D1945;
 
-  --accent: #A88A58;
-  --accent-light: #E5D3B3;
+  --border-main: #DCE1EB;
 
-  --muted: #77736B;
+  --accent: #087D23;
+  --accent-light: #DCF5E0;
+
+  --muted: #687085;
+
+  --brand-navy: #1D1945;
+  --brand-navy-light: #34305C;
+
+  --brand-green: #12B51C;
+  --brand-green-dark: #087D23;
+
+  --brand-yellow: #F2D927;
+  --brand-red: #FF0808;
+
+  --success: #087D23;
+  --warning: #926800;
+  --danger: #DC2626;
 }
 
-/* ========================================
-   2. DARK MODE PALETTE
-   Obsidian & Gold
-======================================== */
-
-.dark {
-  --background: #0A0A0A;
-  --foreground: #F5F5F5;
-
-  --card: #161616;
-  --card-foreground: #F5F5F5;
-
-  --border-main: rgba(255, 255, 255, 0.1);
-
-  --accent: #D4AF37;
-  --accent-light: #F3E5AB;
-
-  --muted: #A3A3A3;
-}
-
-/* ========================================
-   3. TAILWIND THEME
-======================================== */
+/* ==========================================
+   TAILWIND THEME VARIABLES
+========================================== */
 
 @theme inline {
   --color-background: var(--background);
@@ -53,56 +48,72 @@
   --color-card-foreground: var(--card-foreground);
 
   --color-border-main: var(--border-main);
+  --color-muted: var(--muted);
+
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-light: var(--brand-navy-light);
+
+  --color-brand-green: var(--brand-green);
+  --color-brand-green-dark: var(--brand-green-dark);
+
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-red: var(--brand-red);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  /* Compatibility with existing components */
 
   --color-champagne: var(--accent);
   --color-champagne-light: var(--accent-light);
 
-  --color-muted: var(--muted);
+  --font-serif:
+    var(--font-playfair, Georgia), Georgia, serif;
 
-  --font-serif: var(--font-playfair, Georgia), Georgia, serif;
-  --font-sans: var(--font-inter, Arial), Arial, sans-serif;
+  --font-sans:
+    var(--font-inter, Arial), Arial, sans-serif;
 }
+
+/* ==========================================
+   LEGACY COLOUR COMPATIBILITY
+========================================== */
 
 @theme {
-  --color-charcoal: #1C1E1B;
-  --color-charcoal-light: #666963;
+  --color-charcoal: #1D1945;
+  --color-charcoal-light: #687085;
 
-  --color-warm-white: #F7F4ED;
-  --color-beige: #EBE6DD;
+  --color-warm-white: #FAFBFD;
+  --color-beige: #EEF1F6;
 }
 
-/* ========================================
-   4. CLASS-BASED DARK MODE
-======================================== */
+/* Prevent existing dark utilities from
+   following the visitor's system theme. */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ========================================
-   5. GLOBAL BASE STYLES
-======================================== */
+/* ==========================================
+   BASE STYLES
+========================================== */
 
 @layer base {
-
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
     min-height: 100vh;
-
     margin: 0;
 
     background-color: var(--background);
     color: var(--foreground);
 
-    font-family: var(--font-inter, Arial), Arial, sans-serif;
+    font-family:
+      var(--font-inter, Arial), Arial, sans-serif;
 
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-
-    transition:
-      background-color 0.3s ease,
-      color 0.3s ease;
   }
 
   h1,
@@ -126,20 +137,16 @@
   }
 
   ::selection {
-    background-color: var(--accent);
-    color: #1C1E1B;
+    background-color: var(--brand-yellow);
+    color: var(--brand-navy);
   }
-
 }
 
-/* ========================================
-   6. PREMIUM REUSABLE COMPONENTS
-======================================== */
+/* ==========================================
+   REUSABLE COMPONENTS
+========================================== */
 
 @layer components {
-
-  /* Premium glass effect */
-
   .glass-panel {
     background: color-mix(
       in srgb,
@@ -153,23 +160,22 @@
     -webkit-backdrop-filter: blur(16px);
   }
 
-  /* Gold decorative divider */
-
   .gold-divider {
     width: 3rem;
-    height: 1px;
+    height: 2px;
 
-    background-color: var(--accent);
+    background: linear-gradient(
+      90deg,
+      var(--brand-green),
+      var(--brand-yellow)
+    );
   }
-
-  /* Premium card hover */
 
   .premium-card {
     border: 1px solid var(--border-main);
-
     border-radius: 1rem;
 
-    background-color: var(--background);
+    background-color: var(--card);
 
     transition:
       transform 0.3s ease,
@@ -179,24 +185,130 @@
 
   .premium-card:hover {
     transform: translateY(-4px);
-
     border-color: var(--accent);
 
-    box-shadow: 0 10px 30px rgba(168, 138, 88, 0.12);
+    box-shadow:
+      0 12px 35px rgba(29, 25, 69, 0.10);
   }
 
-  .dark .premium-card:hover {
-    box-shadow: 0 10px 30px rgba(212, 175, 55, 0.08);
+  /* Primary Navy Button */
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+
+    border-radius: 0.5rem;
+
+    background-color: var(--brand-navy);
+    color: #FFFFFF;
+
+    font-weight: 600;
+
+    transition: all 0.25s ease;
   }
 
+  .btn-primary:hover {
+    background-color: var(--brand-navy-light);
+    transform: translateY(-2px);
+  }
+
+  /* Green Enquiry Button */
+
+  .btn-green {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+
+    border-radius: 0.5rem;
+
+    background-color: var(--brand-green-dark);
+    color: #FFFFFF;
+
+    font-weight: 600;
+
+    transition: all 0.25s ease;
+  }
+
+  .btn-green:hover {
+    background-color: #06651C;
+    transform: translateY(-2px);
+  }
+
+  /* Golden Accent Button */
+
+  .btn-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+
+    border-radius: 0.5rem;
+
+    background-color: var(--brand-yellow);
+    color: var(--brand-navy);
+
+    font-weight: 600;
+
+    transition: all 0.25s ease;
+  }
+
+  .btn-gold:hover {
+    background-color: #E3C81A;
+  }
+
+  /* Outline Button */
+
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0.875rem 1.5rem;
+
+    border: 1px solid var(--accent);
+    border-radius: 0.5rem;
+
+    color: var(--accent);
+
+    font-weight: 600;
+
+    transition: all 0.25s ease;
+  }
+
+  .btn-outline:hover {
+    background-color: var(--accent-light);
+  }
+
+  /* Logo-inspired decorative divider */
+
+  .brand-divider {
+    height: 3px;
+    width: 100%;
+
+    background: linear-gradient(
+      90deg,
+      #FF0808 0%,
+      #FF0808 25%,
+      #12B51C 25%,
+      #12B51C 75%,
+      #F2D927 75%,
+      #F2D927 100%
+    );
+  }
 }
 
-/* ========================================
-   7. REUSABLE UTILITIES
-======================================== */
-
-/* Hide horizontal scrollbar while
-   keeping scrolling functionality */
+/* ==========================================
+   CUSTOM UTILITIES
+========================================== */
 
 @utility scrollbar-hide {
   scrollbar-width: none;
@@ -207,42 +319,50 @@
   }
 }
 
-/* Gold gradient text */
-
 @utility gold-gradient-text {
   background: linear-gradient(
     135deg,
-    var(--accent),
-    var(--accent-light),
-    var(--accent)
+    #087D23,
+    #087D23
   );
 
   background-clip: text;
   -webkit-background-clip: text;
-
   color: transparent;
 }
 
-/* ========================================
-   8. ACCESSIBILITY
-======================================== */
+@utility brand-gradient-text {
+  background: linear-gradient(
+    135deg,
+    #1D1945,
+    #087D23
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
 
 @media (prefers-reduced-motion: reduce) {
-
   html {
     scroll-behavior: auto;
   }
 
-  body {
+  .premium-card,
+  .btn-primary,
+  .btn-green,
+  .btn-gold,
+  .btn-outline {
     transition: none;
   }
 
-  .premium-card {
-    transition: none;
-  }
-
-  .premium-card:hover {
+  .premium-card:hover,
+  .btn-primary:hover,
+  .btn-green:hover {
     transform: none;
   }
-
 }

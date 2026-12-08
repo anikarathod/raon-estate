@@ -1,10 +1,19 @@
-
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import LeadForm from "@/components/LeadForm";
 import PropertyGallery from "@/components/PropertyGallery";
+import PropertyAmenities from "@/components/PropertyAmenities";
+import PropertyFloorPlans from "@/components/PropertyFloorPlans";
+import PropertyBrochure from "@/components/PropertyBrochure";
+import PropertyLocation from "@/components/PropertyLocation";
+import PropertyHighlights from "@/components/PropertyHighlights";
+import SiteVisitForm from "@/components/SiteVisitForm";
+import EMICalculator from "@/components/EMICalculator";
+import SimilarProperties from "@/components/SimilarProperties";
+import PropertyEnquiryPopup from "@/components/PropertyEnquiryPopup";
+import PropertyEnquiryButton from "@/components/PropertyEnquiryButton";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +32,220 @@ const categoryLabels: Record<string, string> = {
   new_project: "New Project",
 };
 
+const possessionLabels: Record<string, string> = {
+  ready_to_move: "Ready to Move",
+  under_construction: "Under Construction",
+  new_launch: "New Launch",
+  available: "Available",
+  upcoming: "Upcoming",
+  sold: "Sold",
+};
+
+// ========================================
+// PRICE HELPER
+// ========================================
+
+function parsePrice(value: unknown): number | undefined {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0
+      ? value
+      : undefined;
+  }
+
+  if (typeof value !== "string") return undefined;
+
+  const text = value
+    .toLowerCase()
+    .replace(/,/g, "")
+    .trim();
+
+  if (/per\s*(sq|sft)|\/\s*(sq|sft)|psf/.test(text)) {
+    return undefined;
+  }
+
+  const match = text.match(
+    /(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac|l|million|thousand|k)?\b/
+  );
+
+  if (!match) return undefined;
+
+  const amount = Number(match[1]);
+  const unit = match[2] || "";
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return undefined;
+  }
+
+  if (unit === "cr" || unit.startsWith("crore")) {
+    return amount * 10000000;
+  }
+
+  if (
+    unit === "l" ||
+    unit.startsWith("lakh") ||
+    unit.startsWith("lac")
+  ) {
+    return amount * 100000;
+  }
+
+  if (unit === "million") return amount * 1000000;
+
+  if (unit === "thousand" || unit === "k") {
+    return amount * 1000;
+  }
+
+  return amount;
+}
+
+// ========================================
+// ARRAY HELPERS
+// ========================================
+
+function getStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item): item is string =>
+        typeof item === "string" &&
+        item.trim().length > 0
+    )
+    .map((item) => item.trim());
+}
+
+function getText(value: unknown): string {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (typeof value === "number") {
+    return String(value);
+  }
+
+  return "";
+}
+
+function getCoordinate(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : null;
+}
+
+function getFloorPlans(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item)
+    )
+    .map((item, index) => ({
+      id: getText(item.id) || `floor-plan-${index}`,
+      configuration:
+        getText(item.configuration) ||
+        getText(item.title) ||
+        "Floor Plan",
+      area: getText(item.area),
+      price: getText(item.price),
+      image: getText(item.image),
+      description: getText(item.description),
+    }));
+}
+
+function getHighlights(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item)
+    )
+    .map((item) => ({
+      label: getText(item.label),
+      value: getText(item.value),
+      icon: getText(item.icon),
+    }))
+    .filter((item) => item.label && item.value);
+}
+
+function getNearbyPlaces(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item)
+    )
+    .map((item) => ({
+      name: getText(item.name),
+      distance: getText(item.distance),
+      category: getText(item.category),
+    }))
+    .filter((item) => item.name);
+}
+
+// ========================================
+// PROPERTY SPECIFICATION ICONS
+// ========================================
+
+function SpecIcon({ type }: { type: string }) {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {type === "bed" && (
+        <path d="M3 18v-7m18 7v-7M3 14h18M5 14V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M8 14v-3h8v3" />
+      )}
+
+      {type === "bath" && (
+        <path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3ZM5 12V5a2 2 0 0 1 4 0v1M8 20l-1 2m9-2 1 2" />
+      )}
+
+      {type === "area" && (
+        <>
+          <rect
+            x="3"
+            y="3"
+            width="18"
+            height="18"
+            rx="2"
+          />
+
+          <path d="m8 16 8-8M11 8h5v5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// ========================================
+// MAIN PROPERTY PAGE
+// ========================================
+
 export default async function PropertyDetailPage({
   params,
 }: PropertyDetailPageProps) {
   const { slug } = await params;
 
-  // ========================================
-  // FETCH PROPERTY DETAILS
-  // ========================================
+  // FETCH PROPERTY
 
   const { data: property, error } = await supabase
     .from("properties")
@@ -43,9 +258,7 @@ export default async function PropertyDetailPage({
     notFound();
   }
 
-  // ========================================
-  // FETCH BUILDER INFORMATION
-  // ========================================
+  // FETCH BUILDER
 
   let builder: {
     id: string;
@@ -53,15 +266,13 @@ export default async function PropertyDetailPage({
   } | null = null;
 
   if (property.builder_id) {
-    const {
-      data: builderData,
-      error: builderError,
-    } = await supabase
-      .from("builders")
-      .select("id, name")
-      .eq("id", property.builder_id)
-      .eq("is_active", true)
-      .maybeSingle();
+    const { data: builderData, error: builderError } =
+      await supabase
+        .from("builders")
+        .select("id, name")
+        .eq("id", property.builder_id)
+        .eq("is_active", true)
+        .maybeSingle();
 
     if (!builderError && builderData) {
       builder = builderData;
@@ -69,43 +280,91 @@ export default async function PropertyDetailPage({
   }
 
   // ========================================
-  // PROPERTY IMAGES
+  // PREPARE PROPERTY DATA
   // ========================================
 
-  const images: string[] = Array.isArray(property.images)
-    ? property.images.filter(
-        (image: unknown): image is string =>
-          typeof image === "string" &&
-          image.trim().length > 0
-      )
-    : [];
+  const propertyId = String(property.id);
+
+  const propertyName =
+    getText(property.title) || "Property";
+
+  const databaseCity = getText(property.location_city);
 
   const city =
-    property.location_city === "Bengaluru"
+    databaseCity === "Bengaluru"
       ? "Bangalore"
-      : property.location_city;
+      : databaseCity;
 
-  const category =
-    categoryLabels[property.category] ||
-    "Property";
+  const locality = getText(property.location_area);
 
-  const location = [
-    property.location_area,
-    city,
-  ]
+  const location = [locality, city]
     .filter(Boolean)
     .join(", ");
+
+  const category =
+    categoryLabels[property.category] || "Property";
+
+  const price =
+    getText(property.price_label) || "Price on Request";
+
+  const numericPrice =
+    parsePrice(property.price) ??
+    parsePrice(property.price_label);
+
+  const images = getStringArray(property.images);
+
+  const amenities = getStringArray(property.amenities);
+
+  const sellingPoints = getStringArray(
+    property.selling_points
+  );
+
+  const floorPlans = getFloorPlans(property.floor_plans);
+
+  const highlights = getHighlights(property.highlights);
+
+  const nearbyPlaces = getNearbyPlaces(
+    property.nearby_places
+  );
+
+  const brochureUrl = getText(property.brochure_url);
+
+  const reraNumber = getText(property.rera_number);
+
+  const address = getText(property.address);
+
+  const latitude = getCoordinate(property.latitude);
+
+  const longitude = getCoordinate(property.longitude);
+
+  const rawStatus = getText(
+    property.possession_status ??
+      property.possession ??
+      property.status
+  )
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+  const possession =
+    possessionLabels[rawStatus] ||
+    rawStatus.replace(/_/g, " ");
 
   const builderHref = builder
     ? `/properties?builder=${encodeURIComponent(builder.name)}`
     : "/properties";
 
+  const cityHref = databaseCity
+    ? `/properties?city=${encodeURIComponent(databaseCity)}`
+    : "/properties";
+
   const whatsappMessage = encodeURIComponent(
-    `Hi Raon Estate, I am interested in ${property.title} in ${location}. Please share more details and arrange a site visit.`
+    `Hi Raon Estate, I am interested in ${propertyName} in ${location}. Please share pricing, availability and site visit details.`
   );
 
   const whatsappHref =
     `https://wa.me/916305370324?text=${whatsappMessage}`;
+
+  // PROPERTY SPECIFICATIONS
 
   const specs = [
     {
@@ -130,34 +389,90 @@ export default async function PropertyDetailPage({
       Number(spec.value) > 0
   );
 
+  const hasHighlights =
+    highlights.length > 0 ||
+    sellingPoints.length > 0 ||
+    Boolean(reraNumber);
+
+  const hasLocation =
+    Boolean(address || location) ||
+    (latitude !== null && longitude !== null) ||
+    nearbyPlaces.length > 0;
+
   // ========================================
-  // PROPERTY DETAIL PAGE
+  // SECTION NAVIGATION
+  // ========================================
+
+  const sections = [
+    { label: "Overview", id: "overview", show: true },
+    {
+      label: "Highlights",
+      id: "highlights",
+      show: hasHighlights,
+    },
+    {
+      label: "Amenities",
+      id: "amenities",
+      show: amenities.length > 0,
+    },
+    {
+      label: "Floor Plans",
+      id: "floor-plans",
+      show: floorPlans.length > 0,
+    },
+    {
+      label: "Brochure",
+      id: "brochure",
+      show: true,
+    },
+    {
+      label: "Location",
+      id: "location",
+      show: hasLocation,
+    },
+    {
+      label: "EMI Calculator",
+      id: "emi-calculator",
+      show: true,
+    },
+    {
+      label: "Site Visit",
+      id: "site-visit",
+      show: true,
+    },
+  ].filter((section) => section.show);
+
+  // ========================================
+  // PAGE DESIGN
   // ========================================
 
   return (
-    <main className="min-h-screen bg-background pb-24 font-sans text-foreground">
+    <main className="min-h-screen bg-[#FAFBFD] pb-28 font-sans text-[#1D1945] lg:pb-16">
 
-      {/*
-        GLOBAL NAVBAR
+      {/* AUTOMATIC ENQUIRY POPUP */}
 
-        Navbar is already included in app/layout.tsx.
-        No additional Navbar is required here.
-      */}
+      <PropertyEnquiryPopup
+        propertyId={propertyId}
+        propertyName={propertyName}
+        city={city}
+        location={location}
+        price={price}
+        image={images[0]}
+        builderName={builder?.name}
+        delay={2000}
+      />
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-10">
 
-        {/* ========================================
-            BREADCRUMB
-        ======================================== */}
+        {/* BREADCRUMB */}
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-6 flex flex-wrap items-center gap-2 text-xs text-foreground/60 sm:text-sm"
+          className="mb-7 flex flex-wrap items-center gap-2 text-xs text-[#687085] sm:text-sm"
         >
-
           <Link
             href="/"
-            className="hover:text-champagne"
+            className="transition-colors hover:text-[#087D23]"
           >
             Home
           </Link>
@@ -166,95 +481,124 @@ export default async function PropertyDetailPage({
 
           <Link
             href="/properties"
-            className="hover:text-champagne"
+            className="transition-colors hover:text-[#087D23]"
           >
             Properties
           </Link>
 
-          {builder && (
+          {city && (
             <>
               <span>/</span>
 
               <Link
-                href={builderHref}
-                className="hover:text-champagne"
+                href={cityHref}
+                className="hover:text-[#087D23]"
               >
-                {builder.name}
+                {city}
               </Link>
             </>
           )}
 
           <span>/</span>
 
-          <span className="text-foreground">
-            {property.title}
+          <span
+            aria-current="page"
+            className="font-medium text-[#1D1945]"
+          >
+            {propertyName}
           </span>
-
         </nav>
 
-        {/* ========================================
-            PROPERTY TITLE
-        ======================================== */}
+        {/* PROPERTY HEADER */}
 
-        <header className="mb-7">
+        <header className="mb-8">
 
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
 
-            <span className="rounded-full bg-champagne px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-charcoal">
+            <span className="rounded-full bg-[#E3F6E7] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#087D23]">
               For Sale
             </span>
 
-            <span className="rounded-full border border-border-main px-4 py-1.5 text-xs font-medium">
+            <span className="rounded-full border border-[#DCE1EB] bg-white px-4 py-1.5 text-xs font-medium text-[#1D1945]">
               {category}
             </span>
 
             {property.is_featured && (
-              <span className="rounded-full border border-champagne/50 px-4 py-1.5 text-xs font-medium text-champagne">
+              <span className="rounded-full bg-[#F2D927] px-4 py-1.5 text-xs font-semibold text-[#1D1945]">
                 Featured Property
               </span>
             )}
 
+            {possession && (
+              <span className="rounded-full border border-[#DCE1EB] bg-white px-4 py-1.5 text-xs font-medium capitalize text-[#687085]">
+                {possession}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
 
-            <div>
+            <div className="min-w-0">
 
-              <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-champagne">
-                {location}
-              </p>
+              {location && (
+                <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#087D23]">
 
-              <h1 className="font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">
-                {property.title}
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                    <circle cx="12" cy="10" r="2.5" />
+                  </svg>
+
+                  {location}
+                </div>
+              )}
+
+              <h1 className="break-words font-serif text-3xl font-semibold leading-tight text-[#1D1945] sm:text-4xl lg:text-5xl">
+                {propertyName}
               </h1>
 
               {builder && (
-
-                <p className="mt-3 text-sm text-foreground/60">
-
+                <p className="mt-4 text-sm text-[#687085]">
                   Developed by{" "}
 
                   <Link
                     href={builderHref}
-                    className="font-semibold text-champagne underline-offset-4 hover:underline"
+                    className="font-semibold text-[#087D23] underline-offset-4 hover:underline"
                   >
                     {builder.name}
                   </Link>
-
                 </p>
-
               )}
+
+              <div className="mt-5 flex h-1 w-24 overflow-hidden rounded-full">
+                <span className="w-1/4 bg-[#FF0808]" />
+                <span className="w-2/4 bg-[#12B51C]" />
+                <span className="w-1/4 bg-[#F2D927]" />
+              </div>
 
             </div>
 
+            {/* PROPERTY PRICE */}
+
             <div className="shrink-0 md:text-right">
 
-              <p className="mb-1 text-xs uppercase tracking-widest text-foreground/50">
+              <p className="mb-2 text-xs font-medium uppercase tracking-widest text-[#687085]">
                 Property Price
               </p>
 
-              <p className="font-serif text-3xl text-champagne sm:text-4xl">
-                {property.price_label || "Price on Request"}
+              <p className="font-serif text-3xl font-semibold text-[#087D23] sm:text-4xl">
+                {price}
+              </p>
+
+              <p className="mt-2 text-xs text-[#687085]">
+                Contact us for complete pricing details
               </p>
 
             </div>
@@ -263,347 +607,393 @@ export default async function PropertyDetailPage({
 
         </header>
 
-        {/* ========================================
-            MULTIPLE IMAGE GALLERY
-        ======================================== */}
+        {/* PROPERTY GALLERY */}
 
         <PropertyGallery
-          key={property.id}
+          key={propertyId}
           images={images}
-          title={property.title}
+          title={propertyName}
         />
 
-        {/* ========================================
-            PROPERTY INFORMATION
-        ======================================== */}
+        {/* QUICK SECTION NAVIGATION */}
 
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <nav
+          aria-label="Property sections"
+          className="mt-7 overflow-x-auto rounded-xl border border-[#DCE1EB] bg-white shadow-sm scrollbar-hide"
+        >
+          <div className="flex min-w-max items-center gap-1 p-2">
+
+            {sections.map((section) => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="whitespace-nowrap rounded-lg px-4 py-3 text-sm font-medium text-[#1D1945] transition-colors hover:bg-[#E3F6E7] hover:text-[#087D23]"
+              >
+                {section.label}
+              </a>
+            ))}
+
+          </div>
+        </nav>
+
+        {/* MAIN CONTENT GRID */}
+
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
 
           {/* LEFT COLUMN */}
 
-          <div className="min-w-0 space-y-8">
+          <div className="min-w-0 space-y-8 [&_section[id]]:scroll-mt-32">
 
             {/* PROPERTY OVERVIEW */}
 
-            <section className="rounded-xl border border-border-main bg-card p-5 shadow-sm sm:p-8">
+            <section
+              id="overview"
+              className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm sm:p-8"
+            >
 
-              <p className="mb-2 text-xs uppercase tracking-[0.2em] text-champagne">
-                Property Information
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
+                Discover Your Next Address
               </p>
 
-              <h2 className="mb-6 font-serif text-2xl sm:text-3xl">
+              <h2 className="font-serif text-2xl font-semibold sm:text-3xl">
                 Property Overview
               </h2>
 
-              {/* PROPERTY SPECIFICATIONS */}
+              <div className="mb-7 mt-4 h-1 w-12 rounded-full bg-[#12B51C]" />
+
+              {/* SPECIFICATIONS */}
 
               {specs.length > 0 && (
-
-                <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
 
                   {specs.map((spec) => (
-
                     <div
                       key={spec.label}
-                      className="flex flex-col items-center justify-center rounded-lg border border-border-main bg-background px-4 py-6 text-center"
+                      className="rounded-xl border border-[#DCE1EB] bg-[#FAFBFD] px-3 py-6 text-center transition-colors hover:border-[#12B51C]"
                     >
 
-                      <div className="mb-3 text-champagne">
+                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E3F6E7] text-[#087D23]">
 
-                        {/* BEDROOM ICON */}
-
-                        {spec.icon === "bed" && (
-
-                          <svg
-                            width="30"
-                            height="30"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-
-                            <path d="M3 18v-7m18 7v-7M3 14h18M5 14V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M8 14v-3h8v3" />
-
-                          </svg>
-
-                        )}
-
-                        {/* BATHROOM ICON */}
-
-                        {spec.icon === "bath" && (
-
-                          <svg
-                            width="30"
-                            height="30"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-
-                            <path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3ZM5 12V5a2 2 0 0 1 4 0v1M8 20l-1 2m9-2 1 2" />
-
-                          </svg>
-
-                        )}
-
-                        {/* AREA ICON */}
-
-                        {spec.icon === "area" && (
-
-                          <svg
-                            width="30"
-                            height="30"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-
-                            <rect
-                              x="3"
-                              y="3"
-                              width="18"
-                              height="18"
-                              rx="1"
-                            />
-
-                            <path d="m8 16 8-8M11 8h5v5" />
-
-                          </svg>
-
-                        )}
+                        <SpecIcon type={spec.icon} />
 
                       </div>
 
-                      <p className="font-serif text-2xl">
+                      <p className="font-serif text-2xl font-semibold">
                         {Number(spec.value).toLocaleString("en-IN")}
                       </p>
 
-                      <p className="mt-2 text-xs uppercase tracking-widest text-foreground/50">
+                      <p className="mt-2 text-xs uppercase tracking-wider text-[#687085]">
                         {spec.label}
                       </p>
 
                     </div>
-
                   ))}
 
                 </div>
-
               )}
 
-              {/* ========================================
-                  PROPERTY DETAILS TABLE
-              ======================================== */}
+              {/* PROPERTY DETAILS TABLE */}
 
-              <div className="divide-y divide-border-main">
+              <div className="divide-y divide-[#E8EBF1]">
 
-                <div className="flex justify-between gap-5 py-4">
+                {[
+                  {
+                    label: "Property Type",
+                    value: category,
+                  },
+                  {
+                    label: "Listing Type",
+                    value: "For Sale",
+                  },
+                  {
+                    label: "City",
+                    value: city,
+                  },
+                  {
+                    label: "Locality",
+                    value: locality,
+                  },
+                  {
+                    label: "Property Status",
+                    value: possession,
+                  },
+                ]
+                  .filter((item) => item.value)
+                  .map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex justify-between gap-5 py-4"
+                    >
 
-                  <span className="text-sm text-foreground/60">
-                    Property Type
-                  </span>
+                      <span className="text-sm text-[#687085]">
+                        {item.label}
+                      </span>
 
-                  <span className="text-right text-sm font-medium">
-                    {category}
-                  </span>
+                      <span className="text-right text-sm font-medium capitalize text-[#1D1945]">
+                        {item.value}
+                      </span>
 
-                </div>
-
-                <div className="flex justify-between gap-5 py-4">
-
-                  <span className="text-sm text-foreground/60">
-                    Listing Type
-                  </span>
-
-                  <span className="text-sm font-medium">
-                    For Sale
-                  </span>
-
-                </div>
-
-                <div className="flex justify-between gap-5 py-4">
-
-                  <span className="text-sm text-foreground/60">
-                    City
-                  </span>
-
-                  <span className="text-sm font-medium">
-                    {city}
-                  </span>
-
-                </div>
-
-                <div className="flex justify-between gap-5 py-4">
-
-                  <span className="text-sm text-foreground/60">
-                    Locality
-                  </span>
-
-                  <span className="text-right text-sm font-medium">
-                    {property.location_area}
-                  </span>
-
-                </div>
+                    </div>
+                  ))}
 
                 {builder && (
-
                   <div className="flex justify-between gap-5 py-4">
 
-                    <span className="text-sm text-foreground/60">
+                    <span className="text-sm text-[#687085]">
                       Builder / Developer
                     </span>
 
                     <Link
                       href={builderHref}
-                      className="text-right text-sm font-medium text-champagne hover:underline"
+                      className="text-right text-sm font-semibold text-[#087D23] hover:underline"
                     >
                       {builder.name}
                     </Link>
 
                   </div>
-
                 )}
 
-                {property.status && (
-
+                {reraNumber && (
                   <div className="flex justify-between gap-5 py-4">
 
-                    <span className="text-sm text-foreground/60">
-                      Property Status
+                    <span className="text-sm text-[#687085]">
+                      RERA Number
                     </span>
 
-                    <span className="text-right text-sm font-medium capitalize">
-                      {String(property.status).replace(/_/g, " ")}
+                    <span className="break-all text-right text-sm font-semibold text-[#087D23]">
+                      {reraNumber}
                     </span>
 
                   </div>
-
                 )}
 
               </div>
 
             </section>
 
-            {/* ========================================
-                PROPERTY DESCRIPTION
-            ======================================== */}
+            {/* ABOUT PROPERTY */}
 
-            <section className="rounded-xl border border-border-main bg-card p-5 shadow-sm sm:p-8">
+            <section className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm sm:p-8">
 
-              <p className="mb-2 text-xs uppercase tracking-[0.2em] text-champagne">
-                Discover Your Next Home
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
+                Exceptional Living
               </p>
 
-              <h2 className="mb-5 font-serif text-2xl sm:text-3xl">
-                About This Property
+              <h2 className="font-serif text-2xl font-semibold sm:text-3xl">
+                About {propertyName}
               </h2>
 
-              <p className="whitespace-pre-wrap break-words text-sm leading-8 text-foreground/70 sm:text-base">
+              <div className="mb-6 mt-4 h-1 w-12 rounded-full bg-[#12B51C]" />
 
-                {property.description ||
-                  "Contact our team for more information about this property."}
-
+              <p className="whitespace-pre-wrap break-words text-sm leading-8 text-[#687085] sm:text-base">
+                {getText(property.description) ||
+                  "Contact our team for more information about this property, including pricing, availability and project specifications."}
               </p>
 
             </section>
 
-            {/* ========================================
-                MORE BUILDER PROJECTS
-            ======================================== */}
+            {/* PROJECT HIGHLIGHTS */}
+
+            {hasHighlights && (
+              <PropertyHighlights
+                highlights={highlights}
+                sellingPoints={sellingPoints}
+                reraNumber={reraNumber}
+              />
+            )}
+
+            {/* AMENITIES */}
+
+            {amenities.length > 0 && (
+              <PropertyAmenities amenities={amenities} />
+            )}
+
+            {/* FLOOR PLANS */}
+
+            {floorPlans.length > 0 && (
+              <PropertyFloorPlans floorPlans={floorPlans} />
+            )}
+
+            {/* PROJECT BROCHURE */}
+
+            <PropertyBrochure
+              propertyName={propertyName}
+              brochureUrl={brochureUrl || null}
+            />
+
+            {/* LOCATION AND NEARBY LANDMARKS */}
+
+            {hasLocation && (
+              <PropertyLocation
+                propertyName={propertyName}
+                city={city}
+                area={locality}
+                address={address || null}
+                latitude={latitude}
+                longitude={longitude}
+                nearbyPlaces={nearbyPlaces}
+              />
+            )}
+
+            {/* EMI CALCULATOR */}
+
+            <div>
+
+              {!numericPrice && (
+                <p className="mb-3 rounded-lg border border-[#DCE1EB] bg-white p-4 text-sm text-[#687085]">
+                  Property pricing is unavailable. The EMI
+                  calculator uses an illustrative starting
+                  amount that you can adjust.
+                </p>
+              )}
+
+              <EMICalculator propertyPrice={numericPrice} />
+
+            </div>
+
+            {/* SITE VISIT FORM */}
+
+            <SiteVisitForm
+              propertyId={propertyId}
+              propertyName={propertyName}
+              city={city}
+            />
+
+            {/* MORE BUILDER PROJECTS */}
 
             {builder && (
+              <section className="rounded-2xl border border-[#DCE1EB] bg-white p-6 shadow-sm sm:p-8">
 
-              <section className="rounded-xl border border-champagne/30 bg-card p-6 sm:p-8">
-
-                <p className="mb-3 text-xs uppercase tracking-[0.2em] text-champagne">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
                   Explore The Developer
                 </p>
 
-                <h2 className="font-serif text-2xl sm:text-3xl">
+                <h2 className="font-serif text-2xl font-semibold sm:text-3xl">
                   More Projects by {builder.name}
                 </h2>
 
-                <p className="mt-4 text-sm leading-relaxed text-foreground/60">
-
-                  Discover other available properties
-                  and projects from this developer
-                  across our locations.
-
+                <p className="mt-4 text-sm leading-7 text-[#687085]">
+                  Discover other available properties and
+                  projects from this developer across our
+                  locations.
                 </p>
 
                 <Link
                   href={builderHref}
-                  className="mt-6 inline-flex rounded-lg bg-charcoal px-6 py-3.5 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+                  className="mt-6 inline-flex rounded-lg bg-[#1D1945] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#34305C]"
                 >
-                  View All {builder.name} Projects
+                  View All Projects →
                 </Link>
 
               </section>
-
             )}
 
           </div>
 
           {/* ========================================
-              RIGHT COLUMN - ENQUIRY FORM
+              RIGHT SIDEBAR
           ======================================== */}
 
           <aside className="min-w-0">
 
-            <div className="space-y-5 lg:sticky lg:top-24">
+            <div className="space-y-5 lg:sticky lg:top-28">
 
-              <div className="rounded-xl bg-charcoal p-6 text-warm-white shadow-lg sm:p-8">
+              {/* QUICK ENQUIRY CARD */}
 
-                <p className="mb-3 text-xs uppercase tracking-[0.2em] text-champagne">
-                  Exclusive Property Assistance
+              <section className="overflow-hidden rounded-2xl border border-[#DCE1EB] bg-white shadow-sm">
+
+                <div className="bg-[#1D1945] p-6 text-white">
+
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
+                    Exclusive Property Assistance
+                  </p>
+
+                  <h2 className="font-serif text-2xl font-semibold leading-tight">
+                    Interested in This Property?
+                  </h2>
+
+                  <p className="mt-3 text-sm leading-6 text-white/75">
+                    Get complete project details, updated
+                    pricing and personalised assistance.
+                  </p>
+
+                </div>
+
+                <div className="flex h-1">
+                  <span className="w-1/4 bg-[#FF0808]" />
+                  <span className="w-2/4 bg-[#12B51C]" />
+                  <span className="w-1/4 bg-[#F2D927]" />
+                </div>
+
+                <div className="space-y-4 p-5">
+
+                  <div>
+
+                    <p className="text-sm text-[#687085]">
+                      Property Price
+                    </p>
+
+                    <p className="mt-1 font-serif text-2xl font-semibold text-[#087D23]">
+                      {price}
+                    </p>
+
+                  </div>
+
+                  <PropertyEnquiryButton
+                    label="Get Complete Details"
+                    className="w-full"
+                  />
+
+                  <a
+                    href="#site-visit"
+                    className="flex w-full items-center justify-center rounded-lg border border-[#087D23] px-4 py-3.5 text-sm font-semibold text-[#087D23] transition-colors hover:bg-[#E3F6E7]"
+                  >
+                    Schedule a Site Visit
+                  </a>
+
+                  <p className="text-center text-xs leading-5 text-[#687085]">
+                    Personalised assistance from our real
+                    estate specialists.
+                  </p>
+
+                </div>
+
+              </section>
+
+              {/* EXISTING ENQUIRY FORM */}
+
+              <section className="rounded-2xl bg-[#1D1945] p-6 text-white shadow-sm">
+
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#F2D927]">
+                  Request a Callback
                 </p>
 
-                <h3 className="font-serif text-2xl leading-tight sm:text-3xl">
-                  Interested in This Property?
+                <h3 className="font-serif text-2xl">
+                  Let's Connect
                 </h3>
 
-                <p className="mb-6 mt-3 text-sm leading-relaxed text-white/60">
-
-                  Connect with our real estate specialists
-                  for pricing, availability, floor plans
-                  and a private site visit.
-
+                <p className="mb-5 mt-3 text-sm leading-6 text-white/75">
+                  Leave your details and our team will get
+                  in touch with you.
                 </p>
-
-                {/* EXISTING ENQUIRY FORM */}
 
                 <LeadForm propertyId={property.id} />
 
-              </div>
+              </section>
 
-              {/* ========================================
-                  DIRECT CONTACT DETAILS
-              ======================================== */}
+              {/* DIRECT CONTACT */}
 
-              <div className="rounded-xl border border-border-main bg-card p-5">
+              <section className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm">
 
-                <h3 className="mb-4 font-serif text-xl">
+                <h3 className="mb-4 font-serif text-xl font-semibold">
                   Speak to Our Team
                 </h3>
 
                 <div className="space-y-3">
 
-                  {/* CALL BUTTON */}
-
                   <a
                     href="tel:+916305370324"
-                    className="flex w-full items-center justify-center gap-3 rounded-lg bg-charcoal px-5 py-3.5 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1D1945] px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#34305C]"
                   >
 
                     <svg
@@ -617,62 +1007,34 @@ export default async function PropertyDetailPage({
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
-
                       <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2.1l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.6l3 .6a2 2 0 0 1 1.8 2.1Z" />
-
                     </svg>
 
-                    Call +91 63053 70324
+                    +91 63053 70324
 
                   </a>
-
-                  {/* WHATSAPP BUTTON */}
 
                   <a
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-3 rounded-lg bg-[#25D366] px-5 py-3.5 text-sm font-semibold text-[#102A19] transition-colors hover:bg-[#20BA5A]"
+                    className="flex w-full items-center justify-center rounded-lg bg-[#087D23] px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#06651C]"
                   >
-
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-
-                      <path d="M21 11.5a9 9 0 0 1-9 9 9.5 9.5 0 0 1-4-.9L3 21l1.4-4.8a9 9 0 1 1 16.6-4.7Z" />
-
-                      <path d="M8 8c0 4.4 3.6 8 8 8l1-2-3-1-1 1a7 7 0 0 1-3-3l1-1-1-3-2 1Z" />
-
-                    </svg>
-
                     WhatsApp Enquiry
-
                   </a>
-
-                  {/* EMAIL BUTTON */}
 
                   <a
                     href={`mailto:raonestate@gmail.com?subject=${encodeURIComponent(
-                      `Property Enquiry - ${property.title}`
+                      `Property Enquiry - ${propertyName}`
                     )}`}
-                    className="block w-full break-all rounded-lg border border-border-main px-4 py-3 text-center text-sm transition-colors hover:border-champagne hover:text-champagne"
+                    className="block w-full break-all rounded-lg border border-[#DCE1EB] px-4 py-3 text-center text-sm text-[#1D1945] transition-colors hover:border-[#087D23] hover:text-[#087D23]"
                   >
-
                     raonestate@gmail.com
-
                   </a>
 
                 </div>
 
-              </div>
+              </section>
 
             </div>
 
@@ -680,55 +1042,126 @@ export default async function PropertyDetailPage({
 
         </div>
 
-        {/* ========================================
-            BACK TO PROPERTIES
-        ======================================== */}
+        {/* SIMILAR PROPERTIES */}
 
-        <div className="mt-12 flex flex-wrap items-center gap-4">
+        {databaseCity && (
+          <div className="mt-16">
+
+            <SimilarProperties
+              propertyId={propertyId}
+              city={databaseCity}
+              category={property.category}
+              limit={3}
+            />
+
+          </div>
+        )}
+
+        {/* FINAL CALL TO ACTION */}
+
+        <section className="relative mt-16 overflow-hidden rounded-2xl bg-[#1D1945] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full border-[35px] border-[#12B51C]/15"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-32 -left-24 h-72 w-72 rounded-full border-[35px] border-[#F2D927]/10"
+          />
+
+          <div className="relative">
+
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#F2D927]">
+              RAON ESTATE
+            </p>
+
+            <h2 className="font-serif text-3xl font-semibold sm:text-4xl">
+              Your Dream Property Awaits
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
+              Let our real estate specialists help you find
+              the right property and guide you through your
+              home-buying journey.
+            </p>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+
+              <PropertyEnquiryButton
+                label="Enquire Now"
+              />
+
+              <a
+                href="#site-visit"
+                className="rounded-lg border border-white/40 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#F2D927] hover:text-[#F2D927]"
+              >
+                Book a Site Visit
+              </a>
+
+            </div>
+
+            <p className="mt-8 text-xs uppercase tracking-[0.2em] text-white/70">
+              A Dream Home With Us For You
+            </p>
+
+          </div>
+
+        </section>
+
+        {/* BACK TO PROPERTIES */}
+
+        <div className="mt-10 flex flex-wrap items-center gap-3">
 
           <Link
             href="/properties"
-            className="inline-flex items-center gap-2 rounded-lg border border-border-main px-6 py-3 text-sm font-medium transition-colors hover:border-champagne hover:text-champagne"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#DCE1EB] bg-white px-6 py-3 text-sm font-medium transition-colors hover:border-[#087D23] hover:text-[#087D23]"
           >
             ← Back to All Properties
           </Link>
 
           {builder && (
-
             <Link
               href={builderHref}
-              className="inline-flex items-center gap-2 rounded-lg border border-champagne px-6 py-3 text-sm font-medium text-champagne transition-colors hover:bg-champagne hover:text-charcoal"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#087D23] px-6 py-3 text-sm font-medium text-[#087D23] transition-colors hover:bg-[#E3F6E7]"
             >
               View {builder.name} Projects
             </Link>
-
           )}
 
         </div>
 
       </div>
 
-      {/* ========================================
-          MOBILE FIXED CONTACT BAR
-      ======================================== */}
+      {/* MOBILE FIXED CONTACT BAR */}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-border-main bg-background p-3 shadow-lg lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE1EB] bg-white p-3 shadow-lg lg:hidden">
 
-        <a
-          href="tel:+916305370324"
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-charcoal px-4 py-3.5 text-sm font-medium text-warm-white"
-        >
-          Call Now
-        </a>
+        <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
 
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 py-3.5 text-sm font-semibold text-[#102A19]"
-        >
-          WhatsApp
-        </a>
+          <a
+            href="tel:+916305370324"
+            className="flex items-center justify-center rounded-lg border border-[#1D1945] px-2 py-3.5 text-xs font-semibold text-[#1D1945] sm:text-sm"
+          >
+            Call Now
+          </a>
+
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center rounded-lg bg-[#087D23] px-2 py-3.5 text-xs font-semibold text-white sm:text-sm"
+          >
+            WhatsApp
+          </a>
+
+          <PropertyEnquiryButton
+            label="Enquire"
+            className="w-full"
+          />
+
+        </div>
 
       </div>
 

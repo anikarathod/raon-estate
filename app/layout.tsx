@@ -1,9 +1,9 @@
 
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
+
 import "./globals.css";
 
-import { ThemeProvider } from "@/components/ThemeProvider";
 import Navbar from "@/components/Navbar";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
@@ -19,8 +19,9 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: "RAON ESTATE | Premium Real Estate",
+
   description:
-    "Discover Exceptional Properties in Goa, Hyderabad, and Bengaluru.",
+    "Discover exceptional properties in Hyderabad, Goa and Bangalore with RAON ESTATE.",
 };
 
 export default function RootLayout({
@@ -29,27 +30,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" style={{ colorScheme: "light" }}>
+
       <body
         className={`${inter.variable} ${playfair.variable} font-sans antialiased`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          enableSystem
-        >
 
-          {/* Global Navigation Bar */}
-          <Navbar />
+        <Navbar />
 
-          {/* Website Page Content */}
-          {children}
+        {children}
 
-          {/* Global Floating WhatsApp Button */}
-          <WhatsAppButton />
+        <WhatsAppButton />
 
-        </ThemeProvider>
       </body>
+
     </html>
   );
 }
