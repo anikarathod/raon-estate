@@ -363,7 +363,7 @@ export default function AdminDashboard() {
             </h1>
 
             <p className="mt-2 text-sm text-foreground/60">
-              Manage your properties and builders.
+              Manage your properties, builders and social media accounts.
             </p>
 
           </div>
@@ -408,6 +408,13 @@ export default function AdminDashboard() {
             </button>
 
           ))}
+
+          <Link
+            href="/admin/social-media"
+            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+          >
+            Social Media Management
+          </Link>
 
         </nav>
 

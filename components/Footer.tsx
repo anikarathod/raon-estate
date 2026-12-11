@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { supabase } from "@/lib/supabase";
 
 const quickLinks = [
   { name: "Home", href: "/" },
@@ -18,15 +19,38 @@ const locations = [
   { name: "Bangalore", value: "Bengaluru" },
 ];
 
-// Add official account URLs here. Empty URLs remain disabled.
+// Platform icons. Account URLs are managed in Supabase.
 const socialAccounts = [
-  { name: "Instagram", accounts: { Hyderabad: "", Goa: "https://www.instagram.com/Raon_Estate_Goa/", Bangalore: "" }, icon: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></> },
-  { name: "Facebook", accounts: { Hyderabad: "", Goa: "", Bangalore: "" }, icon: <path d="M14 21v-8h3l.5-4H14V7c0-1 .5-2 2-2h2V2h-3c-4 0-5 2-5 5v2H7v4h3v8"/> },
-  { name: "LinkedIn", accounts: { Hyderabad: "", Goa: "", Bangalore: "" }, icon: <><rect x="3" y="9" width="4" height="12"/><circle cx="5" cy="4.5" r="2"/><path d="M11 21V9h4v2c1-3 6-3 6 2v8h-4v-7c0-3-2-3-2 0v7z"/></> },
-  { name: "YouTube", accounts: { Hyderabad: "", Goa: "", Bangalore: "" }, icon: <><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></> },
-  { name: "X (Twitter)", accounts: { Hyderabad: "", Goa: "", Bangalore: "" }, icon: <><path d="M4 3h4l12 18h-4z"/><path d="M20 3 4 21"/></> },
+  { name: "Instagram", platform: "instagram", icon: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></> },
+  { name: "Facebook", platform: "facebook", icon: <path d="M14 21v-8h3l.5-4H14V7c0-1 .5-2 2-2h2V2h-3c-4 0-5 2-5 5v2H7v4h3v8"/> },
+  { name: "LinkedIn", platform: "linkedin", icon: <><rect x="3" y="9" width="4" height="12"/><circle cx="5" cy="4.5" r="2"/><path d="M11 21V9h4v2c1-3 6-3 6 2v8h-4v-7c0-3-2-3-2 0v7z"/></> },
+  { name: "YouTube", platform: "youtube", icon: <><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></> },
+  { name: "X (Twitter)", platform: "twitter", icon: <><path d="M4 3h4l12 18h-4z"/><path d="M20 3 4 21"/></> },
 ];
-const socialCities = ["Hyderabad", "Goa", "Bangalore"] as const;
+type SocialAccount = {
+  city: string;
+  platform: string;
+  url: string;
+};
+
+const platformDomains: Record<string, string[]> = {
+  instagram: ["instagram.com"],
+  facebook: ["facebook.com", "fb.com"],
+  linkedin: ["linkedin.com"],
+  youtube: ["youtube.com", "youtu.be"],
+  twitter: ["x.com", "twitter.com"],
+};
+
+function validSocialUrl(value: string, platform: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password &&
+      (platformDomains[platform] ?? []).some(domain =>
+        url.hostname === domain || url.hostname.endsWith("." + domain));
+  } catch {
+    return false;
+  }
+}
 
 const socialLinks = [
   {
@@ -54,6 +78,35 @@ const socialLinks = [
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [accountStatus, setAccountStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadAccounts() {
+      try {
+        const { data, error } = await supabase
+          .from("social_media_links")
+          .select("city, platform, url")
+          .eq("is_active", true)
+          .neq("url", "");
+        if (error) throw error;
+        if (!cancelled) {
+          setAccounts((data ?? []).filter(account => validSocialUrl(account.url, account.platform)));
+          setAccountStatus("ready");
+        }
+      } catch (error) {
+        console.error("Unable to load social media links", error);
+        if (!cancelled) {
+          setAccounts([]);
+          setAccountStatus("error");
+        }
+      }
+    }
+    void loadAccounts();
+    return () => { cancelled = true; };
+  }, []);
+
   const socialRef = useRef<HTMLDivElement>(null);
   const activeAccount = socialAccounts.find((item) => item.name === activeSocial);
 
@@ -77,7 +130,7 @@ export default function Footer() {
   }, [activeSocial]);
 
   return (
-    <footer className="border-t border-[#575477] bg-[#1D1945] text-[#FFFFFF]">
+    <footer className="border-t border-[#DCE1EB] bg-white text-[#1D1945]">
       <div aria-hidden="true" className="flex h-1 w-full"><span className="w-1/4 bg-[#FF0808]"/><span className="w-2/4 bg-[#12B51C]"/><span className="w-1/4 bg-[#F2D927]"/></div>
 
       <div className="mx-auto max-w-7xl px-6 pb-8 pt-14 sm:px-8 lg:px-12 lg:pt-20">
@@ -95,7 +148,7 @@ export default function Footer() {
             <Link
               href="/"
               aria-label="RAON ESTATE Home"
-              className="inline-flex items-center justify-center overflow-hidden rounded-xl bg-[#F7F4ED] px-5 py-2"
+              className="inline-flex items-center justify-center overflow-hidden rounded-xl bg-white px-5 py-2"
             >
 
               <Image
@@ -109,22 +162,22 @@ export default function Footer() {
 
             </Link>
 
-            <div className="mb-5 mt-6 h-px w-12 bg-[#F2D927]" />
+            <div className="mb-5 mt-6 h-px w-12 bg-[#087D23]" />
 
-            <p className="max-w-sm text-sm leading-7 text-[#E1E3EF]">
+            <p className="max-w-sm text-sm leading-7 text-[#41465A]">
               Your trusted real estate partner. Discover exceptional
               properties and premium homes across Hyderabad, Goa
               and Bangalore.
             </p>
 
-            <p className="mt-4 text-xs font-medium uppercase tracking-[0.15em] text-[#F2D927]">
+            <p className="mt-4 text-xs font-medium uppercase tracking-[0.15em] text-[#1D1945]">
               A Dream Home With Us For You
             </p>
 
             {/* SOCIAL MEDIA */}
 
             <div ref={socialRef} className="relative mt-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#F2D927]">Follow Us</p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#1D1945]">Follow Us</p>
               <div className="flex flex-wrap items-center gap-3">
                 {socialAccounts.map((social) => (
                   <button key={social.name} type="button"
@@ -133,7 +186,7 @@ export default function Footer() {
                     aria-expanded={activeSocial === social.name}
                     aria-controls={activeSocial === social.name ? "footer-social-cities" : undefined}
                     onClick={() => setActiveSocial((current) => current === social.name ? null : social.name)}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors focus-visible:outline-white ${activeSocial === social.name ? "border-[#F2D927] bg-[#F2D927] text-[#1D1945]" : "border-[#575477] text-[#F2D927] hover:bg-[#F2D927] hover:text-[#1D1945]"}`}>
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors focus-visible:outline-[#087D23] ${activeSocial === social.name ? "border-[#087D23] bg-[#087D23] text-white" : "border-[#DCE1EB] text-[#1D1945] hover:bg-[#087D23] hover:text-white"}`}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{social.icon}</svg>
                   </button>
                 ))}
@@ -141,15 +194,16 @@ export default function Footer() {
               {activeAccount && (
                 <div id="footer-social-cities" className="absolute bottom-full left-0 z-40 mb-3 w-64 max-w-full rounded-xl border border-[#DCE1EB] bg-white p-3 text-[#1D1945] shadow-2xl">
                   <p className="mb-2 border-b border-[#DCE1EB] px-2 pb-2 text-sm font-bold">{activeAccount.name} — Select City</p>
-                  {socialCities.map((city) => {
-                    const href = activeAccount.accounts[city];
+                  {locations.map((location) => {
+                    const city = location.name;
+                    const href = accounts.find(account => account.city === location.value && account.platform === activeAccount.platform)?.url;
                     return href ? (
                       <a key={city} href={href} target="_blank" rel="noopener noreferrer" onClick={() => setActiveSocial(null)} className="flex items-center justify-between rounded-lg px-3 py-3 text-sm font-semibold hover:bg-[#E3F6E7] hover:text-[#087D23]">
                         {city}<span aria-hidden="true">↗</span>
                       </a>
                     ) : (
                       <div key={city} aria-disabled="true" className="flex items-center justify-between gap-2 rounded-lg px-3 py-3 text-sm text-[#687085]">
-                        {city}<span className="text-[10px]">Coming soon</span>
+                        {city}<span className="text-[10px]">{accountStatus === "loading" ? "Loading..." : accountStatus === "error" ? "Unavailable" : "Coming soon"}</span>
                       </div>
                     );
                   })}
@@ -175,7 +229,7 @@ export default function Footer() {
                   }
                   aria-label={social.name}
                   title={social.name}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#575477] text-[#F2D927] transition-all duration-300 hover:-translate-y-1 hover:border-[#F2D927] hover:bg-[#F2D927] hover:text-[#1D1945]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE1EB] text-[#1D1945] transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
                 >
 
                   <svg
@@ -208,11 +262,11 @@ export default function Footer() {
 
           <div>
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
               Quick Links
             </h3>
 
-            <div className="mb-6 mt-4 h-px w-8 bg-[#F2D927]/50" />
+            <div className="mb-6 mt-4 h-px w-8 bg-[#087D23]/50" />
 
             <ul className="space-y-4">
 
@@ -222,7 +276,7 @@ export default function Footer() {
 
                   <Link
                     href={link.href}
-                    className="group inline-flex items-center gap-2 text-sm text-[#E1E3EF] transition-colors duration-300 hover:text-[#F2D927]"
+                    className="group inline-flex items-center gap-2 text-sm text-[#41465A] transition-colors duration-300 hover:text-[#087D23]"
                   >
 
                     <svg
@@ -260,11 +314,11 @@ export default function Footer() {
 
           <div>
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
               Explore Locations
             </h3>
 
-            <div className="mb-6 mt-4 h-px w-8 bg-[#F2D927]/50" />
+            <div className="mb-6 mt-4 h-px w-8 bg-[#087D23]/50" />
 
             <ul className="space-y-5">
 
@@ -276,7 +330,7 @@ export default function Footer() {
                     href={`/properties?city=${encodeURIComponent(
                       location.value
                     )}`}
-                    className="group flex items-center gap-3 text-sm text-[#E1E3EF] transition-colors hover:text-[#F2D927]"
+                    className="group flex items-center gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
                   >
 
                     <svg
@@ -288,7 +342,7 @@ export default function Footer() {
                       strokeWidth="1.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="shrink-0 text-[#F2D927]"
+                      className="shrink-0 text-[#1D1945]"
                       aria-hidden="true"
                     >
 
@@ -310,7 +364,7 @@ export default function Footer() {
 
             <Link
               href="/properties"
-              className="mt-7 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#F2D927] hover:underline"
+              className="mt-7 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#1D1945] hover:underline"
             >
 
               View All Properties
@@ -327,11 +381,11 @@ export default function Footer() {
 
           <div>
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
               Get In Touch
             </h3>
 
-            <div className="mb-6 mt-4 h-px w-8 bg-[#F2D927]/50" />
+            <div className="mb-6 mt-4 h-px w-8 bg-[#087D23]/50" />
 
             <div className="space-y-5">
 
@@ -339,7 +393,7 @@ export default function Footer() {
 
               <a
                 href="tel:+916305370324"
-                className="flex items-start gap-3 text-sm text-[#E1E3EF] transition-colors hover:text-[#F2D927]"
+                className="flex items-start gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
               >
 
                 <svg
@@ -351,7 +405,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#F2D927]"
+                  className="shrink-0 text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -367,7 +421,7 @@ export default function Footer() {
 
               <a
                 href="mailto:raonestate@gmail.com"
-                className="flex items-start gap-3 text-sm text-[#E1E3EF] transition-colors hover:text-[#F2D927]"
+                className="flex items-start gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
               >
 
                 <svg
@@ -379,7 +433,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#F2D927]"
+                  className="shrink-0 text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -399,7 +453,7 @@ export default function Footer() {
 
               <Link
                 href="/"
-                className="flex items-start gap-3 text-sm text-[#E1E3EF] transition-colors hover:text-[#F2D927]"
+                className="flex items-start gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
               >
 
                 <svg
@@ -411,7 +465,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#F2D927]"
+                  className="shrink-0 text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -448,17 +502,17 @@ export default function Footer() {
             BOTTOM FOOTER
         ======================================== */}
 
-        <div className="mt-14 border-t border-[#575477] pt-7 sm:mt-16">
+        <div className="mt-14 border-t border-[#DCE1EB] pt-7 sm:mt-16">
 
           <div className="flex flex-col items-center justify-between gap-4 pb-10 text-center sm:flex-row sm:pb-4 sm:text-left">
 
-            <p className="text-xs leading-relaxed text-[#E1E3EF]">
+            <p className="text-xs leading-relaxed text-[#41465A]">
 
               © {currentYear} RAON ESTATE. All rights reserved.
 
             </p>
 
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#F2D927]">
+            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#1D1945]">
 
               Hyderabad <span className="mx-1">·</span>
               Goa <span className="mx-1">·</span>
