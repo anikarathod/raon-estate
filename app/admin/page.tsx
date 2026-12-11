@@ -18,6 +18,8 @@ type Property = {
   location_city: string | null;
   price_label: string | null;
   status: string | null;
+  is_featured: boolean | null;
+  is_trending: boolean | null;
 };
 
 export default function AdminDashboard() {
@@ -44,6 +46,31 @@ export default function AdminDashboard() {
     useState<Property[]>([]);
 
   const [search, setSearch] = useState("");
+  const [city, setCity] = useState("");
+  const [visibility, setVisibility] = useState("all");
+  const [savingId, setSavingId] = useState<Property["id"] | null>(null);
+  const featuredCount = properties.filter(p => p.is_featured).length;
+  const trendingCount = properties.filter(p => p.is_trending).length;
+  const cities = Array.from(new Set(properties.map(p => p.location_city).filter((c): c is string => Boolean(c)))).sort();
+
+  async function toggleVisibility(property: Property, field: "is_featured" | "is_trending") {
+    if (savingId !== null || deletingId !== null || signingOut) return;
+    setSavingId(property.id);
+    setActionError("");
+    try {
+      const { data, error } = await supabase.from("properties")
+        .update({ [field]: !property[field] })
+        .eq("id", property.id)
+        .select("id, is_featured, is_trending")
+        .single();
+      if (error || !data) throw error || new Error("Update not confirmed.");
+      setProperties(current => current.map(p => p.id === property.id ? { ...p, is_featured: data.is_featured, is_trending: data.is_trending } : p));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not update visibility. Check database permissions and refresh.");
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   // ========================================
   // LOAD ADMIN DASHBOARD
@@ -72,7 +99,7 @@ export default function AdminDashboard() {
         } = await supabase
           .from("properties")
           .select(
-            "id, title, images, location_area, location_city, price_label, status"
+            "id, title, images, location_area, location_city, price_label, status, is_featured, is_trending"
           )
           .order("created_at", {
             ascending: false,
@@ -137,7 +164,7 @@ export default function AdminDashboard() {
   async function handleDeleteProperty(
     property: Property
   ) {
-    if (deletingId !== null) return;
+    if (deletingId !== null || savingId !== null || signingOut) return;
 
     const confirmed = window.confirm(
       `Are you sure you want to delete "${property.title}"?`
@@ -189,6 +216,8 @@ export default function AdminDashboard() {
 
   const filteredProperties = properties.filter(
     (property) =>
+      (!city || property.location_city === city) &&
+      (visibility === "all" || (visibility === "featured" && property.is_featured) || (visibility === "trending" && property.is_trending)) &&
       [
         property.title,
         property.location_area,
@@ -287,7 +316,7 @@ export default function AdminDashboard() {
               RAON ADMIN
             </span>
 
-            <p className="mt-1 text-[10px] uppercase tracking-widest text-champagne">
+            <p className="mt-1 text-[10px] uppercase tracking-widest text-brand-yellow">
               Property Management
             </p>
 
@@ -297,16 +326,16 @@ export default function AdminDashboard() {
 
             <Link
               href="/"
-              className="transition-colors hover:text-champagne"
+              className="transition-colors hover:text-brand-yellow"
             >
               View Website
             </Link>
 
             <button
               type="button"
-              disabled={signingOut}
+              disabled={signingOut || savingId !== null || deletingId !== null}
               onClick={handleLogout}
-              className="rounded-md bg-champagne px-4 py-2 font-medium text-charcoal transition-colors hover:bg-white disabled:opacity-60"
+              className="rounded-md bg-brand-yellow px-4 py-2 font-medium text-brand-navy transition-colors hover:bg-white disabled:opacity-60"
             >
               {signingOut
                 ? "Signing out..."
@@ -343,7 +372,7 @@ export default function AdminDashboard() {
 
             <Link
               href="/admin/add"
-              className="rounded-md bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+              className="rounded-md bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
             >
               + Add Property
             </Link>
@@ -403,6 +432,33 @@ export default function AdminDashboard() {
 
           <>
 
+            {/* Visibility summary and filters */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {[
+                { label: "Total Properties", count: properties.length, value: "all" },
+                { label: "Featured Properties", count: featuredCount, value: "featured" },
+                { label: "Trending Properties", count: trendingCount, value: "trending" },
+              ].map(item => (
+                <button key={item.value} type="button" aria-pressed={visibility === item.value}
+                  onClick={() => setVisibility(item.value)}
+                  className={`rounded-xl border p-5 text-left transition-colors ${visibility === item.value ? "border-brand-green-dark bg-green-50" : "border-border-main bg-card hover:border-brand-green-dark"}`}>
+                  <span className="text-sm text-muted">{item.label}</span>
+                  <span className="mt-2 block text-3xl font-bold text-brand-navy">{item.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <select aria-label="Filter by city" value={city} onChange={e => setCity(e.target.value)} className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm">
+                <option value="">All Cities</option>
+                {cities.map(c => <option key={c} value={c}>{c === "Bengaluru" ? "Bangalore" : c}</option>)}
+              </select>
+              <select aria-label="Filter by visibility" value={visibility} onChange={e => setVisibility(e.target.value)} className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm">
+                <option value="all">All Properties</option>
+                <option value="featured">Featured Properties</option>
+                <option value="trending">Trending Properties</option>
+              </select>
+              <button type="button" onClick={() => { setSearch(""); setCity(""); setVisibility("all"); }} className="text-sm font-medium text-brand-green-dark underline">Clear Filters</button>
+            </div>
             {/* Search Properties */}
 
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -474,7 +530,7 @@ export default function AdminDashboard() {
 
                     <Link
                       href="/admin/add"
-                      className="mt-5 inline-block rounded-md bg-charcoal px-5 py-3 text-sm text-warm-white hover:bg-champagne hover:text-charcoal"
+                      className="mt-5 inline-block rounded-md bg-charcoal px-5 py-3 text-sm text-warm-white hover:bg-brand-green-dark hover:text-white"
                     >
                       + Add Property
                     </Link>
@@ -483,10 +539,10 @@ export default function AdminDashboard() {
 
                     <button
                       type="button"
-                      onClick={() => setSearch("")}
+                      onClick={() => { setSearch(""); setCity(""); setVisibility("all"); }}
                       className="mt-5 text-sm text-champagne underline"
                     >
-                      Clear Search
+                      Clear Filters
                     </button>
 
                   )}
@@ -495,7 +551,7 @@ export default function AdminDashboard() {
 
               ) : (
 
-                <table className="w-full min-w-[56rem] text-left text-sm">
+                <table className="w-full min-w-[65rem] text-left text-sm">
 
                   <thead className="border-b border-border-main bg-background text-foreground/70">
 
@@ -570,9 +626,13 @@ export default function AdminDashboard() {
 
                             </div>
 
-                            <span className="max-w-[240px] font-medium">
-                              {property.title}
-                            </span>
+                            <div className="max-w-[240px] space-y-2">
+                              <span className="font-medium">{property.title}</span>
+                              <div className="flex flex-wrap gap-1">
+                                {property.is_featured && <span className="rounded-full bg-green-100 px-2 py-1 text-xs text-brand-green-dark">Featured</span>}
+                                {property.is_trending && <span className="rounded-full bg-yellow-100 px-2 py-1 text-xs text-brand-navy">Trending</span>}
+                              </div>
+                            </div>
 
                           </div>
 
@@ -617,6 +677,20 @@ export default function AdminDashboard() {
 
                           <div className="flex items-center justify-end gap-3">
 
+                            {/* Quick homepage visibility controls */}
+                            <div className="flex flex-col gap-2 text-xs">
+                              {(["is_featured", "is_trending"] as const).map(field => (
+                                <label key={field} className="flex items-center gap-2 whitespace-nowrap">
+                                  <input type="checkbox" checked={Boolean(property[field])}
+                                    disabled={savingId !== null || deletingId !== null || signingOut}
+                                    onChange={() => void toggleVisibility(property, field)}
+                                    aria-label={`${field === "is_featured" ? "Featured" : "Trending"}: ${property.title}`}
+                                    className="h-4 w-4 accent-[#087D23]" />
+                                  {field === "is_featured" ? "Featured" : "Trending"}
+                                </label>
+                              ))}
+                              {savingId === property.id && <span role="status">Saving...</span>}
+                            </div>
                             {/* Edit Property */}
 
                             <Link
@@ -649,7 +723,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               aria-label={`Delete ${property.title}`}
-                              disabled={deletingId !== null}
+                              disabled={deletingId !== null || savingId !== null || signingOut}
                               onClick={() =>
                                 handleDeleteProperty(property)
                               }

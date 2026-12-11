@@ -132,6 +132,7 @@ const initialForm = {
   location_area: "",
   status: "",
   is_featured: false,
+  is_trending: false,
   address: "",
   rera_number: "",
   latitude: "",
@@ -358,6 +359,9 @@ export default function EditProperty() {
 
           is_featured:
             property.is_featured ?? false,
+
+          is_trending:
+            property.is_trending ?? false,
 
           address:
             str(property.address),
@@ -1273,6 +1277,9 @@ export default function EditProperty() {
 
           is_featured:
             formData.is_featured,
+
+          is_trending:
+            formData.is_trending,
 
           images:
             finalImageUrls,
@@ -2878,44 +2885,87 @@ export default function EditProperty() {
               <SectionHeading
                 number="12"
                 title="Listing Settings"
-                description="Manage property visibility in featured listings."
+                description="Manage property visibility in featured and trending listings."
               />
 
-              <label
-                className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 ${
-                  formData.is_featured
-                    ? "border-brand-green-dark bg-green-50"
-                    : "border-border-main bg-background"
-                }`}
-              >
+              <div className="grid gap-4 md:grid-cols-2">
+                <label
+                  className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 ${
+                    formData.is_featured
+                      ? "border-brand-green-dark bg-green-50"
+                      : "border-border-main bg-background"
+                  }`}
+                >
 
-                <input
-                  type="checkbox"
-                  checked={formData.is_featured}
-                  onChange={(e) =>
-                    setFormData((previous) => ({
-                      ...previous,
-                      is_featured: e.target.checked,
-                    }))
-                  }
-                  className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]"
-                />
+                  <input
+                    type="checkbox"
+                    checked={formData.is_featured}
+                    onChange={(e) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        is_featured: e.target.checked,
+                      }))
+                    }
+                    className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]"
+                  />
 
-                <div>
+                  <div>
 
-                  <p className="font-semibold">
-                    Featured Property
-                  </p>
+                    <p className="font-semibold">
+                      Featured Property
+                    </p>
 
-                  <p className="mt-2 text-sm text-muted">
-                    Include this property in the
-                    featured properties section
-                    on the homepage.
-                  </p>
+                    <p className="mt-2 text-sm text-muted">
+                      Include this property in the
+                      featured properties section
+                      on the homepage.
+                    </p>
 
-                </div>
+                  </div>
 
-              </label>
+                </label>
+
+                <label
+                  className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 ${
+                    formData.is_trending
+                      ? "border-[#D4B800] bg-yellow-50"
+                      : "border-border-main bg-background"
+                  }`}
+                >
+
+                  <input
+                    type="checkbox"
+                    checked={formData.is_trending}
+                    onChange={(e) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        is_trending: e.target.checked,
+                      }))
+                    }
+                    className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]"
+                  />
+
+                  <div>
+
+                    <p className="font-semibold">
+                      Trending Property
+                    </p>
+
+                    <p className="mt-2 text-sm text-muted">
+                      Include this property in the
+                      trending properties gallery on the
+                      homepage under its selected city.
+                    </p>
+
+                  </div>
+
+                </label>
+              </div>
+
+              <p className="mt-4 text-xs text-muted">
+                Both settings are independent. Disabling them does not
+                remove the property from regular listings.
+              </p>
 
             </section>
 

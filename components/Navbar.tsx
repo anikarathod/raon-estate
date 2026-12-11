@@ -5,7 +5,6 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import ThemeToggle from "@/components/ThemeToggle";
 
 const navLinks = [
   {
@@ -135,18 +134,6 @@ export default function Navbar() {
 
           ))}
 
-          {/* DESKTOP THEME TOGGLE */}
-
-          <div className="border-l border-[#D6D1C7] pl-6">
-
-            <div className="text-[#1C1E1B] [&_button]:border-[#D6D1C7] [&_button]:bg-transparent [&_button]:text-[#1C1E1B] [&_svg]:text-[#1C1E1B]">
-
-              <ThemeToggle />
-
-            </div>
-
-          </div>
-
         </div>
 
         {/* ========================================
@@ -154,14 +141,6 @@ export default function Navbar() {
         ======================================== */}
 
         <div className="relative z-50 flex items-center gap-5 md:hidden">
-
-          {/* MOBILE THEME TOGGLE */}
-
-          <div className="text-[#1C1E1B] [&_button]:border-[#D6D1C7] [&_button]:bg-transparent [&_button]:text-[#1C1E1B] [&_svg]:text-[#1C1E1B]">
-
-            <ThemeToggle />
-
-          </div>
 
           {/* HAMBURGER MENU */}
 

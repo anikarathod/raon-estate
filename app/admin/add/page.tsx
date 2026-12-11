@@ -60,6 +60,8 @@ export default function AddProperty() {
     area_sqft: "",
     location_city: "Goa",
     location_area: "",
+    is_featured: false,
+    is_trending: false,
   });
 
   // ========================================
@@ -484,6 +486,8 @@ export default function AddProperty() {
             // First image is the cover image.
 
             images: uploadedImageUrls,
+            is_featured: formData.is_featured,
+            is_trending: formData.is_trending,
           },
         ]);
 
@@ -919,6 +923,30 @@ export default function AddProperty() {
 
               </div>
 
+            </div>
+
+            {/* Property Visibility */}
+            <div className="rounded-xl border border-border-main bg-background p-5 sm:p-6">
+              <h2 className="font-serif text-2xl font-semibold text-brand-navy">Property Visibility</h2>
+              <p className="mb-6 mt-2 text-sm text-muted">Choose where this property appears on the homepage.</p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {([
+                  { key: "is_featured", title: "Featured Property", description: "Display in the Featured Properties section.", active: "border-brand-green-dark bg-green-50" },
+                  { key: "is_trending", title: "Trending Property", description: "Display in the Trending Properties gallery under its selected city.", active: "border-[#D4B800] bg-yellow-50" },
+                ] as const).map((option) => (
+                  <label key={option.key} className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 transition-colors ${formData[option.key] ? option.active : "border-border-main bg-white hover:border-brand-green-dark"}`}>
+                    <input type="checkbox" name={option.key} checked={formData[option.key]} onChange={(e) => {
+                      const checked = e.target.checked;
+                      setFormData((previous) => ({ ...previous, [option.key]: checked }));
+                    }} className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]" />
+                    <span>
+                      <span className="block font-semibold text-brand-navy">{option.title}</span>
+                      <span className="mt-2 block text-sm leading-relaxed text-muted">{option.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-5 text-xs leading-relaxed text-muted">Enable either, both, or neither. These settings do not remove the property from regular listings.</p>
             </div>
 
             {/* Description */}
