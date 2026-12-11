@@ -366,3 +366,72 @@
     transform: none;
   }
 }
+
+/* ==========================================
+   RAON ESTATE — PARALLAX QUOTE SECTION
+========================================== */
+
+.raon-parallax {
+  position: relative;
+  isolation: isolate;
+
+  background-color: var(--brand-navy);
+
+  background-image: url("/quote-background.webp");
+
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+
+  /* Keep background stationary while scrolling */
+  background-attachment: fixed;
+}
+
+/* ==========================================
+   MOBILE AND TABLET COMPATIBILITY
+========================================== */
+
+@media (max-width: 1024px) {
+  .raon-parallax {
+    background-attachment: scroll;
+    background-position: center center;
+  }
+}
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .raon-parallax {
+    background-attachment: scroll;
+  }
+}
+
+/* ==========================================
+   RAON ESTATE — HERO SLIDESHOW ANIMATION
+========================================== */
+
+@keyframes raonHeroZoom {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.raon-hero-zoom {
+  animation: raonHeroZoom 7s ease-out forwards;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raon-hero-zoom {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}
