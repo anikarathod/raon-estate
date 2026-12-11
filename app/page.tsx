@@ -7,6 +7,7 @@ import BuilderMarquee from "@/components/BuilderMarquee";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import PropertyCard from "@/components/PropertyCard";
 import TrendingProperties from "@/components/TrendingProperties";
+import BrandQuote from "@/components/BrandQuote";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 
@@ -568,66 +569,9 @@ export default function Home() {
 
       </section>
 
-      {/* ========================================
-          7. CONTACT AND SELL PROPERTY SECTION
-      ======================================== */}
+      {/* 7. BRAND QUOTE — FIXED BACKGROUND PARALLAX */}
 
-      <section className="relative isolate overflow-hidden bg-[#1D1945] px-5 py-20 text-center text-white sm:px-8 lg:py-24">
-
-        <div className="absolute inset-0 -z-10 bg-[url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-15" />
-
-        <div className="mx-auto max-w-4xl">
-
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[#F2D927]">
-            Your Property Journey Starts Here
-          </p>
-
-          <h2 className="mb-6 font-serif text-4xl font-bold sm:text-5xl">
-
-            Looking to Buy or Sell a Premium Property?
-
-          </h2>
-
-          <p className="mx-auto mb-9 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-
-            Connect with our real estate specialists
-            for personalised property recommendations,
-            pricing information and site visit assistance.
-
-          </p>
-
-          <div className="flex flex-wrap justify-center gap-4">
-
-            <Link
-              href="/contact"
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#F2D927] px-8 py-4 text-sm font-bold text-[#1D1945] transition-colors hover:bg-white"
-            >
-              Contact Us
-              <span aria-hidden="true">→</span>
-            </Link>
-
-            <a
-              href="https://wa.me/916305370324?text=Hello%20RAON%20ESTATE%2C%20I%20am%20interested%20in%20your%20properties."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#087D23] px-8 py-4 text-sm font-bold text-white transition-colors hover:bg-[#06651C]"
-            >
-              WhatsApp Us
-              <span aria-hidden="true">→</span>
-            </a>
-
-          </div>
-
-          <a
-            href="tel:+916305370324"
-            className="mt-7 inline-block text-sm font-medium text-white/90 transition-colors hover:text-[#F2D927]"
-          >
-            +91 6305370324
-          </a>
-
-        </div>
-
-      </section>
+      <BrandQuote />
 
       {/* ========================================
           8. FOOTER
