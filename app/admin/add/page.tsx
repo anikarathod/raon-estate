@@ -62,9 +62,16 @@ export default function AddProperty() {
     listing_type: "buy",
     builder_id: "",
     price_label: "",
-    bedrooms: "",
-    bathrooms: "",
-    area_sqft: "",
+    configuration: "",
+    min_area_sqft: "",
+    max_area_sqft: "",
+    project_area: "",
+    total_towers: "",
+    handover: "",
+    total_floors: "",
+    total_units: "",
+    clubhouse_area: "",
+    open_space: "",
     location_city: "Goa",
     location_area: "",
     address: "",
@@ -377,6 +384,12 @@ export default function AddProperty() {
         );
       }
 
+      const minArea = formData.min_area_sqft.trim() ? Number(formData.min_area_sqft) : null;
+      const maxArea = formData.max_area_sqft.trim() ? Number(formData.max_area_sqft) : null;
+      const towers = formData.total_towers.trim() ? Number(formData.total_towers) : null;
+      if ([minArea, maxArea].some(n => n !== null && (!Number.isSafeInteger(n) || n <= 0)) || (maxArea !== null && (minArea === null || maxArea < minArea))) throw new Error("Enter a valid area range.");
+      if (towers !== null && (!Number.isSafeInteger(towers) || towers < 1 || towers > 2147483647)) throw new Error("Enter a valid tower count.");
+
       // Generate property slug
 
       const slug = formData.title
@@ -507,14 +520,19 @@ export default function AddProperty() {
             price_label:
               formData.price_label.trim(),
 
-            bedrooms:
-              parseInt(formData.bedrooms, 10) || 0,
-
-            bathrooms:
-              parseInt(formData.bathrooms, 10) || 0,
-
-            area_sqft:
-              parseInt(formData.area_sqft, 10) || 0,
+            bedrooms: 0,
+            bathrooms: 0,
+            area_sqft: minArea ?? 0,
+            configuration: formData.configuration.trim() || null,
+            min_area_sqft: minArea,
+            max_area_sqft: maxArea,
+            project_area: formData.project_area.trim() || null,
+            total_towers: towers,
+            handover: formData.handover.trim() || null,
+            total_floors: formData.total_floors.trim() || null,
+            total_units: formData.total_units.trim() || null,
+            clubhouse_area: formData.clubhouse_area.trim() || null,
+            open_space: formData.open_space.trim() || null,
 
             location_city:
               formData.location_city,
@@ -676,7 +694,7 @@ export default function AddProperty() {
             className="space-y-6 disabled:opacity-80"
           >
 
-            {/* Property Title and Category */}
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">01. Basic Property Information</h2>{/* Property Title and Category */}
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 
@@ -797,132 +815,8 @@ export default function AddProperty() {
 
             </div>
 
-            {/* Price and Listing Type */}
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-
-              <div>
-
-                <label
-                  htmlFor="price_label"
-                  className={labelClass}
-                >
-                  Price Label *
-                </label>
-
-                <input
-                  id="price_label"
-                  type="text"
-                  name="price_label"
-                  required
-                  value={formData.price_label}
-                  onChange={handleChange}
-                  className={inputClass}
-                  placeholder="e.g. ₹2.50 Cr"
-                />
-
-              </div>
-
-              <div>
-
-                <label
-                  htmlFor="listing_type"
-                  className={labelClass}
-                >
-                  Listing Type
-                </label>
-
-                <select
-                  id="listing_type"
-                  value="buy"
-                  disabled
-                  className={inputClass}
-                >
-                  <option value="buy">
-                    For Sale (Buy)
-                  </option>
-                </select>
-
-              </div>
-
-            </div>
-
-            {/* Property Specifications */}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-
-              <div>
-
-                <label
-                  htmlFor="bedrooms"
-                  className={labelClass}
-                >
-                  Bedrooms
-                </label>
-
-                <input
-                  id="bedrooms"
-                  type="number"
-                  name="bedrooms"
-                  min="0"
-                  step="1"
-                  value={formData.bedrooms}
-                  onChange={handleChange}
-                  className={inputClass}
-                  placeholder="3"
-                />
-
-              </div>
-
-              <div>
-
-                <label
-                  htmlFor="bathrooms"
-                  className={labelClass}
-                >
-                  Bathrooms
-                </label>
-
-                <input
-                  id="bathrooms"
-                  type="number"
-                  name="bathrooms"
-                  min="0"
-                  step="1"
-                  value={formData.bathrooms}
-                  onChange={handleChange}
-                  className={inputClass}
-                  placeholder="3"
-                />
-
-              </div>
-
-              <div>
-
-                <label
-                  htmlFor="area_sqft"
-                  className={labelClass}
-                >
-                  Area (sq.ft)
-                </label>
-
-                <input
-                  id="area_sqft"
-                  type="number"
-                  name="area_sqft"
-                  min="0"
-                  step="1"
-                  value={formData.area_sqft}
-                  onChange={handleChange}
-                  className={inputClass}
-                  placeholder="2500"
-                />
-
-              </div>
-
-            </div>
-
-            {/* Location */}
+            <label className={labelClass}>RERA Number<input name="rera_number" type="text" value={formData.rera_number} onChange={handleChange} className={inputClass} placeholder="" /></label></section>
+<section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">02. Location Details</h2>{/* Location */}
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 
@@ -981,31 +875,60 @@ export default function AddProperty() {
 
             </div>
 
-            {/* Property Visibility */}
-            <div className="rounded-xl border border-border-main bg-background p-5 sm:p-6">
-              <h2 className="font-serif text-2xl font-semibold text-brand-navy">Property Visibility</h2>
-              <p className="mb-6 mt-2 text-sm text-muted">Choose where this property appears on the homepage.</p>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {([
-                  { key: "is_featured", title: "Featured Property", description: "Display in the Featured Properties section.", active: "border-brand-green-dark bg-green-50" },
-                  { key: "is_trending", title: "Trending Property", description: "Display in the Trending Properties gallery under its selected city.", active: "border-[#D4B800] bg-yellow-50" },
-                ] as const).map((option) => (
-                  <label key={option.key} className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 transition-colors ${formData[option.key] ? option.active : "border-border-main bg-white hover:border-brand-green-dark"}`}>
-                    <input type="checkbox" name={option.key} checked={formData[option.key]} onChange={(e) => {
-                      const checked = e.target.checked;
-                      setFormData((previous) => ({ ...previous, [option.key]: checked }));
-                    }} className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]" />
-                    <span>
-                      <span className="block font-semibold text-brand-navy">{option.title}</span>
-                      <span className="mt-2 block text-sm leading-relaxed text-muted">{option.description}</span>
-                    </span>
-                  </label>
-                ))}
+            <label className={labelClass}>Full Address<input name="address" type="text" value={formData.address} onChange={handleChange} className={inputClass} placeholder="" /></label><div className="grid gap-4 sm:grid-cols-2"><label className={labelClass}>Latitude<input name="latitude" type="text" value={formData.latitude} onChange={handleChange} className={inputClass} placeholder="" /></label><label className={labelClass}>Longitude<input name="longitude" type="text" value={formData.longitude} onChange={handleChange} className={inputClass} placeholder="" /></label></div></section>
+<section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">03. Pricing & Configuration</h2>{/* Price and Listing Type */}
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+              <div>
+
+                <label
+                  htmlFor="price_label"
+                  className={labelClass}
+                >
+                  Price Label *
+                </label>
+
+                <input
+                  id="price_label"
+                  type="text"
+                  name="price_label"
+                  required
+                  value={formData.price_label}
+                  onChange={handleChange}
+                  className={inputClass}
+                  placeholder="e.g. ₹2.50 Cr"
+                />
+
               </div>
-              <p className="mt-5 text-xs leading-relaxed text-muted">Enable either, both, or neither. These settings do not remove the property from regular listings.</p>
+
+              <div>
+
+                <label
+                  htmlFor="listing_type"
+                  className={labelClass}
+                >
+                  Listing Type
+                </label>
+
+                <select
+                  id="listing_type"
+                  value="buy"
+                  disabled
+                  className={inputClass}
+                >
+                  <option value="buy">
+                    For Sale (Buy)
+                  </option>
+                </select>
+
+              </div>
+
             </div>
 
-            {/* Description */}
+            <label className={labelClass}>BHK Configuration<input name="configuration" type="text" value={formData.configuration} onChange={handleChange} className={inputClass} placeholder="3 & 4 BHK" /></label><div className="grid gap-4 sm:grid-cols-2"><label className={labelClass}>Minimum Size (SFT)<input name="min_area_sqft" type="number" min="1" step="1" value={formData.min_area_sqft} onChange={handleChange} className={inputClass} placeholder="2067" /></label><label className={labelClass}>Maximum Size (SFT)<input name="max_area_sqft" type="number" min="1" step="1" value={formData.max_area_sqft} onChange={handleChange} className={inputClass} placeholder="3164" /></label></div></section>
+<section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">04. Project Specifications</h2><div className="grid gap-4 sm:grid-cols-2"><label className={labelClass}>Total Project Area<input name="project_area" type="text" value={formData.project_area} onChange={handleChange} className={inputClass} placeholder="4.5 Acres" /></label><label className={labelClass}>Total Towers<input name="total_towers" type="number" min="1" step="1" value={formData.total_towers} onChange={handleChange} className={inputClass} placeholder="3" /></label><label className={labelClass}>Total Floors<input name="total_floors" type="text" value={formData.total_floors} onChange={handleChange} className={inputClass} placeholder="G + 35" /></label><label className={labelClass}>Total Units<input name="total_units" type="text" value={formData.total_units} onChange={handleChange} className={inputClass} placeholder="156" /></label><label className={labelClass}>Clubhouse Area<input name="clubhouse_area" type="text" value={formData.clubhouse_area} onChange={handleChange} className={inputClass} placeholder="50,000 SFT" /></label><label className={labelClass}>Open Space<input name="open_space" type="text" value={formData.open_space} onChange={handleChange} className={inputClass} placeholder="70%" /></label><label className={labelClass}>Expected Handover<input name="handover" type="text" value={formData.handover} onChange={handleChange} className={inputClass} placeholder="December 2030" /></label><label className={labelClass}>Listing Status<input name="status" type="text" value={formData.status} onChange={handleChange} className={inputClass} placeholder="Available" /></label><label className={labelClass}>Possession status<select name="possession_status" value={formData.possession_status} onChange={handleChange} className={inputClass}><option value="">Not specified</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="new_launch">New launch</option><option value="pre_launch">Pre-launch</option><option value="upcoming">Upcoming</option></select></label></div></section>
+<section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">05. Description</h2>{/* Description */}
 
             <div>
 
@@ -1028,7 +951,16 @@ export default function AddProperty() {
 
             </div>
 
-            {/* ========================================
+            </section>
+<section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Project Highlights</h2>
+              {highlights.map(h=><div key={h.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">{(["label","value"] as const).map(k=><input key={k} aria-label={`Highlight ${k}`} placeholder={k==="label"?"e.g. Towers":"e.g. 5"} className={inputClass} value={h[k]} onChange={e=>setHighlights(old=>old.map(x=>x.id===h.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setHighlights(old=>old.filter(x=>x.id!==h.id))}>Remove</button></div>)}
+              <button type="button" className="btn-outline" onClick={()=>setHighlights(old=>[...old,{id:crypto.randomUUID(),label:"",value:""}])}>+ Add Highlight</button>
+            </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Amenities</h2>
+              <label className={labelClass}>Amenities (one per line)<textarea rows={5} className={inputClass} value={amenities} onChange={e=>setAmenities(e.target.value)} placeholder={"Swimming Pool\nGym\nClubhouse"}/></label>
+              
+            </section>{/* ========================================
                 MULTIPLE IMAGE UPLOAD SECTION
             ======================================== */}
 
@@ -1298,39 +1230,44 @@ export default function AddProperty() {
 
             </div>
 
-            <section className="rounded-xl border border-border-main bg-background p-5 space-y-5">
-              <h2 className="font-serif text-2xl">Location, RERA & Possession</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {([{key:"address",label:"Full address"},{key:"latitude",label:"Latitude (optional)"},{key:"longitude",label:"Longitude (optional)"},{key:"rera_number",label:"RERA number"},{key:"status",label:"Status / handover date"}] as const).map(f=><label key={f.key} className={labelClass}>{f.label}<input name={f.key} value={formData[f.key]} onChange={handleChange} className={inputClass}/></label>)}
-                <label className={labelClass}>Possession status<select name="possession_status" value={formData.possession_status} onChange={handleChange} className={inputClass}><option value="">Not specified</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="new_launch">New launch</option></select></label>
-              </div>
-              <p className="text-xs text-muted">Enter coordinates from Google Maps for an exact location; otherwise the property page uses the address.</p>
-            </section>
-            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
-              <h2 className="font-serif text-2xl">Project Highlights</h2>
-              {highlights.map(h=><div key={h.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">{(["label","value"] as const).map(k=><input key={k} aria-label={`Highlight ${k}`} placeholder={k==="label"?"e.g. Towers":"e.g. 5"} className={inputClass} value={h[k]} onChange={e=>setHighlights(old=>old.map(x=>x.id===h.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setHighlights(old=>old.filter(x=>x.id!==h.id))}>Remove</button></div>)}
-              <button type="button" className="btn-outline" onClick={()=>setHighlights(old=>[...old,{id:crypto.randomUUID(),label:"",value:""}])}>+ Add Highlight</button>
-            </section>
-            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
-              <h2 className="font-serif text-2xl">Amenities & Selling Points</h2>
-              <label className={labelClass}>Amenities (one per line)<textarea rows={5} className={inputClass} value={amenities} onChange={e=>setAmenities(e.target.value)} placeholder={"Swimming Pool\nGym\nClubhouse"}/></label>
-              <label className={labelClass}>Unique selling points (one per line)<textarea rows={4} className={inputClass} value={sellingPoints} onChange={e=>setSellingPoints(e.target.value)}/></label>
-            </section>
             <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
               <h2 className="font-serif text-2xl">Floor Plans</h2>
               {plans.map((p,i)=><div key={p.id} className="rounded-lg border border-border-main bg-card p-4 space-y-3"><div className="flex justify-between"><h3>Floor Plan {i+1}</h3><button type="button" className="text-red-600" onClick={()=>setPlans(old=>old.filter(x=>x.id!==p.id))}>Remove</button></div><div className="grid gap-3 sm:grid-cols-2">{(["configuration","area","price","description"] as const).map(k=><label key={k} className={labelClass}>{k}<input className={inputClass} value={p[k]} onChange={e=>setPlans(old=>old.map(x=>x.id===p.id?{...x,[k]:e.target.value}:x))}/></label>)}</div><label className={labelClass}>Plan image (JPG, PNG, WebP; max 10 MB)<input type="file" accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e=>{const file=e.target.files?.[0]??null;setPlans(old=>old.map(x=>x.id===p.id?{...x,file}:x));}}/></label></div>)}
               <button type="button" className="btn-outline" onClick={()=>setPlans(old=>[...old,{id:crypto.randomUUID(),configuration:"",area:"",price:"",description:"",file:null}])}>+ Add Floor Plan</button>
-            </section>
-            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+            </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
               <h2 className="font-serif text-2xl">Project Brochure</h2>
               <label className={labelClass}>PDF brochure (max 25 MB)<input key={brochure===null?"empty":"selected"} type="file" accept="application/pdf" className={inputClass} onChange={e=>setBrochure(e.target.files?.[0]??null)}/></label>
               {brochure && <div className="flex justify-between gap-3 text-sm"><span>{brochure.name}</span><button type="button" className="text-red-600" onClick={()=>setBrochure(null)}>Remove</button></div>}
-            </section>
-            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+            </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
               <h2 className="font-serif text-2xl">Nearby Landmarks</h2>
               {nearby.map(n=><div key={n.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">{(["name","distance","category"] as const).map(k=><input key={k} aria-label={`Landmark ${k}`} placeholder={k} className={inputClass} value={n[k]} onChange={e=>setNearby(old=>old.map(x=>x.id===n.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setNearby(old=>old.filter(x=>x.id!==n.id))}>Remove</button></div>)}
               <button type="button" className="btn-outline" onClick={()=>setNearby(old=>[...old,{id:crypto.randomUUID(),name:"",distance:"",category:""}])}>+ Add Landmark</button>
-            </section>
+            </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4"><h2 className="font-serif text-2xl">Key Selling Points</h2><label className={labelClass}>Unique selling points (one per line)<textarea rows={4} className={inputClass} value={sellingPoints} onChange={e=>setSellingPoints(e.target.value)}/></label></section>
+{/* Property Visibility */}
+            <div className="rounded-xl border border-border-main bg-background p-5 sm:p-6">
+              <h2 className="font-serif text-2xl font-semibold text-brand-navy">Property Visibility</h2>
+              <p className="mb-6 mt-2 text-sm text-muted">Choose where this property appears on the homepage.</p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {([
+                  { key: "is_featured", title: "Featured Property", description: "Display in the Featured Properties section.", active: "border-brand-green-dark bg-green-50" },
+                  { key: "is_trending", title: "Trending Property", description: "Display in the Trending Properties gallery under its selected city.", active: "border-[#D4B800] bg-yellow-50" },
+                ] as const).map((option) => (
+                  <label key={option.key} className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 transition-colors ${formData[option.key] ? option.active : "border-border-main bg-white hover:border-brand-green-dark"}`}>
+                    <input type="checkbox" name={option.key} checked={formData[option.key]} onChange={(e) => {
+                      const checked = e.target.checked;
+                      setFormData((previous) => ({ ...previous, [option.key]: checked }));
+                    }} className="mt-1 h-5 w-5 shrink-0 accent-[#087D23]" />
+                    <span>
+                      <span className="block font-semibold text-brand-navy">{option.title}</span>
+                      <span className="mt-2 block text-sm leading-relaxed text-muted">{option.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-5 text-xs leading-relaxed text-muted">Enable either, both, or neither. These settings do not remove the property from regular listings.</p>
+            </div>
+
+            
           </fieldset>
 
           {/* ========================================
