@@ -46,6 +46,13 @@ export default function AddProperty() {
   const [buildersLoading, setBuildersLoading] = useState(true);
   const [builderError, setBuilderError] = useState<string | null>(null);
 
+  const [amenities, setAmenities] = useState("");
+  const [sellingPoints, setSellingPoints] = useState("");
+  const [highlights, setHighlights] = useState<{id:string; label:string; value:string}[]>([]);
+  const [nearby, setNearby] = useState<{id:string; name:string; distance:string; category:string}[]>([]);
+  const [plans, setPlans] = useState<{id:string; configuration:string; area:string; price:string; description:string; file:File|null}[]>([]);
+  const [brochure, setBrochure] = useState<File|null>(null);
+  const lines = (value:string) => [...new Set(value.split("\n").map(v=>v.trim()).filter(Boolean))];
   // Property form
 
   const [formData, setFormData] = useState({
@@ -60,6 +67,12 @@ export default function AddProperty() {
     area_sqft: "",
     location_city: "Goa",
     location_area: "",
+    address: "",
+    latitude: "",
+    longitude: "",
+    rera_number: "",
+    status: "",
+    possession_status: "",
     is_featured: false,
     is_trending: false,
   });
@@ -322,6 +335,8 @@ export default function AddProperty() {
     const uploadedFilePaths: string[] = [];
 
     let propertySaved = false;
+    let insertStarted = false;
+    const extraUploads: {bucket:string; path:string}[] = [];
 
     try {
       // Verify logged-in user
@@ -381,6 +396,26 @@ export default function AddProperty() {
       // ========================================
 
       const propertyFolder = crypto.randomUUID();
+      const latitude = formData.latitude.trim() ? Number(formData.latitude) : null;
+      const longitude = formData.longitude.trim() ? Number(formData.longitude) : null;
+      if ((latitude === null) !== (longitude === null) || (latitude !== null && (!Number.isFinite(latitude) || Math.abs(latitude)>90)) || (longitude !== null && (!Number.isFinite(longitude) || Math.abs(longitude)>180))) throw new Error("Enter valid latitude and longitude together.");
+      if (highlights.some(h=>!h.label.trim() || !h.value.trim())) throw new Error("Complete or remove unfinished highlights.");
+      if (nearby.some(n=>!n.name.trim() || !n.distance.trim())) throw new Error("Complete or remove unfinished landmarks.");
+      if (plans.some(p=>!p.configuration.trim() || !p.file)) throw new Error("Each floor plan needs a configuration and image.");
+      for (const p of plans) if (p.file && (!["image/jpeg","image/png","image/webp"].includes(p.file.type) || p.file.size>10*1024*1024)) throw new Error("Floor plans must be JPG, PNG or WebP, up to 10 MB.");
+      if (brochure && (brochure.type!=="application/pdf" || brochure.size>25*1024*1024)) throw new Error("Brochure must be a PDF up to 25 MB.");
+      const totalFiles = images.length + plans.length + (brochure ? 1 : 0);
+      let completed = 0;
+      const progress = () => setUploadProgress(Math.round(++completed / Math.max(totalFiles,1)*95));
+      async function uploadExtra(bucket:string,file:File) {
+        const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+        const path = `${propertyFolder}/${crypto.randomUUID()}.${ext}`;
+        const {error} = await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+        if(error) throw new Error(`${file.name}: ${error.message}`);
+        extraUploads.push({bucket,path});
+        progress();
+        return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+      }
 
       for (let i = 0; i < images.length; i++) {
         const image = images[i];
@@ -433,18 +468,23 @@ export default function AddProperty() {
 
         // Progress based on completed images
 
-        setUploadProgress(
-          Math.round(
-            ((i + 1) / images.length) * 100
-          )
-        );
+        progress();
       }
 
       // ========================================
       // SAVE PROPERTY TO DATABASE
       // ========================================
 
+      const floorPlans = [];
+      for (const plan of plans) {
+        setUploadStatus(`Uploading floor plan ${plan.configuration}...`);
+        const image = await uploadExtra("floor-plans",plan.file!);
+        floorPlans.push({id:plan.id, configuration:plan.configuration.trim(), area:plan.area.trim(), price:plan.price.trim(), description:plan.description.trim(), image});
+      }
+      setUploadStatus("Uploading brochure...");
+      const brochureUrl = brochure ? await uploadExtra("property-brochures",brochure) : null;
       setUploadStatus("Saving property details...");
+      insertStarted = true;
 
       const { error: dbError } = await supabase
         .from("properties")
@@ -486,12 +526,23 @@ export default function AddProperty() {
             // First image is the cover image.
 
             images: uploadedImageUrls,
+            address: formData.address.trim() || null,
+            latitude, longitude,
+            rera_number: formData.rera_number.trim() || null,
+            status: formData.status.trim() || "Available",
+            possession_status: formData.possession_status || null,
+            amenities: lines(amenities),
+            selling_points: lines(sellingPoints),
+            highlights: highlights.map(({label,value})=>({label:label.trim(),value:value.trim()})),
+            nearby_places: nearby.map(({name,distance,category})=>({name:name.trim(),distance:distance.trim(),category:category.trim()})),
+            floor_plans: floorPlans,
+            brochure_url: brochureUrl,
             is_featured: formData.is_featured,
             is_trending: formData.is_trending,
           },
         ]);
 
-      if (dbError) throw dbError;
+      if (dbError) { insertStarted = false; throw dbError; }
 
       propertySaved = true;
 
@@ -506,11 +557,16 @@ export default function AddProperty() {
 
     } catch (err: unknown) {
       let cleanupFailed = false;
+      if (!propertySaved && !insertStarted) {
+        for (const {bucket,path} of extraUploads) {
+          try { const {error} = await supabase.storage.from(bucket).remove([path]); if(error) cleanupFailed=true; } catch { cleanupFailed=true; }
+        }
+      }
 
       // Remove uploaded files if saving fails
 
       if (
-        !propertySaved &&
+        !propertySaved && !insertStarted &&
         uploadedFilePaths.length > 0
       ) {
         try {
@@ -519,7 +575,7 @@ export default function AddProperty() {
               .from("property-images")
               .remove(uploadedFilePaths);
 
-          cleanupFailed = !!cleanupError;
+          cleanupFailed = cleanupFailed || !!cleanupError;
         } catch {
           cleanupFailed = true;
         }
@@ -537,7 +593,7 @@ export default function AddProperty() {
       setError(
         cleanupFailed
           ? `${message} Some uploaded files could not be cleaned up. Check Supabase Storage.`
-          : message
+          : insertStarted && !propertySaved ? `${message} Check the dashboard before retrying; the save outcome is uncertain.` : message
       );
 
       setUploadStatus("");
@@ -1135,7 +1191,7 @@ export default function AddProperty() {
                           {/* Cover Image Badge */}
 
                           {index === 0 && (
-                            <span className="absolute bottom-2 left-2 rounded bg-champagne px-3 py-1 text-xs font-semibold text-charcoal">
+                            <span className="absolute bottom-2 left-2 rounded bg-champagne px-3 py-1 text-xs font-semibold text-white">
                               COVER IMAGE
                             </span>
                           )}
@@ -1176,7 +1232,7 @@ export default function AddProperty() {
                               <button
                                 type="button"
                                 onClick={() => setCoverImage(index)}
-                                className="rounded border border-champagne px-2 py-1.5 text-xs text-champagne hover:bg-champagne hover:text-charcoal"
+                                className="rounded border border-champagne px-2 py-1.5 text-xs text-champagne hover:bg-champagne hover:text-white"
                               >
                                 Set Cover
                               </button>
@@ -1242,6 +1298,39 @@ export default function AddProperty() {
 
             </div>
 
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-5">
+              <h2 className="font-serif text-2xl">Location, RERA & Possession</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {([{key:"address",label:"Full address"},{key:"latitude",label:"Latitude (optional)"},{key:"longitude",label:"Longitude (optional)"},{key:"rera_number",label:"RERA number"},{key:"status",label:"Status / handover date"}] as const).map(f=><label key={f.key} className={labelClass}>{f.label}<input name={f.key} value={formData[f.key]} onChange={handleChange} className={inputClass}/></label>)}
+                <label className={labelClass}>Possession status<select name="possession_status" value={formData.possession_status} onChange={handleChange} className={inputClass}><option value="">Not specified</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="new_launch">New launch</option></select></label>
+              </div>
+              <p className="text-xs text-muted">Enter coordinates from Google Maps for an exact location; otherwise the property page uses the address.</p>
+            </section>
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Project Highlights</h2>
+              {highlights.map(h=><div key={h.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">{(["label","value"] as const).map(k=><input key={k} aria-label={`Highlight ${k}`} placeholder={k==="label"?"e.g. Towers":"e.g. 5"} className={inputClass} value={h[k]} onChange={e=>setHighlights(old=>old.map(x=>x.id===h.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setHighlights(old=>old.filter(x=>x.id!==h.id))}>Remove</button></div>)}
+              <button type="button" className="btn-outline" onClick={()=>setHighlights(old=>[...old,{id:crypto.randomUUID(),label:"",value:""}])}>+ Add Highlight</button>
+            </section>
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Amenities & Selling Points</h2>
+              <label className={labelClass}>Amenities (one per line)<textarea rows={5} className={inputClass} value={amenities} onChange={e=>setAmenities(e.target.value)} placeholder={"Swimming Pool\nGym\nClubhouse"}/></label>
+              <label className={labelClass}>Unique selling points (one per line)<textarea rows={4} className={inputClass} value={sellingPoints} onChange={e=>setSellingPoints(e.target.value)}/></label>
+            </section>
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Floor Plans</h2>
+              {plans.map((p,i)=><div key={p.id} className="rounded-lg border border-border-main bg-card p-4 space-y-3"><div className="flex justify-between"><h3>Floor Plan {i+1}</h3><button type="button" className="text-red-600" onClick={()=>setPlans(old=>old.filter(x=>x.id!==p.id))}>Remove</button></div><div className="grid gap-3 sm:grid-cols-2">{(["configuration","area","price","description"] as const).map(k=><label key={k} className={labelClass}>{k}<input className={inputClass} value={p[k]} onChange={e=>setPlans(old=>old.map(x=>x.id===p.id?{...x,[k]:e.target.value}:x))}/></label>)}</div><label className={labelClass}>Plan image (JPG, PNG, WebP; max 10 MB)<input type="file" accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e=>{const file=e.target.files?.[0]??null;setPlans(old=>old.map(x=>x.id===p.id?{...x,file}:x));}}/></label></div>)}
+              <button type="button" className="btn-outline" onClick={()=>setPlans(old=>[...old,{id:crypto.randomUUID(),configuration:"",area:"",price:"",description:"",file:null}])}>+ Add Floor Plan</button>
+            </section>
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Project Brochure</h2>
+              <label className={labelClass}>PDF brochure (max 25 MB)<input key={brochure===null?"empty":"selected"} type="file" accept="application/pdf" className={inputClass} onChange={e=>setBrochure(e.target.files?.[0]??null)}/></label>
+              {brochure && <div className="flex justify-between gap-3 text-sm"><span>{brochure.name}</span><button type="button" className="text-red-600" onClick={()=>setBrochure(null)}>Remove</button></div>}
+            </section>
+            <section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
+              <h2 className="font-serif text-2xl">Nearby Landmarks</h2>
+              {nearby.map(n=><div key={n.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">{(["name","distance","category"] as const).map(k=><input key={k} aria-label={`Landmark ${k}`} placeholder={k} className={inputClass} value={n[k]} onChange={e=>setNearby(old=>old.map(x=>x.id===n.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setNearby(old=>old.filter(x=>x.id!==n.id))}>Remove</button></div>)}
+              <button type="button" className="btn-outline" onClick={()=>setNearby(old=>[...old,{id:crypto.randomUUID(),name:"",distance:"",category:""}])}>+ Add Landmark</button>
+            </section>
           </fieldset>
 
           {/* ========================================
@@ -1269,7 +1358,7 @@ export default function AddProperty() {
 
               <div
                 role="progressbar"
-                aria-label="Image upload progress"
+                aria-label="File upload progress"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={uploadProgress}
@@ -1302,7 +1391,7 @@ export default function AddProperty() {
               buildersLoading ||
               !!builderError
             }
-            className="mt-8 w-full rounded-md bg-charcoal py-4 text-sm font-semibold uppercase tracking-widest text-warm-white transition-all duration-300 hover:bg-champagne hover:text-charcoal disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-8 w-full rounded-md bg-charcoal py-4 text-sm font-semibold uppercase tracking-widest text-warm-white transition-all duration-300 hover:bg-champagne hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
 
             {loading

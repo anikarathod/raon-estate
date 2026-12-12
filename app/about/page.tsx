@@ -1,8 +1,11 @@
-
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import Footer from "@/components/Footer";
+import BrandQuote from "@/components/BrandQuote";
+import { supabase } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About Us | RAON ESTATE",
@@ -108,7 +111,7 @@ const locations = [
     description:
       "Explore premium residences, modern developments and emerging residential destinations.",
     image:
-      "https://images.unsplash.com/photo-1572445271230-a78b5944a659?auto=format&fit=crop&w=1000&q=85",
+      "/locations/hyderabad.webp",
   },
   {
     name: "Goa",
@@ -117,7 +120,7 @@ const locations = [
     description:
       "Discover tropical villas, beautiful apartments and exceptional coastal living.",
     image:
-      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1000&q=85",
+      "/locations/goa.webp",
   },
   {
     name: "Bangalore",
@@ -126,7 +129,7 @@ const locations = [
     description:
       "Find contemporary residences and premium developments in a dynamic urban environment.",
     image:
-      "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=1000&q=85",
+      "/locations/bangalore.webp",
   },
 ];
 
@@ -301,7 +304,19 @@ function SectionHeading({
 // ABOUT US PAGE
 // ========================================
 
-export default function AboutPage() {
+async function getAboutCounts() {
+  const [properties, builders] = await Promise.allSettled([
+    supabase.from("properties").select("id", { count: "exact", head: true }).eq("listing_type", "buy"),
+    supabase.from("builders").select("id", { count: "exact", head: true }).eq("is_active", true),
+  ]);
+  return {
+    properties: properties.status === "fulfilled" && !properties.value.error ? properties.value.count : null,
+    builders: builders.status === "fulfilled" && !builders.value.error ? builders.value.count : null,
+  };
+}
+
+export default async function AboutPage() {
+  const counts = await getAboutCounts();
   return (
     <main className="min-h-screen bg-background font-sans text-foreground">
 
@@ -321,9 +336,9 @@ export default function AboutPage() {
           className="object-cover"
         />
 
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-[#1D1945]/60" />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1D1945]/80 via-transparent to-[#1D1945]/20" />
 
         <div className="relative z-10 mx-auto max-w-5xl">
 
@@ -344,32 +359,33 @@ export default function AboutPage() {
 
             <span
               aria-current="page"
-              className="text-champagne"
+              className="text-brand-yellow"
             >
               About Us
             </span>
+            
           </nav>
 
-          <p className="mb-6 text-xs font-medium uppercase tracking-[0.35em] text-champagne sm:text-sm">
-            Welcome to Raon Estate
+          <p className="mb-6 text-xs font-medium uppercase tracking-[0.35em] text-brand-yellow sm:text-sm">
+            About RAON ESTATE
           </p>
 
           <h1 className="font-serif text-4xl leading-tight sm:text-6xl lg:text-7xl">
-            More Than Properties.
+            Building Trust.
 
             <span className="mt-3 block">
-              We Help You Find Home.
+              Delivering Dreams.
             </span>
           </h1>
 
-          <div className="mx-auto my-8 h-px w-20 bg-champagne" />
+          <div className="mx-auto my-8 h-px w-20 bg-brand-yellow" />
 
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/85 sm:text-xl">
             Connecting exceptional properties with extraordinary
             aspirations across Hyderabad, Goa and Bangalore.
           </p>
 
-          <p className="mt-8 text-xs uppercase tracking-[0.25em] text-champagne sm:text-sm">
+          <p className="mt-8 text-xs uppercase tracking-[0.25em] text-brand-yellow sm:text-sm">
             A Dream Home With Us For You.
           </p>
 
@@ -381,7 +397,7 @@ export default function AboutPage() {
           2. BRAND INTRODUCTION
       ======================================== */}
 
-      <section className="px-5 py-20 sm:px-8 lg:py-28">
+      <section className="px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-20">
 
@@ -391,7 +407,7 @@ export default function AboutPage() {
 
             <div className="absolute bottom-0 right-0 h-[85%] w-[85%] border border-champagne/60" />
 
-            <div className="relative h-[380px] overflow-hidden sm:h-[480px] lg:h-[560px]">
+            <div className="relative h-[380px] overflow-hidden rounded-2xl sm:h-[480px] lg:h-[560px]">
 
               <Image
                 src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85"
@@ -412,7 +428,7 @@ export default function AboutPage() {
 
           <div>
 
-            <div className="mb-8 inline-flex items-center justify-center rounded-xl border border-[#D6D1C7] bg-[#F7F4ED] px-6 py-3">
+            <div className="mb-8 inline-flex items-center justify-center rounded-xl border border-[#DCE1EB] bg-white px-6 py-3">
 
               <Image
                 src="/raon-logo.webp"
@@ -475,13 +491,13 @@ export default function AboutPage() {
           3. BRAND HIGHLIGHTS
       ======================================== */}
 
-      <section className="border-y border-[#343831] bg-[#141613] px-5 py-12 text-[#F5F3EE] sm:px-8">
+      <section className="border-y border-[#34305C] bg-[#1D1945] px-5 py-12 text-[#F5F3EE] sm:px-8">
 
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 text-center sm:grid-cols-3">
 
           <div className="border-b border-white/10 pb-8 sm:border-b-0 sm:border-r sm:pb-0">
 
-            <p className="mb-3 font-serif text-4xl text-[#D4B47C] sm:text-5xl">
+            <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
               03
             </p>
 
@@ -493,24 +509,24 @@ export default function AboutPage() {
 
           <div className="border-b border-white/10 pb-8 sm:border-b-0 sm:border-r sm:pb-0">
 
-            <p className="mb-3 font-serif text-4xl text-[#D4B47C] sm:text-5xl">
-              Premium
+            <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
+              {counts.properties ?? "Premium"}
             </p>
 
             <p className="text-xs uppercase tracking-[0.2em] text-white/70">
-              Property Portfolio
+              {counts.properties !== null ? "Property Listings" : "Property Portfolio"}
             </p>
 
           </div>
 
           <div>
 
-            <p className="mb-3 font-serif text-4xl text-[#D4B47C] sm:text-5xl">
-              Personalised
+            <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
+              {counts.builders ?? "Personalised"}
             </p>
 
             <p className="text-xs uppercase tracking-[0.2em] text-white/70">
-              Client Experience
+              {counts.builders !== null ? "Active Builders" : "Client Experience"}
             </p>
 
           </div>
@@ -519,11 +535,30 @@ export default function AboutPage() {
 
       </section>
 
+      <section className="bg-white px-5 py-16 sm:px-8 lg:py-24">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading eyebrow="Our Story" title="A Journey Built Around You" description="Connecting aspirations with homes across three distinct real estate markets." />
+          <div className="grid gap-6 md:grid-cols-3">
+            {[
+              { title: "Our Purpose", text: "Help individuals and families discover homes that reflect their aspirations and budget." },
+              { title: "Our Markets", text: "Bring location-focused property guidance to Hyderabad, Goa and Bangalore." },
+              { title: "Our Commitment", text: "Support informed property decisions through clear communication and personalised assistance." },
+            ].map((item, index) => (
+              <article key={item.title} className="rounded-2xl border border-border-main bg-background p-7">
+                <span className="font-serif text-3xl text-brand-green-dark">0{index + 1}</span>
+                <h3 className="mt-4 font-serif text-2xl">{item.title}</h3>
+                <p className="mt-3 leading-relaxed text-muted">{item.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ========================================
           4. MISSION AND VISION
       ======================================== */}
 
-      <section className="bg-card px-5 py-20 sm:px-8 lg:py-28">
+      <section className="bg-card px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -611,11 +646,30 @@ export default function AboutPage() {
 
       </section>
 
+      <section className="border-y border-border-main bg-[#EEF1F6] px-5 py-16 sm:px-8">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading eyebrow="Our Core Values" title="What We Stand For" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { title: "Integrity", icon: "shield", text: "Honest guidance and transparent communication." },
+              { title: "Client First", icon: "people", text: "Your needs and aspirations guide our approach." },
+              { title: "Professional Care", icon: "support", text: "Thoughtful assistance throughout your property journey." },
+            ].map(value => (
+              <article key={value.title} className="rounded-xl bg-white p-6 text-center">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-brand-green-dark"><FeatureIcon name={value.icon} /></div>
+                <h3 className="font-serif text-xl">{value.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted">{value.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ========================================
           5. WHY CHOOSE RAON ESTATE
       ======================================== */}
 
-      <section className="px-5 py-20 sm:px-8 lg:py-28">
+      <section className="px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -631,12 +685,12 @@ export default function AboutPage() {
 
               <article
                 key={item.number}
-                className="group relative rounded-xl border border-border-main bg-card p-8 transition-all duration-300 hover:-translate-y-1 hover:border-champagne hover:shadow-lg"
+                className="group relative rounded-xl border border-border-main bg-card p-8 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-champagne hover:shadow-lg"
               >
 
                 <div className="mb-8 flex items-center justify-between">
 
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-champagne/30 bg-champagne/10 text-champagne transition-colors group-hover:bg-champagne group-hover:text-charcoal">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-champagne/30 bg-champagne/10 text-champagne transition-colors group-hover:bg-champagne group-hover:text-white">
 
                     <FeatureIcon name={item.icon} />
 
@@ -670,7 +724,7 @@ export default function AboutPage() {
           6. OUR SERVICES
       ======================================== */}
 
-      <section className="border-y border-border-main bg-card px-5 py-20 sm:px-8 lg:py-28">
+      <section className="border-y border-border-main bg-card px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -697,7 +751,7 @@ export default function AboutPage() {
                     fill
                     unoptimized
                     sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
                   />
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
@@ -744,7 +798,7 @@ export default function AboutPage() {
           7. OUR PRESENCE
       ======================================== */}
 
-      <section className="px-5 py-20 sm:px-8 lg:py-28">
+      <section className="px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -770,14 +824,14 @@ export default function AboutPage() {
                   fill
                   unoptimized
                   sizes="(min-width: 768px) 33vw, 100vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
+                  className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-110"
                 />
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10" />
 
                 <div className="relative z-10 w-full">
 
-                  <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.2em] text-[#E5D3B3]">
+                  <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.2em] text-[#F2D927]">
 
                     {location.subtitle}
 
@@ -797,7 +851,7 @@ export default function AboutPage() {
 
                   <div className="flex items-center justify-between border-t border-white/20 pt-5">
 
-                    <span className="text-xs uppercase tracking-widest text-[#E5D3B3]">
+                    <span className="text-xs uppercase tracking-widest text-[#F2D927]">
                       Explore Properties
                     </span>
 
@@ -823,7 +877,7 @@ export default function AboutPage() {
           8. PROPERTY BUYING JOURNEY
       ======================================== */}
 
-      <section className="border-y border-border-main bg-card px-5 py-20 sm:px-8 lg:py-28">
+      <section className="border-y border-border-main bg-card px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -876,7 +930,7 @@ export default function AboutPage() {
           9. OUR BUILDER NETWORK
       ======================================== */}
 
-      <section className="px-5 py-20 sm:px-8 lg:py-28">
+      <section className="px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-border-main bg-card lg:grid-cols-2">
 
@@ -915,7 +969,7 @@ export default function AboutPage() {
 
             <Link
               href="/builders"
-              className="inline-flex items-center gap-3 rounded-lg bg-champagne px-7 py-4 text-sm font-semibold text-charcoal transition-all hover:bg-champagne-light"
+              className="inline-flex items-center gap-3 rounded-lg bg-brand-green-dark px-7 py-4 text-sm font-semibold text-white transition-all hover:bg-[#06651C]"
             >
               Explore Our Builders
 
@@ -933,7 +987,7 @@ export default function AboutPage() {
           10. FINAL CALL TO ACTION
       ======================================== */}
 
-      <section className="relative isolate overflow-hidden bg-[#141613] px-5 py-24 text-center text-[#F5F3EE] sm:px-8 lg:py-32">
+      <section className="relative isolate overflow-hidden bg-[#1D1945] px-5 py-24 text-center text-[#F5F3EE] sm:px-8 lg:py-32">
 
         <Image
           src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85"
@@ -948,7 +1002,7 @@ export default function AboutPage() {
 
         <div className="relative z-10 mx-auto max-w-4xl">
 
-          <p className="mb-5 text-xs font-medium uppercase tracking-[0.3em] text-[#D4B47C]">
+          <p className="mb-5 text-xs font-medium uppercase tracking-[0.3em] text-[#F2D927]">
             Your Next Chapter Begins Here
           </p>
 
@@ -956,7 +1010,7 @@ export default function AboutPage() {
             Let&apos;s Find Your Dream Property.
           </h2>
 
-          <div className="mx-auto mb-7 h-px w-20 bg-[#D4B47C]" />
+          <div className="mx-auto mb-7 h-px w-20 bg-[#F2D927]" />
 
           <p className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
             Whether you are searching for your dream home,
@@ -968,7 +1022,7 @@ export default function AboutPage() {
 
             <Link
               href="/properties"
-              className="inline-flex items-center justify-center gap-3 rounded-lg bg-[#D4B47C] px-8 py-4 text-sm font-semibold text-[#141613] transition-all hover:bg-[#F0DFC0]"
+              className="inline-flex items-center justify-center gap-3 rounded-lg bg-[#F2D927] px-8 py-4 text-sm font-semibold text-[#1D1945] transition-all hover:bg-white"
             >
               Explore Properties
 
@@ -978,7 +1032,7 @@ export default function AboutPage() {
 
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center rounded-lg border border-[#D4B47C] px-8 py-4 text-sm font-semibold text-[#D4B47C] transition-all hover:bg-[#D4B47C] hover:text-[#141613]"
+              className="inline-flex items-center justify-center rounded-lg border border-[#F2D927] px-8 py-4 text-sm font-semibold text-[#F2D927] transition-all hover:bg-[#F2D927] hover:text-[#1D1945]"
             >
               Contact Us
             </Link>
@@ -989,7 +1043,7 @@ export default function AboutPage() {
 
             <a
               href="tel:+916305370324"
-              className="inline-flex items-center gap-3 text-sm text-white/75 transition-colors hover:text-[#D4B47C]"
+              className="inline-flex items-center gap-3 text-sm text-white/75 transition-colors hover:text-[#F2D927]"
             >
               <FeatureIcon name="phone" />
 
@@ -1001,7 +1055,7 @@ export default function AboutPage() {
               href="https://wa.me/916305370324?text=Hello%20Raon%20Estate%2C%20I%20would%20like%20to%20know%20more%20about%20your%20properties."
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 text-sm text-white/75 transition-colors hover:text-[#D4B47C]"
+              className="inline-flex items-center gap-3 text-sm text-white/75 transition-colors hover:text-[#F2D927]"
             >
               <FeatureIcon name="message" />
 
@@ -1011,7 +1065,7 @@ export default function AboutPage() {
 
           </div>
 
-          <p className="mt-12 text-xs uppercase tracking-[0.25em] text-[#D4B47C]">
+          <p className="mt-12 text-xs uppercase tracking-[0.25em] text-[#F2D927]">
             Hyderabad &nbsp; · &nbsp; Goa &nbsp; · &nbsp; Bangalore
           </p>
 
@@ -1022,6 +1076,8 @@ export default function AboutPage() {
       {/* ========================================
           11. PREMIUM FOOTER
       ======================================== */}
+
+      <BrandQuote />
 
       <Footer />
 

@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+
+const ADMIN_UID = "66a86d97-2e73-4e76-ad7c-2f9fe91eea99";
+const cities = ["Hyderabad", "Goa", "Bengaluru"];
+const statuses = ["new", "contacted", "follow_up_required", "site_visit_scheduled", "site_visit_completed", "booking_confirmed", "not_interested", "cancelled"];
+type Property = { id: string | number; location_city: string | null; is_featured: boolean | null; is_trending: boolean | null };
+type Builder = { id: string; is_active: boolean };
+type RequestRow = { id: string; city: string | null; status: string | null; created_at: string; follow_up_date: string | null; visit_date?: string | null };
+const day = (d: Date) => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+const label = (s: string) => s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const panel = "rounded-2xl border border-border-main bg-card p-5 shadow-sm sm:p-6";
+async function readAll<T>(table: string, columns: string, sales = false): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; ) {
+    let query = supabase.from(table).select(columns).order("id", {ascending:true});
+    if (sales) query = query.eq("listing_type", "buy");
+    const {data,error} = await query.range(offset,offset+499);
+    if(error) throw new Error(`${table}: ${error.message}`);
+    if(!data?.length) return rows;
+    rows.push(...(data as unknown as T[]));
+    offset += data.length;
+  }
+}
+export default function AnalyticsPage() {
+  const router = useRouter();
+  const [properties,setProperties] = useState<Property[]>([]);
+  const [builders,setBuilders] = useState<Builder[]>([]);
+  const [enquiries,setEnquiries] = useState<RequestRow[]>([]);
+  const [visits,setVisits] = useState<RequestRow[]>([]);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const [refresh,setRefresh] = useState(0);
+  const [range,setRange] = useState("all");
+  const [city,setCity] = useState("");
+  useEffect(()=>{
+    let cancelled = false;
+    async function load(){
+      setLoading(true);setError("");
+      try {
+        const {data:{user},error:authError} = await supabase.auth.getUser();
+        if(cancelled) return;
+        if(authError || !user){router.replace("/admin/login");return;}
+        if(user.id!==ADMIN_UID) throw new Error("Access denied. Administrator account required.");
+        const [p,b,e,v] = await Promise.all([
+          readAll<Property>("properties","id,location_city,is_featured,is_trending",true),
+          readAll<Builder>("builders","id,is_active"),
+          readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date"),
+          readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date")
+        ]);
+        if(!cancelled){setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);}
+      } catch(err){if(!cancelled)setError(err instanceof Error?err.message:"Unable to load analytics.");}
+      finally{if(!cancelled)setLoading(false);}
+    }
+    void load();return()=>{cancelled=true;};
+  },[router,refresh]);
+  const today=day(new Date());
+  const cutoff=range==="all"?"":day(new Date(Date.now()-(Number(range)-1)*86400000));
+  const cityMatch=(value:string|null)=>!city||value===city;
+  const filter=(r:RequestRow)=>cityMatch(r.city)&&(!cutoff||day(new Date(r.created_at))>=cutoff);
+  const p=properties.filter(r=>cityMatch(r.location_city));
+  const e=enquiries.filter(filter),v=visits.filter(filter);
+  const booked=e.filter(r=>r.status==="booking_confirmed").length;
+  const conversion=e.length?booked/e.length*100:0;
+  const terminal=(r:RequestRow)=>["booking_confirmed","not_interested","cancelled","site_visit_completed"].includes(r.status||"");
+  const upcoming=visits.filter(r=>cityMatch(r.city)&&!!r.visit_date&&r.visit_date>=today&&!terminal(r)).sort((a,b)=>(a.visit_date||"").localeCompare(b.visit_date||""));
+  const followups=[...enquiries,...visits].filter(r=>cityMatch(r.city)&&!!r.follow_up_date&&r.follow_up_date<=today&&!terminal(r));
+  const months=Array.from({length:6},(_,i)=>{const d=new Date(`${today}T12:00:00+05:30`);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-5+i);const key=d.toISOString().slice(0,7);return {key,name:d.toLocaleDateString("en-IN",{month:"short",year:"2-digit",timeZone:"Asia/Kolkata"}),count:enquiries.filter(r=>cityMatch(r.city)&&day(new Date(r.created_at)).slice(0,7)===key).length};});
+  const maxMonth=Math.max(1,...months.map(m=>m.count));
+  const distribution=cities.map(c=>({name:c==="Bengaluru"?"Bangalore":c,count:p.filter(r=>r.location_city===c).length}));
+  const other=p.filter(r=>!cities.includes(r.location_city||"")).length;
+  if(other)distribution.push({name:"Other / Unspecified",count:other});
+  const statusCounts=Array.from(new Set([...statuses,...e.map(r=>r.status||"new")])).map(s=>({name:label(s),count:e.filter(r=>(r.status||"new")===s).length}));
+  const metrics=[{name:"Total Properties",value:p.length},{name:"Active Builders (All Cities)",value:builders.filter(b=>b.is_active).length},{name:"Featured Properties",value:p.filter(r=>r.is_featured).length},{name:"Trending Properties",value:p.filter(r=>r.is_trending).length},{name:"Property Enquiries",value:e.length},{name:"Site Visit Requests",value:v.length},{name:"Confirmed Booking Enquiries",value:booked},{name:"Enquiry Conversion Rate",value:`${conversion.toFixed(1)}%`},{name:"Upcoming Visit Requests",value:upcoming.length},{name:"Follow-ups Due",value:followups.length}];
+  function exportCSV(){
+    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
+    const csv=rows.map(row=>row.map(value=>'"'+value.replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download=`raon-analytics-${today}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-8">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <header className="rounded-2xl bg-brand-navy p-6 text-white sm:p-8">
+        <p className="text-xs font-semibold tracking-widest text-brand-yellow">RAON ESTATE ADMIN</p>
+        <h1 className="mt-3 font-serif text-3xl sm:text-4xl">Business Analytics</h1>
+        <p className="mt-2 text-sm text-white/80">Property inventory, customer demand and follow-up performance.</p>
+        <div className="mt-5 flex flex-wrap gap-3"><Link href="/admin" className="rounded-lg border border-white/40 px-4 py-2 text-sm">Back to Dashboard</Link><Link href="/admin/enquiries" className="rounded-lg bg-brand-yellow px-4 py-2 text-sm font-semibold text-brand-navy">Manage Enquiries</Link></div>
+      </header>
+      {loading?<p role="status" className={panel}>Loading analytics...</p>:error?<div role="alert" className={panel}><p className="text-red-700">{error}</p><button onClick={()=>setRefresh(n=>n+1)} className="btn-primary mt-4">Retry</button></div>:<>
+        <section className={`${panel} flex flex-wrap items-end gap-4`}>
+          <label className="text-sm">City<select value={city} onChange={ev=>setCity(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="">All Cities</option>{cities.map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select></label>
+          <label className="text-sm">Request date range<select value={range} onChange={ev=>setRange(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="all">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+          <button onClick={()=>setRefresh(n=>n+1)} className="btn-outline">Refresh</button><button onClick={exportCSV} className="btn-green">Export CSV</button>
+          <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates only. Inventory, monthly trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
+        </section>
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(m=><div key={m.name} className={panel}><p className="text-sm text-muted">{m.name}</p><p className="mt-3 text-3xl font-bold text-brand-navy">{m.value}</p></div>)}</section>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className={panel}><h2 className="font-serif text-2xl">Monthly Enquiries</h2><p className="mt-1 text-xs text-muted">Last six calendar months, including current month</p><div className="mt-6 flex h-56 items-end gap-2 sm:gap-4">{months.map(m=><div key={m.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-sm font-semibold">{m.count}</span><div className="w-full rounded-t-md bg-brand-green-dark" style={{height:`${m.count/maxMonth*75}%`,minHeight:m.count?4:0}}/><span className="whitespace-nowrap text-xs">{m.name}</span></div>)}</div></section>
+          <section className={panel}><h2 className="font-serif text-2xl">City-wise Properties</h2><div className="mt-6 space-y-5">{distribution.map(m=><div key={m.name}><div className="mb-2 flex justify-between text-sm"><span>{m.name}</span><strong>{m.count}</strong></div><div className="h-3 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-brand-navy" style={{width:`${p.length?m.count/p.length*100:0}%`}}/></div></div>)}</div></section>
+          <section className={panel}><h2 className="font-serif text-2xl">Enquiry Status Breakdown</h2><p className="mt-1 text-xs text-muted">Current status, not historical funnel stages</p><div className="mt-6 space-y-4">{statusCounts.map(m=><div key={m.name}><div className="mb-1 flex justify-between text-sm"><span>{m.name}</span><strong>{m.count}</strong></div><div className="h-2 rounded-full bg-background"><div className="h-full rounded-full bg-brand-green-dark" style={{width:`${e.length?m.count/e.length*100:0}%`}}/></div></div>)}</div></section>
+          <section className={panel}><h2 className="font-serif text-2xl">Upcoming Site Visit Requests</h2><p className="mt-2 text-sm text-muted">Requested dates, not confirmed appointments.</p><div className="mt-4 divide-y divide-border-main">{upcoming.length?upcoming.slice(0,10).map(r=><div key={r.id} className="flex justify-between gap-3 py-3 text-sm"><div><strong>{r.city||"Unspecified city"}</strong><p className="text-muted">{label(r.status||"new")}</p></div><span>{r.visit_date}</span></div>):<p className="py-4 text-sm text-muted">No upcoming visit requests.</p>}</div><Link href="/admin/enquiries" className="mt-4 inline-block text-sm font-semibold text-brand-green-dark underline">View all requests and follow-ups</Link></section>
+        </div>
+        <p className="text-xs text-muted">Booking conversion is the share of property enquiry records currently marked booking_confirmed. It is not a count of verified transactions or unique customers. Follow-up totals count request records, not unique people.</p>
+      </>}
+    </div>
+  </main>;
+}

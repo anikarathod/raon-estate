@@ -363,7 +363,7 @@ export default function AdminDashboard() {
             </h1>
 
             <p className="mt-2 text-sm text-foreground/60">
-              Manage your properties, builders and social media accounts.
+              Manage your properties, builders, social media accounts, enquiries, site visits, analytics and homepage hero.
             </p>
 
           </div>
@@ -381,7 +381,7 @@ export default function AdminDashboard() {
 
         </div>
 
-        {/* Properties and Builders Tabs */}
+        {/* Dashboard navigation */}
 
         <nav
           aria-label="Dashboard sections"
@@ -416,6 +416,25 @@ export default function AdminDashboard() {
             Social Media Management
           </Link>
 
+          <Link
+            href="/admin/enquiries"
+            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+          >
+            Enquiries &amp; Site Visits
+          </Link>
+
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+          >
+            Analytics
+          </Link>
+          <Link
+            href="/admin/hero"
+            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+          >
+            Hero Management
+          </Link>
         </nav>
 
         {/* Error Message */}

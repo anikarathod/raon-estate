@@ -224,7 +224,39 @@ async function HomepageBuilders() {
 // HOMEPAGE
 // ========================================
 
-export default function Home() {
+async function getHeroContent() {
+  const defaults = {
+    hero_heading: "Discover Your Dream Home. Invest in Your Future.",
+    hero_description: "Explore premium properties across Hyderabad, Goa and Bangalore with RAON ESTATE.",
+    show_hyderabad: true,
+    show_goa: true,
+    show_bangalore: true,
+  };
+  try {
+    const { data, error } = await supabase
+      .from("homepage_settings")
+      .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore")
+      .eq("id", 1)
+      .single();
+    if (error || !data) return defaults;
+    return {
+      hero_heading: data.hero_heading?.trim() || defaults.hero_heading,
+      hero_description: data.hero_description ?? defaults.hero_description,
+      show_hyderabad: data.show_hyderabad !== false,
+      show_goa: data.show_goa !== false,
+      show_bangalore: data.show_bangalore !== false,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export default async function Home() {
+  const hero = await getHeroContent();
+  const visibleCities = heroCities.filter((city) =>
+    city.value === "Hyderabad" ? hero.show_hyderabad :
+    city.value === "Goa" ? hero.show_goa : hero.show_bangalore
+  );
   return (
     <main className="flex min-h-screen flex-col bg-white font-sans text-[#1D1945]">
 
@@ -246,11 +278,14 @@ export default function Home() {
 
           <h1 className="mx-auto max-w-5xl font-serif text-4xl font-bold leading-tight drop-shadow-xl sm:text-6xl lg:text-7xl">
 
-            Discover Your Dream Home.
-
-            <span className="mt-3 block text-white">
-              Invest in Your Future.
-            </span>
+            {hero.hero_heading === "Discover Your Dream Home. Invest in Your Future." ? (
+              <>
+                Discover Your Dream Home.
+                <span className="mt-3 block text-white">Invest in Your Future.</span>
+              </>
+            ) : (
+              <span className="whitespace-pre-line">{hero.hero_heading}</span>
+            )}
 
           </h1>
 
@@ -258,19 +293,18 @@ export default function Home() {
 
           <p className="mx-auto mt-7 max-w-2xl text-base font-medium leading-relaxed text-white/95 drop-shadow-md sm:text-lg">
 
-            Explore premium properties across
-            Hyderabad, Goa and Bangalore with
-            RAON ESTATE.
+            {hero.hero_description}
 
           </p>
 
           {/* CITY BUTTONS */}
 
+          {visibleCities.length > 0 && (
           <div className="mx-auto mt-12 w-full max-w-3xl">
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className={`grid grid-cols-1 gap-4 ${visibleCities.length === 3 ? "sm:grid-cols-3" : visibleCities.length === 2 ? "sm:grid-cols-2" : "mx-auto max-w-xs"}`}>
 
-              {heroCities.map((city) => (
+              {visibleCities.map((city) => (
 
                 <Link
                   key={city.value}
@@ -327,6 +361,7 @@ export default function Home() {
             </div>
 
           </div>
+          )}
 
         </div>
 
