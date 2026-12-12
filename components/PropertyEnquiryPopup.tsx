@@ -1,8 +1,7 @@
-
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -15,6 +14,8 @@ type Props = {
   image?: string;
   builderName?: string;
   delay?: number;
+  manualOnly?: boolean;
+  instanceId?: string;
 };
 
 const configurations = [
@@ -55,6 +56,8 @@ export default function PropertyEnquiryPopup({
   image,
   builderName,
   delay = 2000,
+  manualOnly = false,
+  instanceId,
 }: Props) {
 
   const [isOpen, setIsOpen] = useState(false);
@@ -69,6 +72,7 @@ export default function PropertyEnquiryPopup({
   const [budget, setBudget] = useState("");
   const [consent, setConsent] = useState(false);
 
+  const uid = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const submittingRef = useRef(false);
 
@@ -108,17 +112,18 @@ export default function PropertyEnquiryPopup({
       // Continue if storage is unavailable.
     }
 
-    if (!alreadyShown) {
+    if (!manualOnly && !alreadyShown) {
       timer = window.setTimeout(
         openPopup,
         Math.max(0, delay)
       );
     }
 
-    window.addEventListener(
-      "raon:open-property-enquiry",
-      openPopup
-    );
+    const eventName = manualOnly
+      ? `raon:open-card-enquiry:${instanceId ?? uid}`
+      : "raon:open-property-enquiry";
+
+    window.addEventListener(eventName, openPopup);
 
     return () => {
 
@@ -126,14 +131,11 @@ export default function PropertyEnquiryPopup({
         window.clearTimeout(timer);
       }
 
-      window.removeEventListener(
-        "raon:open-property-enquiry",
-        openPopup
-      );
+      window.removeEventListener(eventName, openPopup);
 
     };
 
-  }, [storageKey, delay]);
+  }, [storageKey, delay, manualOnly, instanceId, uid]);
 
   // ========================================
   // MODAL AND SCROLL LOCK
@@ -341,7 +343,7 @@ export default function PropertyEnquiryPopup({
 
     <dialog
       ref={dialogRef}
-      aria-labelledby="property-enquiry-title"
+      aria-labelledby={`property-enquiry-title-${uid}`}
       onCancel={(event) => {
 
         event.preventDefault();
@@ -382,7 +384,7 @@ export default function PropertyEnquiryPopup({
             </p>
 
             <h2
-              id="property-enquiry-title"
+              id={`property-enquiry-title-${uid}`}
               className="mb-4 font-serif text-3xl font-semibold text-[#1D1945] sm:text-4xl"
             >
               Thank You, {name.trim().split(" ")[0]}!
@@ -575,7 +577,7 @@ export default function PropertyEnquiryPopup({
               </p>
 
               <h2
-                id="property-enquiry-title"
+                id={`property-enquiry-title-${uid}`}
                 className="mb-3 pr-5 font-serif text-3xl font-semibold leading-tight text-[#1D1945] sm:text-4xl"
               >
                 Interested in this property?
@@ -610,14 +612,14 @@ export default function PropertyEnquiryPopup({
                   <div>
 
                     <label
-                      htmlFor="enquiry-name"
+                      htmlFor={`enquiry-name-${uid}`}
                       className={labelClass}
                     >
                       Full Name *
                     </label>
 
                     <input
-                      id="enquiry-name"
+                      id={`enquiry-name-${uid}`}
                       type="text"
                       autoComplete="name"
                       placeholder="Enter your full name"
@@ -638,7 +640,7 @@ export default function PropertyEnquiryPopup({
                   <div>
 
                     <label
-                      htmlFor="enquiry-phone"
+                      htmlFor={`enquiry-phone-${uid}`}
                       className={labelClass}
                     >
                       Mobile Number *
@@ -651,7 +653,7 @@ export default function PropertyEnquiryPopup({
                       </span>
 
                       <input
-                        id="enquiry-phone"
+                        id={`enquiry-phone-${uid}`}
                         type="tel"
                         inputMode="numeric"
                         autoComplete="tel-national"
@@ -679,14 +681,14 @@ export default function PropertyEnquiryPopup({
                   <div>
 
                     <label
-                      htmlFor="enquiry-email"
+                      htmlFor={`enquiry-email-${uid}`}
                       className={labelClass}
                     >
                       Email Address (Optional)
                     </label>
 
                     <input
-                      id="enquiry-email"
+                      id={`enquiry-email-${uid}`}
                       type="email"
                       autoComplete="email"
                       placeholder="Enter your email address"
@@ -707,14 +709,14 @@ export default function PropertyEnquiryPopup({
                     <div>
 
                       <label
-                        htmlFor="enquiry-configuration"
+                        htmlFor={`enquiry-configuration-${uid}`}
                         className={labelClass}
                       >
                         Interested In
                       </label>
 
                       <select
-                        id="enquiry-configuration"
+                        id={`enquiry-configuration-${uid}`}
                         value={configuration}
                         onChange={(e) =>
                           setConfiguration(e.target.value)
@@ -744,14 +746,14 @@ export default function PropertyEnquiryPopup({
                     <div>
 
                       <label
-                        htmlFor="enquiry-budget"
+                        htmlFor={`enquiry-budget-${uid}`}
                         className={labelClass}
                       >
                         Preferred Budget
                       </label>
 
                       <select
-                        id="enquiry-budget"
+                        id={`enquiry-budget-${uid}`}
                         value={budget}
                         onChange={(e) =>
                           setBudget(e.target.value)

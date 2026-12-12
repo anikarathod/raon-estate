@@ -1,7 +1,7 @@
 
 "use client";
 
-import Image from "next/image";
+import PropertyCard, { type Property } from "./PropertyCard";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,6 +15,14 @@ export type TrendingProperty = {
   location_city?: string | null;
   location_area?: string | null;
   bedrooms?: number | null;
+  bathrooms?: number | null;
+  status?: string | null;
+  property_type?: string | null;
+  possession_status?: string | null;
+  builder_id?: string | null;
+  builder_name?: string | null;
+  rera_number?: string | null;
+  builders?: Property["builders"];
   area_sqft?: number | null;
   images?: string[] | null;
 };
@@ -29,15 +37,6 @@ const cities = [
   { name: "Bangalore", value: "Bengaluru" },
 ];
 
-const categoryLabels: Record<string, string> = {
-  apartment: "Apartments",
-  villa: "Luxury Villas",
-  plot: "Residential Plots",
-  independent_house: "Independent House",
-  commercial: "Commercial Property",
-  new_project: "New Project",
-};
-
 export default function TrendingProperties({
   properties,
 }: Props) {
@@ -46,6 +45,8 @@ export default function TrendingProperties({
   );
 
   const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   const galleryRef = useRef<HTMLDivElement>(null);
 
@@ -73,7 +74,7 @@ export default function TrendingProperties({
   // Automatic gallery scrolling.
 
   useEffect(() => {
-    if (paused || filteredProperties.length < 2) {
+    if (paused || hovered || focused || filteredProperties.length < 2) {
       return;
     }
 
@@ -110,7 +111,7 @@ export default function TrendingProperties({
     }, 4000);
 
     return () => window.clearInterval(interval);
-  }, [paused, activeCity, filteredProperties.length]);
+  }, [paused, hovered, focused, activeCity, filteredProperties.length]);
 
   function scrollGallery(direction: number) {
     const gallery = galleryRef.current;
@@ -129,7 +130,7 @@ export default function TrendingProperties({
   return (
     <section
       id="trending-properties"
-      className="border-y border-[#DCE1EB] bg-[#FAFBFD] px-5 py-16 sm:px-8 lg:py-24"
+      className="border-y border-border-main bg-background px-5 py-16 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-[1600px]">
 
@@ -167,7 +168,7 @@ export default function TrendingProperties({
               className={`min-w-[100px] rounded-full border px-5 py-3 text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
                 activeCity === city.value
                   ? "border-[#087D23] bg-[#087D23] text-white shadow-lg"
-                  : "border-[#DCE1EB] bg-white text-[#1D1945] hover:border-[#087D23] hover:text-[#087D23]"
+                  : "border-border-main bg-white text-[#1D1945] hover:border-[#087D23] hover:text-[#087D23]"
               }`}
             >
               {city.name}
@@ -183,16 +184,16 @@ export default function TrendingProperties({
             {/* GALLERY */}
 
             <div
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-              onFocusCapture={() => setPaused(true)}
+              onMouseEnter={() => setHovered(true)}
+              onMouseLeave={() => setHovered(false)}
+              onFocusCapture={() => setFocused(true)}
               onBlurCapture={(event) => {
                 if (
                   !event.currentTarget.contains(
                     event.relatedTarget
                   )
                 ) {
-                  setPaused(false);
+                  setFocused(false);
                 }
               }}
             >
@@ -258,182 +259,29 @@ export default function TrendingProperties({
                 }
               >
 
-                {filteredProperties.map((property) => {
-                  const image = property.images?.find(
-                    (url) =>
-                      typeof url === "string" &&
-                      url.trim().length > 0
-                  );
-
-                  const href =
-                    `/properties/${encodeURIComponent(property.slug)}`;
-
-                  const category =
-                    categoryLabels[
-                      property.category || ""
-                    ] || "Premium Property";
-
-                  const city =
-                    property.location_city === "Bengaluru"
-                      ? "Bangalore"
-                      : property.location_city;
-
-                  return (
-                    <article
-                      key={property.id}
-                      className="group flex w-[85%] shrink-0 select-none flex-col overflow-hidden rounded-2xl border border-[#DCE1EB] bg-white shadow-sm transition-shadow duration-300 hover:border-[#087D23]/40 hover:shadow-xl sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)] 2xl:w-[calc((100%_-_96px)/5)]"
-                    >
-
-                      {/* PROPERTY IMAGE */}
-
-                      <Link
-                        href={href}
-                        className="relative block aspect-[4/3] overflow-hidden bg-[#EEF1F6]"
-                      >
-
-                        {image ? (
-                          <Image
-                            src={image}
-                            alt={property.title}
-                            fill
-                            unoptimized
-                            draggable={false}
-                            sizes="(min-width: 1536px) 20vw, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
-                            className="object-cover transition-transform duration-700 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-sm text-[#687085]">
-                            Property image coming soon
-                          </div>
-                        )}
-
-                        <div className="absolute left-3 top-3 rounded-full bg-[#F2D927] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1D1945]">
-                          Trending
-                        </div>
-
-                      </Link>
-
-                      {/* PROPERTY INFORMATION */}
-
-                      <div className="flex flex-1 flex-col p-5">
-
-                        <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#087D23]">
-                          {category}
-                        </p>
-
-                        <Link href={href}>
-                          <h3 className="mb-3 line-clamp-2 min-h-[52px] text-xl font-bold leading-snug text-[#1D1945] transition-colors hover:text-[#087D23]">
-                            {property.title}
-                          </h3>
-                        </Link>
-
-                        {/* LOCATION */}
-
-                        <div className="mb-4 flex items-start gap-2 text-xs text-[#687085]">
-
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            className="shrink-0 text-[#087D23]"
-                            aria-hidden="true"
-                          >
-                            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                            <circle
-                              cx="12"
-                              cy="10"
-                              r="2.5"
-                            />
-                          </svg>
-
-                          <span>
-                            {[
-                              property.location_area,
-                              city,
-                            ]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </span>
-
-                        </div>
-
-                        {/* SHORT DESCRIPTION */}
-
-                        <p className="mb-4 line-clamp-2 min-h-[44px] text-sm leading-relaxed text-[#687085]">
-                          {property.description ||
-                            "Explore this property and discover all the project details."}
-                        </p>
-
-                        {/* SPECIFICATIONS */}
-
-                        <div className="mb-4 flex flex-wrap gap-2">
-
-                          {Number(property.bedrooms) > 0 && (
-                            <span className="rounded-md bg-[#EEF1F6] px-2.5 py-1.5 text-xs font-medium text-[#1D1945]">
-                              {property.bedrooms} BHK
-                            </span>
-                          )}
-
-                          {Number(property.area_sqft) > 0 && (
-                            <span className="rounded-md bg-[#EEF1F6] px-2.5 py-1.5 text-xs font-medium text-[#1D1945]">
-                              {Number(
-                                property.area_sqft
-                              ).toLocaleString("en-IN")}{" "}
-                              Sq. Ft.
-                            </span>
-                          )}
-
-                        </div>
-
-                        {/* PRICE */}
-
-                        <div className="mt-auto border-t border-[#DCE1EB] pt-4">
-
-                          <p className="mb-1 text-xs text-[#687085]">
-                            Price
-                          </p>
-
-                          <p className="mb-4 font-serif text-xl font-bold text-[#1D1945]">
-                            {property.price_label ||
-                              "Price on Request"}
-                          </p>
-
-                          {/* READ MORE */}
-
-                          <Link
-                            href={href}
-                            className="flex items-center justify-between border-t border-[#DCE1EB] pt-4 text-sm font-bold text-[#087D23] transition-colors hover:text-[#1D1945]"
-                          >
-                            Read More
-
-                            <svg
-                              width="19"
-                              height="19"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="transition-transform group-hover:translate-x-1"
-                              aria-hidden="true"
-                            >
-                              <path d="M5 12h14" />
-                              <path d="m12 5 7 7-7 7" />
-                            </svg>
-
-                          </Link>
-
-                        </div>
-
-                      </div>
-
-                    </article>
-                  );
-                })}
+                {filteredProperties.map((property) => (
+                  <div
+                    key={property.id}
+                    className="relative flex w-[85%] shrink-0 select-none flex-col sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)]"
+                  >
+                    <div className="mb-2 self-start rounded-full bg-brand-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-navy">
+                      Trending
+                    </div>
+                    <div className="flex-1">
+                      <PropertyCard property={{
+                        ...property,
+                        id: String(property.id),
+                        location_city: property.location_city ?? "",
+                        location_area: property.location_area ?? "",
+                        price_label: property.price_label ?? "",
+                        bedrooms: property.bedrooms ?? 0,
+                        bathrooms: property.bathrooms ?? 0,
+                        area_sqft: property.area_sqft ?? 0,
+                        images: property.images ?? [],
+                      }} />
+                    </div>
+                  </div>
+                ))}
 
               </div>
 
@@ -445,7 +293,7 @@ export default function TrendingProperties({
                   type="button"
                   onClick={() => scrollGallery(-1)}
                   aria-label="Previous properties"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#DCE1EB] bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border-main bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
                 >
                   ←
                 </button>
@@ -458,7 +306,7 @@ export default function TrendingProperties({
                       ? "Resume automatic scrolling"
                       : "Pause automatic scrolling"
                   }
-                  className="rounded-full border border-[#DCE1EB] bg-white px-4 py-3 text-xs font-semibold text-[#1D1945]"
+                  className="rounded-full border border-border-main bg-white px-4 py-3 text-xs font-semibold text-[#1D1945]"
                 >
                   {paused ? "Play" : "Pause"}
                 </button>
@@ -467,7 +315,7 @@ export default function TrendingProperties({
                   type="button"
                   onClick={() => scrollGallery(1)}
                   aria-label="Next properties"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#DCE1EB] bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border-main bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
                 >
                   →
                 </button>
@@ -482,7 +330,7 @@ export default function TrendingProperties({
 
           /* EMPTY STATE */
 
-          <div className="rounded-2xl border border-[#DCE1EB] bg-white px-6 py-16 text-center">
+          <div className="rounded-2xl border border-border-main bg-white px-6 py-16 text-center">
 
             <h3 className="mb-3 font-serif text-2xl font-semibold text-[#1D1945]">
               More Properties Coming Soon

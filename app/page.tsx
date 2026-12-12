@@ -8,6 +8,8 @@ import HeroSlideshow from "@/components/HeroSlideshow";
 import PropertyCard from "@/components/PropertyCard";
 import TrendingProperties from "@/components/TrendingProperties";
 import BrandQuote from "@/components/BrandQuote";
+import AnnouncementBar from "@/components/AnnouncementBar";
+import PromotionalBanners from "@/components/PromotionalBanners";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 
@@ -67,6 +69,40 @@ const benefits = [
 // FETCH RECENT PROPERTIES
 // ========================================
 
+// Resolve active builder names without requiring a foreign-key join.
+async function attachBuilderNames<T extends { builder_id?: string | null }>(
+  properties: T[]
+): Promise<(T & { builder_name: string | null })[]> {
+  const ids = Array.from(new Set(properties.flatMap((property) =>
+    property.builder_id ? [property.builder_id] : []
+  )));
+  const names = new Map<string, string>();
+
+  if (ids.length > 0) {
+    try {
+      const { data, error } = await supabase
+        .from("builders")
+        .select("id, name")
+        .eq("is_active", true)
+        .in("id", ids);
+      if (error) {
+        console.error("Homepage builder lookup:", error.message);
+      } else {
+        for (const builder of data ?? []) {
+          names.set(builder.id, builder.name);
+        }
+      }
+    } catch (error) {
+      console.error("Homepage builder lookup:", error);
+    }
+  }
+
+  return properties.map((property) => ({
+    ...property,
+    builder_name: names.get(property.builder_id ?? "") ?? null,
+  }));
+}
+
 function getRecentProperties() {
   return supabase
     .from("properties")
@@ -99,7 +135,7 @@ async function FeaturedProperties() {
     );
   }
 
-  const properties = result.data ?? [];
+  const properties = await attachBuilderNames(result.data ?? []);
 
   if (properties.length === 0) {
     return (
@@ -132,9 +168,7 @@ async function HomepageTrendingProperties() {
     heroCities.map((city) =>
       supabase
         .from("properties")
-        .select(
-          "id, slug, title, description, category, price_label, location_city, location_area, bedrooms, area_sqft, images"
-        )
+        .select("*")
         .eq("listing_type", "buy")
         .eq("is_trending", true)
         .eq("location_city", city.value)
@@ -157,7 +191,7 @@ async function HomepageTrendingProperties() {
     );
 
     return (
-      <section className="bg-[#FAFBFD] px-5 py-16 text-center">
+      <section className="bg-background px-5 py-16 text-center">
 
         <h2 className="mb-4 font-serif text-4xl font-bold text-[#1D1945]">
           Trending Properties
@@ -178,8 +212,8 @@ async function HomepageTrendingProperties() {
     );
   }
 
-  const properties = results.flatMap(
-    (result) => result.data ?? []
+  const properties = await attachBuilderNames(
+    results.flatMap((result) => result.data ?? [])
   );
 
   return (
@@ -224,6 +258,15 @@ async function HomepageBuilders() {
 // HOMEPAGE
 // ========================================
 
+function safeImage(value: string) {
+  if (/\s|\\/.test(value)) return "";
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? value : "";
+  } catch { return ""; }
+}
+
 async function getHeroContent() {
   const defaults = {
     hero_heading: "Discover Your Dream Home. Invest in Your Future.",
@@ -231,11 +274,20 @@ async function getHeroContent() {
     show_hyderabad: true,
     show_goa: true,
     show_bangalore: true,
+    show_builders: true,
+    show_trending: true,
+    show_featured: true,
+    show_why_choose_us: true,
+    show_about: true,
+    show_brand_quote: true,
+    about_heading: "",
+    about_description: "",
+    about_image: "",
   };
   try {
     const { data, error } = await supabase
       .from("homepage_settings")
-      .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore")
+      .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore, show_builders, show_trending, show_featured, show_why_choose_us, show_about, show_brand_quote, about_heading, about_description, about_image")
       .eq("id", 1)
       .single();
     if (error || !data) return defaults;
@@ -245,6 +297,15 @@ async function getHeroContent() {
       show_hyderabad: data.show_hyderabad !== false,
       show_goa: data.show_goa !== false,
       show_bangalore: data.show_bangalore !== false,
+      show_builders: data.show_builders !== false,
+      show_trending: data.show_trending !== false,
+      show_featured: data.show_featured !== false,
+      show_why_choose_us: data.show_why_choose_us !== false,
+      show_about: data.show_about !== false,
+      show_brand_quote: data.show_brand_quote !== false,
+      about_heading: data.about_heading?.trim() || "",
+      about_description: data.about_description?.trim() || "",
+      about_image: data.about_image?.trim() || "",
     };
   } catch {
     return defaults;
@@ -258,7 +319,9 @@ export default async function Home() {
     city.value === "Goa" ? hero.show_goa : hero.show_bangalore
   );
   return (
-    <main className="flex min-h-screen flex-col bg-white font-sans text-[#1D1945]">
+    <main className="flex min-h-screen flex-col bg-background font-sans text-[#1D1945]">
+
+      <Suspense fallback={null}><AnnouncementBar /></Suspense>
 
       {/* ========================================
           1. HERO SECTION
@@ -379,17 +442,22 @@ export default async function Home() {
           2. BUILDERS MARQUEE
       ======================================== */}
 
-      <Suspense fallback={null}>
-        <HomepageBuilders />
-      </Suspense>
+      <Suspense fallback={null}><PromotionalBanners /></Suspense>
+
+      {hero.show_builders && (
+        <Suspense fallback={null}>
+          <HomepageBuilders />
+        </Suspense>
+      )}
 
       {/* ========================================
           3. TRENDING PROPERTIES GALLERY
       ======================================== */}
 
+      {hero.show_trending && (
       <Suspense
         fallback={
-          <section className="bg-[#FAFBFD] px-5 py-20 text-center">
+          <section className="bg-background px-5 py-20 text-center">
 
             <h2 className="mb-4 font-serif text-4xl font-bold text-[#1D1945]">
               Trending Properties
@@ -406,19 +474,21 @@ export default async function Home() {
         <HomepageTrendingProperties />
 
       </Suspense>
+      )}
 
       {/* ========================================
           4. FEATURED PROPERTIES
       ======================================== */}
 
+      {hero.show_featured && (
       <section
         id="featured-properties"
-        className="bg-white px-5 py-20 sm:px-8 lg:py-24"
+        className="bg-background px-5 py-20 sm:px-8 lg:py-24"
       >
 
         <div className="mx-auto max-w-7xl">
 
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-[#DCE1EB] pb-6">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-border-main pb-6">
 
             <div>
 
@@ -462,12 +532,14 @@ export default async function Home() {
         </div>
 
       </section>
+      )}
 
       {/* ========================================
           5. WHY CHOOSE RAON ESTATE
       ======================================== */}
 
-      <section className="border-y border-[#DCE1EB] bg-[#FAFBFD] px-5 py-20 sm:px-8">
+      {hero.show_why_choose_us && (
+      <section className="border-y border-border-main bg-cream-dark px-5 py-20 sm:px-8">
 
         <div className="mx-auto max-w-7xl">
 
@@ -501,7 +573,7 @@ export default async function Home() {
 
               <article
                 key={benefit.number}
-                className="group rounded-2xl border border-[#DCE1EB] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg"
+                className="group rounded-2xl border border-border-main bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg"
               >
 
                 <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#E3F6E7] font-serif text-xl font-bold text-[#087D23]">
@@ -525,12 +597,14 @@ export default async function Home() {
         </div>
 
       </section>
+      )}
 
       {/* ========================================
           6. ABOUT RAON ESTATE
       ======================================== */}
 
-      <section className="bg-white px-5 py-20 sm:px-8 lg:py-24">
+      {hero.show_about && (
+      <section className="bg-background px-5 py-20 sm:px-8 lg:py-24">
 
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16">
 
@@ -539,7 +613,7 @@ export default async function Home() {
           <div className="relative h-[350px] w-full overflow-hidden rounded-2xl shadow-xl lg:h-[500px] lg:w-1/2">
 
             <Image
-              src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"
+              src={safeImage(hero.about_image) || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"}
               alt="Premium residential interior"
               fill
               unoptimized
@@ -559,7 +633,7 @@ export default async function Home() {
 
             <h2 className="mb-6 font-serif text-4xl font-bold leading-tight text-[#1D1945] sm:text-5xl">
 
-              A Legacy of Excellence in Real Estate
+              {hero.about_heading && hero.about_heading !== "About RAON ESTATE" ? hero.about_heading : "A Legacy of Excellence in Real Estate"}
 
             </h2>
 
@@ -569,6 +643,10 @@ export default async function Home() {
               <span className="w-1/4 bg-[#F2D927]" />
             </div>
 
+            {hero.about_description ? (
+              <p className="mb-8 whitespace-pre-line leading-relaxed text-[#687085]">{hero.about_description}</p>
+            ) : (
+              <>
             <p className="mb-6 leading-relaxed text-[#687085]">
 
               RAON ESTATE is a premier real estate
@@ -589,6 +667,8 @@ export default async function Home() {
               personalised assistance from our team.
 
             </p>
+              </>
+            )}
 
             <Link
               href="/about"
@@ -603,10 +683,11 @@ export default async function Home() {
         </div>
 
       </section>
+      )}
 
       {/* 7. BRAND QUOTE — FIXED BACKGROUND PARALLAX */}
 
-      <BrandQuote />
+      {hero.show_brand_quote && <BrandQuote />}
 
       {/* ========================================
           8. FOOTER

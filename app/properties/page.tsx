@@ -387,6 +387,29 @@ export default async function PropertiesPage({
     );
   }
 
+  // Fetch active builder names for the property cards.
+  const builderIds = [...new Set<string>(
+    (data ?? []).map((property) => property.builder_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0)
+  )];
+  const builderNames = new Map<string, string>();
+
+  if (builderIds.length > 0) {
+    const { data: cardBuilders, error: cardBuilderError } = await supabase
+      .from("builders")
+      .select("id, name")
+      .eq("is_active", true)
+      .in("id", builderIds);
+
+    if (cardBuilderError) {
+      console.error("Error fetching card builders:", cardBuilderError.message);
+    } else {
+      for (const item of cardBuilders ?? []) {
+        builderNames.set(item.id, item.name);
+      }
+    }
+  }
+
   // ========================================
   // APPLY ADDITIONAL FILTERS
   // ========================================
@@ -1304,7 +1327,12 @@ export default async function PropertiesPage({
                   className="min-w-0"
                 >
 
-                  <PropertyCard property={property} />
+                  <PropertyCard
+                    property={{
+                      ...property,
+                      builder_name: builderNames.get(property.builder_id) ?? null,
+                    }}
+                  />
 
                 </li>
 

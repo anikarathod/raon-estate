@@ -255,7 +255,7 @@ export default function BuilderMarquee({
             href={`/properties?builder=${encodeURIComponent(builder)}`}
             tabIndex={copy === 1 ? 0 : -1}
             draggable={false}
-            className="group relative flex h-[185px] w-full cursor-grab select-none flex-col items-center justify-center overflow-hidden rounded-2xl border border-champagne/30 bg-background px-5 py-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-champagne hover:shadow-lg active:cursor-grabbing sm:h-[210px]"
+            className="group relative flex h-[185px] w-full cursor-grab select-none flex-col items-center justify-center overflow-hidden rounded-2xl border border-border-main bg-card px-5 py-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-champagne hover:shadow-lg active:cursor-grabbing sm:h-[210px]"
           >
 
             {/* Decorative top line */}
@@ -267,7 +267,7 @@ export default function BuilderMarquee({
 
             {/* Builder Icon */}
 
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-champagne/20 bg-champagne/10 text-champagne transition-all duration-300 group-hover:bg-champagne group-hover:text-charcoal sm:h-14 sm:w-14">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-champagne/20 bg-champagne/10 text-champagne transition-all duration-300 group-hover:bg-champagne group-hover:text-white sm:h-14 sm:w-14">
 
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -327,7 +327,7 @@ export default function BuilderMarquee({
   }
 
   return (
-    <section className="relative w-full overflow-hidden bg-card py-14 sm:py-20">
+    <section className="relative w-full overflow-hidden bg-background py-14 sm:py-20">
 
       {/* ========================================
           SECTION HEADING
@@ -481,12 +481,12 @@ export default function BuilderMarquee({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-card to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-background to-transparent sm:w-16"
         />
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-card to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-background to-transparent sm:w-16"
         />
 
       </div>
@@ -541,7 +541,7 @@ export default function BuilderMarquee({
 
         <Link
           href="/builders"
-          className="inline-flex min-h-12 items-center justify-center rounded-lg border border-charcoal bg-charcoal px-9 py-3.5 text-sm font-medium tracking-wide text-warm-white shadow-sm transition-all duration-300 hover:border-champagne hover:bg-champagne hover:text-charcoal"
+          className="inline-flex min-h-12 items-center justify-center rounded-lg border border-charcoal bg-charcoal px-9 py-3.5 text-sm font-medium tracking-wide text-warm-white shadow-sm transition-all duration-300 hover:border-brand-yellow hover:bg-brand-yellow hover:text-brand-navy"
         >
 
           View All Builders

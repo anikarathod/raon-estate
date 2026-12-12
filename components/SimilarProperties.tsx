@@ -81,6 +81,82 @@ export default async function SimilarProperties({
     })
     .slice(0, resultLimit);
 
+  // ========================================
+  // COLLECT BUILDER IDS
+  // ========================================
+
+  const builderIds = Array.from(
+    new Set(
+      properties
+        .map((property) => property.builder_id)
+        .filter(
+          (id): id is string =>
+            typeof id === "string" &&
+            id.trim().length > 0
+        )
+    )
+  );
+
+  // ========================================
+  // FETCH BUILDER NAMES
+  // ========================================
+
+  const builderMap = new Map<string, string>();
+
+  if (builderIds.length > 0) {
+    try {
+      const {
+        data: builders,
+        error: builderError,
+      } = await supabase
+        .from("builders")
+        .select("id, name")
+        .in("id", builderIds)
+        .eq("is_active", true);
+
+      if (builderError) {
+        console.error(
+          "Error fetching similar property builders:",
+          builderError.message
+        );
+      } else {
+        for (const builder of builders ?? []) {
+          if (builder.id && builder.name?.trim()) {
+            builderMap.set(
+              builder.id,
+              builder.name.trim()
+            );
+          }
+        }
+      }
+    } catch (builderError) {
+      console.error(
+        "Builder lookup failed:",
+        builderError
+      );
+    }
+  }
+
+  // ========================================
+  // CONNECT PROPERTY CARD INFORMATION
+  // ========================================
+
+  const enrichedProperties = properties.map(
+    (property) => ({
+      ...property,
+
+      builder_name:
+        builderMap.get(property.builder_id) ||
+        null,
+
+      rera_number:
+        property.rera_number ?? null,
+
+      possession_status:
+        property.possession_status ?? null,
+    })
+  );
+
   const cityHref =
     `/properties?city=${encodeURIComponent(city)}`;
 
@@ -91,7 +167,7 @@ export default async function SimilarProperties({
   return (
     <section
       id="similar-properties"
-      className="scroll-mt-32 rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm sm:p-8 lg:p-10"
+      className="scroll-mt-32 rounded-2xl border border-border-main bg-background p-5 shadow-sm sm:p-8 lg:p-10"
     >
 
       {/* SECTION HEADER */}
@@ -100,11 +176,11 @@ export default async function SimilarProperties({
 
         <div>
 
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-brand-green-dark">
             Discover More Opportunities
           </p>
 
-          <h2 className="font-serif text-3xl font-semibold text-[#1D1945] sm:text-4xl">
+          <h2 className="font-serif text-3xl font-semibold text-brand-navy sm:text-4xl">
             Similar Properties
           </h2>
 
@@ -120,7 +196,7 @@ export default async function SimilarProperties({
 
           </div>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#687085] sm:text-base">
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Explore more exceptional properties
             available for sale in {displayCity}.
             Find the perfect address that matches
@@ -133,7 +209,7 @@ export default async function SimilarProperties({
 
         <Link
           href={cityHref}
-          className="inline-flex shrink-0 items-center justify-center gap-3 rounded-lg border border-[#087D23] px-5 py-3 text-sm font-semibold text-[#087D23] transition-colors hover:bg-[#087D23] hover:text-white"
+          className="inline-flex shrink-0 items-center justify-center gap-3 rounded-lg border border-brand-green-dark px-5 py-3 text-sm font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white"
         >
 
           View All Properties
@@ -161,11 +237,11 @@ export default async function SimilarProperties({
 
       <div className="mb-6 flex items-center gap-2">
 
-        <span className="h-2 w-2 rounded-full bg-[#12B51C]" />
+        <span className="h-2 w-2 rounded-full bg-brand-green" />
 
-        <p className="text-xs font-medium text-[#687085]">
-          {properties.length} Recommended{" "}
-          {properties.length === 1
+        <p className="text-xs font-medium text-muted">
+          {enrichedProperties.length} Recommended{" "}
+          {enrichedProperties.length === 1
             ? "Property"
             : "Properties"}{" "}
           in {displayCity}
@@ -177,7 +253,7 @@ export default async function SimilarProperties({
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
-        {properties.map((property) => (
+        {enrichedProperties.map((property) => (
 
           <PropertyCard
             key={property.id}
@@ -190,13 +266,13 @@ export default async function SimilarProperties({
 
       {/* BOTTOM CALL TO ACTION */}
 
-      <div className="mt-10 rounded-xl border border-[#DCE1EB] bg-[#FAFBFD] px-5 py-8 text-center sm:px-8">
+      <div className="mt-10 rounded-xl border border-border-main bg-cream-dark px-5 py-8 text-center sm:px-8">
 
-        <h3 className="font-serif text-xl font-semibold text-[#1D1945] sm:text-2xl">
+        <h3 className="font-serif text-xl font-semibold text-brand-navy sm:text-2xl">
           Still Looking for Your Dream Property?
         </h3>
 
-        <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#687085]">
+        <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted">
           Our real estate specialists can help you
           discover properties that match your
           requirements, preferred location and budget.
@@ -206,7 +282,7 @@ export default async function SimilarProperties({
 
           <Link
             href={cityHref}
-            className="inline-flex items-center justify-center rounded-lg bg-[#1D1945] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#34305C]"
+            className="inline-flex items-center justify-center rounded-lg bg-brand-navy px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy-light"
           >
             Explore {displayCity} Properties
           </Link>
@@ -215,7 +291,7 @@ export default async function SimilarProperties({
             href="https://wa.me/916305370324?text=Hi%20Raon%20Estate%2C%20please%20help%20me%20find%20a%20property."
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-lg bg-[#087D23] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#06651C]"
+            className="inline-flex items-center justify-center rounded-lg bg-brand-green-dark px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy"
           >
             Contact Our Team
           </a>

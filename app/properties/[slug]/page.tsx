@@ -447,7 +447,7 @@ export default async function PropertyDetailPage({
   // ========================================
 
   return (
-    <main className="min-h-screen bg-[#FAFBFD] pb-28 font-sans text-[#1D1945] lg:pb-16">
+    <main className="min-h-screen bg-background pb-28 font-sans text-[#1D1945] lg:pb-16">
 
       {/* AUTOMATIC ENQUIRY POPUP */}
 
@@ -519,7 +519,7 @@ export default async function PropertyDetailPage({
               For Sale
             </span>
 
-            <span className="rounded-full border border-[#DCE1EB] bg-white px-4 py-1.5 text-xs font-medium text-[#1D1945]">
+            <span className="rounded-full border border-border-main bg-white px-4 py-1.5 text-xs font-medium text-[#1D1945]">
               {category}
             </span>
 
@@ -530,7 +530,7 @@ export default async function PropertyDetailPage({
             )}
 
             {possession && (
-              <span className="rounded-full border border-[#DCE1EB] bg-white px-4 py-1.5 text-xs font-medium capitalize text-[#687085]">
+              <span className="rounded-full border border-border-main bg-white px-4 py-1.5 text-xs font-medium capitalize text-[#687085]">
                 {possession}
               </span>
             )}
@@ -619,7 +619,7 @@ export default async function PropertyDetailPage({
 
         <nav
           aria-label="Property sections"
-          className="mt-7 overflow-x-auto rounded-xl border border-[#DCE1EB] bg-white shadow-sm scrollbar-hide"
+          className="mt-7 overflow-x-auto rounded-xl border border-border-main bg-white shadow-sm scrollbar-hide"
         >
           <div className="flex min-w-max items-center gap-1 p-2">
 
@@ -648,7 +648,7 @@ export default async function PropertyDetailPage({
 
             <section
               id="overview"
-              className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm sm:p-8"
+              className="rounded-2xl border border-border-main bg-white p-5 shadow-sm sm:p-8"
             >
 
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
@@ -669,7 +669,7 @@ export default async function PropertyDetailPage({
                   {specs.map((spec) => (
                     <div
                       key={spec.label}
-                      className="rounded-xl border border-[#DCE1EB] bg-[#FAFBFD] px-3 py-6 text-center transition-colors hover:border-[#12B51C]"
+                      className="rounded-xl border border-border-main bg-background px-3 py-6 text-center transition-colors hover:border-[#12B51C]"
                     >
 
                       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E3F6E7] text-[#087D23]">
@@ -694,7 +694,7 @@ export default async function PropertyDetailPage({
 
               {/* PROPERTY DETAILS TABLE */}
 
-              <div className="divide-y divide-[#E8EBF1]">
+              <div className="divide-y divide-border-main">
 
                 {[
                   {
@@ -773,7 +773,7 @@ export default async function PropertyDetailPage({
 
             {/* ABOUT PROPERTY */}
 
-            <section className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm sm:p-8">
+            <section className="rounded-2xl border border-border-main bg-white p-5 shadow-sm sm:p-8">
 
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
                 Exceptional Living
@@ -840,7 +840,7 @@ export default async function PropertyDetailPage({
             <div>
 
               {!numericPrice && (
-                <p className="mb-3 rounded-lg border border-[#DCE1EB] bg-white p-4 text-sm text-[#687085]">
+                <p className="mb-3 rounded-lg border border-border-main bg-white p-4 text-sm text-[#687085]">
                   Property pricing is unavailable. The EMI
                   calculator uses an illustrative starting
                   amount that you can adjust.
@@ -862,7 +862,7 @@ export default async function PropertyDetailPage({
             {/* MORE BUILDER PROJECTS */}
 
             {builder && (
-              <section className="rounded-2xl border border-[#DCE1EB] bg-white p-6 shadow-sm sm:p-8">
+              <section className="rounded-2xl border border-border-main bg-white p-6 shadow-sm sm:p-8">
 
                 <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
                   Explore The Developer
@@ -900,7 +900,7 @@ export default async function PropertyDetailPage({
 
               {/* QUICK ENQUIRY CARD */}
 
-              <section className="overflow-hidden rounded-2xl border border-[#DCE1EB] bg-white shadow-sm">
+              <section className="overflow-hidden rounded-2xl border border-border-main bg-white shadow-sm">
 
                 <div className="bg-[#1D1945] p-6 text-white">
 
@@ -983,7 +983,7 @@ export default async function PropertyDetailPage({
 
               {/* DIRECT CONTACT */}
 
-              <section className="rounded-2xl border border-[#DCE1EB] bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-border-main bg-white p-5 shadow-sm">
 
                 <h3 className="mb-4 font-serif text-xl font-semibold">
                   Speak to Our Team
@@ -1027,7 +1027,7 @@ export default async function PropertyDetailPage({
                     href={`mailto:raonestate@gmail.com?subject=${encodeURIComponent(
                       `Property Enquiry - ${propertyName}`
                     )}`}
-                    className="block w-full break-all rounded-lg border border-[#DCE1EB] px-4 py-3 text-center text-sm text-[#1D1945] transition-colors hover:border-[#087D23] hover:text-[#087D23]"
+                    className="block w-full break-all rounded-lg border border-border-main px-4 py-3 text-center text-sm text-[#1D1945] transition-colors hover:border-[#087D23] hover:text-[#087D23]"
                   >
                     raonestate@gmail.com
                   </a>
@@ -1116,7 +1116,7 @@ export default async function PropertyDetailPage({
 
           <Link
             href="/properties"
-            className="inline-flex items-center gap-2 rounded-lg border border-[#DCE1EB] bg-white px-6 py-3 text-sm font-medium transition-colors hover:border-[#087D23] hover:text-[#087D23]"
+            className="inline-flex items-center gap-2 rounded-lg border border-border-main bg-white px-6 py-3 text-sm font-medium transition-colors hover:border-[#087D23] hover:text-[#087D23]"
           >
             ← Back to All Properties
           </Link>
@@ -1136,7 +1136,7 @@ export default async function PropertyDetailPage({
 
       {/* MOBILE FIXED CONTACT BAR */}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE1EB] bg-white p-3 shadow-lg lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-main bg-white p-3 shadow-lg lg:hidden">
 
         <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
 

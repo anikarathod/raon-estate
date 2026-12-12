@@ -428,7 +428,7 @@ export default async function AboutPage() {
 
           <div>
 
-            <div className="mb-8 inline-flex items-center justify-center rounded-xl border border-[#DCE1EB] bg-white px-6 py-3">
+            <div className="mb-8 inline-flex items-center justify-center rounded-xl border border-border-main bg-white px-6 py-3">
 
               <Image
                 src="/raon-logo.webp"
@@ -535,7 +535,7 @@ export default async function AboutPage() {
 
       </section>
 
-      <section className="bg-white px-5 py-16 sm:px-8 lg:py-24">
+      <section className="bg-background px-5 py-16 sm:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
           <SectionHeading eyebrow="Our Story" title="A Journey Built Around You" description="Connecting aspirations with homes across three distinct real estate markets." />
           <div className="grid gap-6 md:grid-cols-3">
@@ -544,7 +544,7 @@ export default async function AboutPage() {
               { title: "Our Markets", text: "Bring location-focused property guidance to Hyderabad, Goa and Bangalore." },
               { title: "Our Commitment", text: "Support informed property decisions through clear communication and personalised assistance." },
             ].map((item, index) => (
-              <article key={item.title} className="rounded-2xl border border-border-main bg-background p-7">
+              <article key={item.title} className="rounded-2xl border border-border-main bg-card p-7">
                 <span className="font-serif text-3xl text-brand-green-dark">0{index + 1}</span>
                 <h3 className="mt-4 font-serif text-2xl">{item.title}</h3>
                 <p className="mt-3 leading-relaxed text-muted">{item.text}</p>
@@ -558,7 +558,7 @@ export default async function AboutPage() {
           4. MISSION AND VISION
       ======================================== */}
 
-      <section className="bg-card px-5 py-16 sm:px-8 lg:py-24">
+      <section className="bg-cream-dark px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -572,7 +572,7 @@ export default async function AboutPage() {
 
             {/* MISSION */}
 
-            <article className="group relative overflow-hidden rounded-2xl border border-border-main bg-background p-8 transition-all duration-300 hover:border-champagne sm:p-12">
+            <article className="group relative overflow-hidden rounded-2xl border border-border-main bg-card p-8 transition-all duration-300 hover:border-champagne sm:p-12">
 
               <span
                 aria-hidden="true"
@@ -607,7 +607,7 @@ export default async function AboutPage() {
 
             {/* VISION */}
 
-            <article className="group relative overflow-hidden rounded-2xl border border-border-main bg-background p-8 transition-all duration-300 hover:border-champagne sm:p-12">
+            <article className="group relative overflow-hidden rounded-2xl border border-border-main bg-card p-8 transition-all duration-300 hover:border-champagne sm:p-12">
 
               <span
                 aria-hidden="true"
@@ -646,7 +646,7 @@ export default async function AboutPage() {
 
       </section>
 
-      <section className="border-y border-border-main bg-[#EEF1F6] px-5 py-16 sm:px-8">
+      <section className="border-y border-border-main bg-background px-5 py-16 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <SectionHeading eyebrow="Our Core Values" title="What We Stand For" />
           <div className="grid gap-4 sm:grid-cols-3">
@@ -724,7 +724,7 @@ export default async function AboutPage() {
           6. OUR SERVICES
       ======================================== */}
 
-      <section className="border-y border-border-main bg-card px-5 py-16 sm:px-8 lg:py-24">
+      <section className="border-y border-border-main bg-cream-dark px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 
@@ -740,7 +740,7 @@ export default async function AboutPage() {
 
               <article
                 key={service.number}
-                className="group overflow-hidden rounded-xl border border-border-main bg-background transition-all duration-300 hover:border-champagne hover:shadow-xl"
+                className="group overflow-hidden rounded-xl border border-border-main bg-card transition-all duration-300 hover:border-champagne hover:shadow-xl"
               >
 
                 <div className="relative h-64 overflow-hidden">
@@ -877,7 +877,7 @@ export default async function AboutPage() {
           8. PROPERTY BUYING JOURNEY
       ======================================== */}
 
-      <section className="border-y border-border-main bg-card px-5 py-16 sm:px-8 lg:py-24">
+      <section className="border-y border-border-main bg-cream-dark px-5 py-16 sm:px-8 lg:py-24">
 
         <div className="mx-auto max-w-7xl">
 

@@ -3,19 +3,22 @@
 
 /* ==========================================
    RAON ESTATE — BRAND COLOURS
-   PERMANENT LIGHT THEME
+   PERMANENT CREAM LIGHT THEME
 ========================================== */
 
 :root {
   color-scheme: light;
 
-  --background: #FAFBFD;
+  --background: #F7F4ED;
   --foreground: #1D1945;
 
   --card: #FFFFFF;
   --card-foreground: #1D1945;
 
-  --border-main: #DCE1EB;
+  --cream: #F7F4ED;
+  --cream-dark: #EFEAE0;
+
+  --border-main: #E5DFD3;
 
   --accent: #087D23;
   --accent-light: #DCF5E0;
@@ -46,6 +49,9 @@
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+
+  --color-cream: var(--cream);
+  --color-cream-dark: var(--cream-dark);
 
   --color-border-main: var(--border-main);
   --color-muted: var(--muted);
@@ -83,8 +89,8 @@
   --color-charcoal: #1D1945;
   --color-charcoal-light: #687085;
 
-  --color-warm-white: #FAFBFD;
-  --color-beige: #EEF1F6;
+  --color-warm-white: #F7F4ED;
+  --color-beige: #EFEAE0;
 }
 
 /* Prevent existing dark utilities from

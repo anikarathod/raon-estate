@@ -176,7 +176,7 @@ export default function ContactPage() {
 
           <section className="bg-charcoal p-7 text-warm-white sm:p-10 lg:p-14">
 
-            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
+            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-brand-yellow">
 
               RAON ESTATE
 
@@ -215,7 +215,7 @@ export default function ContactPage() {
                   className="flex items-start gap-4"
                 >
 
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
                     <svg
                       width="22"
@@ -239,7 +239,7 @@ export default function ContactPage() {
 
                   <div>
 
-                    <h4 className="mb-1 text-sm font-medium uppercase tracking-widest text-champagne">
+                    <h4 className="mb-1 text-sm font-medium uppercase tracking-widest text-brand-yellow">
 
                       {location.city}
 
@@ -269,7 +269,7 @@ export default function ContactPage() {
 
               <div className="flex items-start gap-4">
 
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
                   <svg
                     width="21"
@@ -291,7 +291,7 @@ export default function ContactPage() {
 
                 <div>
 
-                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-brand-yellow">
 
                     Call Us
 
@@ -299,7 +299,7 @@ export default function ContactPage() {
 
                   <a
                     href="tel:+916305370324"
-                    className="text-base text-white transition-colors hover:text-champagne"
+                    className="text-base text-white transition-colors hover:text-brand-yellow"
                   >
 
                     +91 63053 70324
@@ -314,7 +314,7 @@ export default function ContactPage() {
 
               <div className="flex items-start gap-4">
 
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
                   <svg
                     width="22"
@@ -344,7 +344,7 @@ export default function ContactPage() {
 
                 <div className="min-w-0">
 
-                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-brand-yellow">
 
                     Email Us
 
@@ -352,7 +352,7 @@ export default function ContactPage() {
 
                   <a
                     href="mailto:raonestate@gmail.com"
-                    className="break-all text-base text-white transition-colors hover:text-champagne"
+                    className="break-all text-base text-white transition-colors hover:text-brand-yellow"
                   >
 
                     raonestate@gmail.com
@@ -367,7 +367,7 @@ export default function ContactPage() {
 
               <div className="flex items-start gap-4">
 
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-champagne">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
                   <svg
                     width="22"
@@ -398,7 +398,7 @@ export default function ContactPage() {
 
                 <div>
 
-                  <h4 className="mb-1 text-xs uppercase tracking-widest text-champagne">
+                  <h4 className="mb-1 text-xs uppercase tracking-widest text-brand-yellow">
 
                     Website
 
@@ -406,7 +406,7 @@ export default function ContactPage() {
 
                   <a
                     href="https://raonestate.in"
-                    className="text-base text-white transition-colors hover:text-champagne"
+                    className="text-base text-white transition-colors hover:text-brand-yellow"
                   >
 
                     www.raonestate.in
@@ -427,7 +427,7 @@ export default function ContactPage() {
 
               <a
                 href="tel:+916305370324"
-                className="flex min-h-12 items-center justify-center rounded-lg bg-champagne px-5 py-3 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
+                className="flex min-h-12 items-center justify-center rounded-lg bg-brand-yellow px-5 py-3 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
               >
 
                 Call Now
@@ -501,7 +501,7 @@ export default function ContactPage() {
 
                   <Link
                     href="/"
-                    className="rounded-lg bg-charcoal px-7 py-3.5 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+                    className="rounded-lg bg-charcoal px-7 py-3.5 text-sm font-medium text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
                   >
 
                     Return Home
@@ -572,7 +572,7 @@ export default function ContactPage() {
 
                   <div
                     role="alert"
-                    className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-400"
+                    className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600"
                   >
 
                     {error}
@@ -691,7 +691,7 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-champagne px-6 py-4 text-sm font-semibold uppercase tracking-widest text-charcoal transition-all duration-300 hover:bg-charcoal hover:text-warm-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-brand-green-dark px-6 py-4 text-sm font-semibold uppercase tracking-widest text-white transition-all duration-300 hover:bg-charcoal hover:text-warm-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
 
                   {loading && (
@@ -775,7 +775,7 @@ export default function ContactPage() {
 
           <Link
             href="/properties"
-            className="inline-flex items-center justify-center rounded-lg bg-charcoal px-8 py-4 text-sm font-medium uppercase tracking-wider text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+            className="inline-flex items-center justify-center rounded-lg bg-charcoal px-8 py-4 text-sm font-medium uppercase tracking-wider text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
           >
 
             Explore Properties
