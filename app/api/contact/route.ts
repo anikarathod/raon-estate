@@ -11,32 +11,90 @@ function clean(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function reply(
+  data: Record<string, unknown>,
+  status = 200
+) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 export async function POST(request: NextRequest) {
+  let stage = "Request validation";
+
   try {
+    console.log("[Contact API] Request received");
+
     if (
-      !request.headers
+      request.headers
         .get("content-type")
-        ?.includes("application/json")
+        ?.split(";")[0]
+        .trim()
+        .toLowerCase() !== "application/json"
     ) {
-      return NextResponse.json(
+      return reply(
         {
           success: false,
           error: "Invalid request format.",
         },
-        { status: 415 }
+        415
       );
     }
 
-    const rawBody = await request.text();
+    // ========================================
+    // READ REQUEST BODY
+    // ========================================
 
-    if (new TextEncoder().encode(rawBody).length > 8192) {
-      return NextResponse.json(
+    stage = "Reading request body";
+
+    const reader = request.body?.getReader();
+
+    if (!reader) {
+      return reply(
         {
           success: false,
-          error: "Request is too large.",
+          error: "Missing request body.",
         },
-        { status: 413 }
+        400
       );
+    }
+
+    const decoder = new TextDecoder();
+    let rawBody = "";
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        totalBytes += value.byteLength;
+
+        if (totalBytes > 8192) {
+          await reader.cancel();
+
+          return reply(
+            {
+              success: false,
+              error: "Request is too large.",
+            },
+            413
+          );
+        }
+
+        rawBody += decoder.decode(value, {
+          stream: true,
+        });
+      }
+
+      rawBody += decoder.decode();
+    } finally {
+      reader.releaseLock();
     }
 
     let body;
@@ -44,24 +102,34 @@ export async function POST(request: NextRequest) {
     try {
       body = JSON.parse(rawBody);
     } catch {
-      return NextResponse.json(
+      return reply(
         {
           success: false,
           error: "Invalid request.",
         },
-        { status: 400 }
+        400
       );
     }
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json(
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return reply(
         {
           success: false,
           error: "Invalid request.",
         },
-        { status: 400 }
+        400
       );
     }
+
+    // ========================================
+    // CUSTOMER DETAILS
+    // ========================================
+
+    stage = "Customer details validation";
 
     const name = clean(body.name || body.fullName);
     const email = clean(body.email).toLowerCase();
@@ -71,12 +139,12 @@ export async function POST(request: NextRequest) {
     // Validate customer name
 
     if (name.length < 2 || name.length > 120) {
-      return NextResponse.json(
+      return reply(
         {
           success: false,
           error: "Please enter a valid full name.",
         },
-        { status: 400 }
+        400
       );
     }
 
@@ -86,54 +154,106 @@ export async function POST(request: NextRequest) {
       email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      return NextResponse.json(
+      return reply(
         {
           success: false,
           error: "Please enter a valid email address.",
         },
-        { status: 400 }
+        400
       );
     }
 
-    // Validate international phone number
+    // Validate phone number
 
-    const parsedPhone = parsePhoneNumberFromString(phone, {
-      defaultCountry: "IN",
-      extract: false,
-    });
-
-    if (
-      phone.length > 40 ||
-      !parsedPhone ||
-      !parsedPhone.isValid() ||
-      parsedPhone.ext
-    ) {
-      return NextResponse.json(
+    if (!phone || phone.length > 40) {
+      return reply(
         {
           success: false,
           error: "Please enter a valid phone number.",
         },
-        { status: 400 }
+        400
+      );
+    }
+
+    const parsedPhone = parsePhoneNumberFromString(
+      phone,
+      {
+        defaultCountry: "IN",
+        extract: false,
+      }
+    );
+
+    if (
+      !parsedPhone ||
+      !parsedPhone.isValid() ||
+      parsedPhone.ext
+    ) {
+      return reply(
+        {
+          success: false,
+          error: "Please enter a valid phone number.",
+        },
+        400
       );
     }
 
     const internationalPhone = parsedPhone.number;
 
-    // Validate customer message
+    // Validate message
 
     if (!message || message.length > 2000) {
-      return NextResponse.json(
+      return reply(
         {
           success: false,
-          error: "Please enter a message of up to 2000 characters.",
+          error:
+            "Please enter a message of up to 2000 characters.",
         },
-        { status: 400 }
+        400
       );
     }
 
+    console.log("[Contact API] Validation successful");
+
+    // ========================================
+    // CHECK SUPABASE CONFIGURATION
+    // ========================================
+
+    stage = "Supabase environment configuration";
+
+    const hasSupabaseUrl = Boolean(
+      process.env.NEXT_PUBLIC_SUPABASE_URL
+    );
+
+    const hasServiceRoleKey = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+
+    console.log("[Contact API] Supabase configuration:", {
+      hasSupabaseUrl,
+      hasServiceRoleKey,
+    });
+
+    if (!hasSupabaseUrl || !hasServiceRoleKey) {
+      throw new Error(
+        "Missing Supabase server environment variables"
+      );
+    }
+
+    // ========================================
+    // INITIALISE SUPABASE
+    // ========================================
+
+    stage = "Supabase admin initialisation";
+
     const supabase = getSupabaseAdmin();
 
-    // Save enquiry in Supabase first
+    console.log("[Contact API] Supabase client ready");
+
+    // ========================================
+    // SAVE CUSTOMER ENQUIRY
+    // ========================================
+
+    stage = "Saving enquiry in Supabase";
 
     const { error: databaseError } = await supabase
       .from("inquiries")
@@ -146,67 +266,121 @@ export async function POST(request: NextRequest) {
       });
 
     if (databaseError) {
-      console.error(
-        "Contact enquiry database error:",
-        databaseError.code
-      );
+      console.error("[Contact API] Database error:", {
+        code: databaseError.code,
+        message: databaseError.message,
+      });
 
-      return NextResponse.json(
+      return reply(
         {
           success: false,
           error:
             "Unable to submit your enquiry. Please try again.",
         },
-        { status: 500 }
+        500
       );
     }
 
-    // Send WhatsApp notification to RAON ESTATE
+    console.log(
+      "[Contact API] Enquiry saved successfully"
+    );
+
+    // ========================================
+    // SEND WHATSAPP NOTIFICATION
+    // ========================================
+
+    stage = "WhatsApp notification";
 
     try {
-      const notification = await sendEnquiryNotification({
-        source: "Website Contact Form",
-        fullName: name,
-        phone: internationalPhone,
-        email,
-        message,
+      console.log(
+        "[Contact API] Sending WhatsApp notification"
+      );
+
+      console.log("[Contact API] WhatsApp configuration:", {
+        hasAccessToken: Boolean(
+          process.env.WHATSAPP_ACCESS_TOKEN
+        ),
+        hasPhoneNumberId: Boolean(
+          process.env.WHATSAPP_PHONE_NUMBER_ID
+        ),
+        hasRecipientNumber: Boolean(
+          process.env.WHATSAPP_RECIPIENT_NUMBER
+        ),
       });
 
-      if (!notification.success) {
+      const notification =
+        await sendEnquiryNotification({
+          source: "Website Contact Form",
+          fullName: name,
+          phone: internationalPhone,
+          email,
+          message,
+        });
+
+      if (notification.success) {
+        console.log(
+          "[Contact API] WhatsApp message accepted by Meta"
+        );
+      } else {
         console.error(
-          "Contact enquiry saved, but WhatsApp notification failed."
+          "[Contact API] WhatsApp notification failed:",
+          notification.error
         );
       }
-    } catch {
+    } catch (notificationError) {
       console.error(
-        "Contact enquiry saved, but notification encountered an error."
+        "[Contact API] WhatsApp exception:",
+        notificationError instanceof Error
+          ? notificationError.name
+          : "Unknown error"
       );
     }
 
-    // Return success without opening WhatsApp
+    // ========================================
+    // SUCCESS RESPONSE
+    // ========================================
 
-    return NextResponse.json(
-      {
-        success: true,
-        message:
-          "Thank you for contacting us! Our RAON ESTATE team will get back to you shortly.",
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      }
+    console.log(
+      "[Contact API] Request completed successfully"
     );
-  } catch {
-    console.error("Contact API request failed.");
 
-    return NextResponse.json(
+    return reply({
+      success: true,
+      message:
+        "Thank you for contacting us! Our RAON ESTATE team will get back to you shortly.",
+    });
+
+  } catch (error) {
+
+    // ========================================
+    // DETAILED ERROR LOGGING
+    // ========================================
+
+    console.error("[Contact API] REQUEST FAILED");
+
+    console.error("[Contact API] Failed stage:", stage);
+
+    console.error(
+      "[Contact API] Error name:",
+      error instanceof Error
+        ? error.name
+        : "Unknown error"
+    );
+
+    console.error(
+      "[Contact API] Error message:",
+      error instanceof Error
+        ? error.message
+        : "Unknown error"
+    );
+
+    return reply(
       {
         success: false,
-        error: "Something went wrong. Please try again later.",
+        error:
+          "Something went wrong. Please try again later.",
       },
-      { status: 500 }
+      500
     );
   }
 }
