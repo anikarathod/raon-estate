@@ -55,7 +55,6 @@ export default function PropertyEnquiryPopup({
   price,
   image,
   builderName,
-  delay = 2000,
   manualOnly = false,
   instanceId,
 }: Props) {
@@ -79,63 +78,23 @@ export default function PropertyEnquiryPopup({
   const storageKey = `raon-enquiry-${propertyId}`;
 
   // ========================================
-  // AUTOMATIC AND MANUAL POPUP
+  // MANUAL POPUP ONLY
   // ========================================
 
   useEffect(() => {
-
-    let timer: number | undefined;
-
-    function openPopup() {
-
-      if (timer !== undefined) {
-        window.clearTimeout(timer);
-        timer = undefined;
-      }
-
-      setIsOpen(true);
-
-      try {
-        sessionStorage.setItem(storageKey, "shown");
-      } catch {
-        // Browser storage is optional.
-      }
-    }
-
-    let alreadyShown = false;
-
-    try {
-      alreadyShown = Boolean(
-        sessionStorage.getItem(storageKey)
-      );
-    } catch {
-      // Continue if storage is unavailable.
-    }
-
-    if (!manualOnly && !alreadyShown) {
-      timer = window.setTimeout(
-        openPopup,
-        Math.max(0, delay)
-      );
-    }
-
     const eventName = manualOnly
       ? `raon:open-card-enquiry:${instanceId ?? uid}`
       : "raon:open-property-enquiry";
 
+    function openPopup() {
+      setIsOpen(true);
+    }
+
     window.addEventListener(eventName, openPopup);
-
     return () => {
-
-      if (timer !== undefined) {
-        window.clearTimeout(timer);
-      }
-
       window.removeEventListener(eventName, openPopup);
-
     };
-
-  }, [storageKey, delay, manualOnly, instanceId, uid]);
+  }, [manualOnly, instanceId, uid]);
 
   // ========================================
   // MODAL AND SCROLL LOCK
