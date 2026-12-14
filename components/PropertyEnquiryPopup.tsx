@@ -5,7 +5,6 @@ import InternationalPhoneInput from "@/components/InternationalPhoneInput";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { supabase } from "@/lib/supabase";
 
 type Props = {
   propertyId: string;
@@ -169,7 +168,7 @@ export default function PropertyEnquiryPopup({
 
     }
 
-    if (!parsedPhone || !parsedPhone.isValid() || parsedPhone.country !== country) {
+    if (!parsedPhone || !parsedPhone.isValid() || parsedPhone.country !== country || parsedPhone.ext) {
 
       setError(
         "Please enter a valid mobile number for the selected country."
@@ -201,36 +200,24 @@ export default function PropertyEnquiryPopup({
 
     try {
 
-      const { error: insertError } = await supabase
-        .from("property_enquiries")
-        .insert({
-
-          property_id: propertyId,
-
-          property_name: propertyName,
-
-          builder_name: builderName || null,
-
-          city: city || null,
-
-          full_name: cleanName,
-
+      const response = await fetch("/api/property-enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          fullName: cleanName,
           phone: parsedPhone.number,
-
           email: cleanEmail || null,
-
           configuration: configuration || null,
-
           budget: budget || null,
-
-          consent: true,
-
-          source: "property_popup",
-
-        });
-
-      if (insertError) {
-        throw insertError;
+          consent,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        setError(typeof result.error === "string" ? result.error :
+          "Unable to submit your enquiry. Please try again.");
+        return;
       }
 
       setSuccess(true);

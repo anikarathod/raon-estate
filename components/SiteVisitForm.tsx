@@ -3,7 +3,6 @@
 
 import { useRef, useState, useId } from "react";
 import type { FormEvent } from "react";
-import { supabase } from "@/lib/supabase";
 
 import InternationalPhoneInput from "./InternationalPhoneInput";
 
@@ -48,7 +47,6 @@ function getToday() {
 export default function SiteVisitForm({
   propertyId,
   propertyName,
-  city,
 }: Props) {
 
   const phoneId = useId();
@@ -151,22 +149,25 @@ export default function SiteVisitForm({
 
     try {
 
-      const { error: insertError } = await supabase
-        .from("site_visit_requests")
-        .insert({
-          property_id: propertyId,
-          property_name: propertyName,
-          city: city || null,
-          full_name: name.trim(),
+      const response = await fetch("/api/site-visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          fullName: name.trim(),
           phone: internationalPhone,
-          email: email.trim() || null,
-          visit_date: visitDate,
-          visit_time: visitTime,
-          message: message.trim() || null,
-          consent: true,
-        });
-
-      if (insertError) throw insertError;
+          email: email.trim(),
+          visitDate,
+          visitTime,
+          message: message.trim(),
+          consent,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        setError(typeof result.error === "string" ? result.error : "Unable to submit your request. Please try again.");
+        return;
+      }
 
       setSuccess(true);
 
@@ -246,7 +247,7 @@ export default function SiteVisitForm({
             </div>
 
             <h3 className="mb-4 font-serif text-3xl text-[#1D1945]">
-              Request Received!
+              Thank You! Request Received!
             </h3>
 
             <p className="mx-auto max-w-md text-sm leading-relaxed text-[#687085]">

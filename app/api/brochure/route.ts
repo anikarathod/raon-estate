@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { sendEnquiryNotification } from "@/lib/whatsapp";
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -169,9 +171,14 @@ export async function POST(request: NextRequest) {
     const propertyId = clean(body.propertyId);
     const fullName = clean(body.fullName);
 
-    const phone = clean(body.phone)
-      .replace(/[\s()-]/g, "")
-      .replace(/^(?:\+91|91)(?=[6-9]\d{9}$)/, "");
+    const rawPhone = clean(body.phone);
+    const parsedPhone = rawPhone.length <= 40
+      ? parsePhoneNumberFromString(rawPhone, {
+          defaultCountry: "IN",
+          extract: false,
+        })
+      : undefined;
+    const phone = parsedPhone?.number ?? "";
 
     const email = clean(body.email).toLowerCase();
     const configuration = clean(body.configuration);
@@ -184,7 +191,9 @@ export async function POST(request: NextRequest) {
       fullName.length < 2 ||
       fullName.length > 120 ||
       /[\u0000-\u001F\u007F]/.test(fullName) ||
-      !/^[6-9]\d{9}$/.test(phone) ||
+      !parsedPhone ||
+      !parsedPhone.isValid() ||
+      Boolean(parsedPhone.ext) ||
       email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       configuration.length > 100 ||
@@ -438,6 +447,27 @@ export async function POST(request: NextRequest) {
         },
         500
       );
+    }
+
+    // Notify the sales team only after the enquiry is saved.
+    // Notification failure must not prevent brochure access.
+    try {
+      const notification = await sendEnquiryNotification({
+        source: "Brochure Enquiry",
+        fullName,
+        phone,
+        email,
+        propertyName: property.title,
+        city: property.location_city,
+        configuration: configuration || null,
+        message: "Customer requested the project brochure.",
+      });
+
+      if (!notification.success) {
+        console.error("Brochure enquiry saved, but WhatsApp notification failed.");
+      }
+    } catch {
+      console.error("Brochure enquiry saved, but notification encountered an error.");
     }
 
     // ==========================================

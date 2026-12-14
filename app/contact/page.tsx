@@ -1,8 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useRef, useState } from "react";
 import Link from "next/link";
 
 const locations = [
@@ -27,6 +26,7 @@ const labelClass =
   "mb-2 block text-xs font-medium uppercase tracking-wider text-foreground/60";
 
 export default function ContactPage() {
+  const submittingRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,8 @@ export default function ContactPage() {
   ) => {
     e.preventDefault();
 
-    if (loading) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     setLoading(true);
     setError(null);
@@ -52,7 +53,6 @@ export default function ContactPage() {
       email: String(formData.get("email") ?? "").trim(),
       phone: String(formData.get("phone") ?? "").trim(),
       message: String(formData.get("message") ?? "").trim(),
-      source: "contact_page",
     };
 
     try {
@@ -66,30 +66,33 @@ export default function ContactPage() {
         return;
       }
 
-      const { error: dbError } = await supabase
-        .from("inquiries")
-        .insert([data]);
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-      if (dbError) {
-        console.error(dbError);
+      const result = await response.json().catch(() => null);
 
+      if (!response.ok || result?.success !== true) {
         setError(
-          "Failed to send your message. Please try again or contact us directly."
+          typeof result?.error === "string"
+            ? result.error
+            : "Failed to send your message. Please try again or contact us directly."
         );
-
         return;
       }
 
       setSuccess(true);
 
-    } catch (err) {
-      console.error(err);
+    } catch {
 
       setError(
         "Something went wrong. Please try again."
       );
 
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -486,14 +489,14 @@ export default function ContactPage() {
 
                 <h2 className="mb-4 font-serif text-3xl text-foreground">
 
-                  Message Sent Successfully
+                  Thank You for Contacting Us!
 
                 </h2>
 
                 <p className="mb-8 max-w-sm text-sm leading-relaxed text-foreground/60">
 
-                  Thank you for contacting RAON ESTATE.
-                  Our team will get in touch with you shortly.
+                  Your enquiry has been received. Our RAON ESTATE team
+                  will get back to you shortly.
 
                 </p>
 
@@ -538,6 +541,7 @@ export default function ContactPage() {
 
               <form
                 onSubmit={handleSubmit}
+                aria-busy={loading}
                 className="space-y-6"
               >
 
@@ -599,6 +603,7 @@ export default function ContactPage() {
                     type="text"
                     name="name"
                     autoComplete="name"
+                    minLength={2}
                     placeholder="Enter your full name"
                     required
                     maxLength={120}
@@ -651,7 +656,8 @@ export default function ContactPage() {
                       type="tel"
                       name="phone"
                       autoComplete="tel"
-                      placeholder="+91"
+                      inputMode="tel"
+                      placeholder="+91 98765 43210"
                       required
                       maxLength={30}
                       className={inputClass}
@@ -679,7 +685,7 @@ export default function ContactPage() {
                     name="message"
                     required
                     rows={6}
-                    maxLength={3000}
+                    maxLength={2000}
                     placeholder="Tell us about your preferred location, property type, budget or any other requirements..."
                     className={`${inputClass} resize-y`}
                   />
