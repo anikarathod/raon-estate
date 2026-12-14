@@ -230,10 +230,10 @@ export async function POST(request: NextRequest) {
       );
 
       if (error) {
-        console.error(
-          "Brochure rate limit failed:",
-          error.code
-        );
+        console.error("Brochure rate limit failed:", {
+          code: error.code,
+          message: error.message,
+        });
 
         throw new Error("RATE_LIMIT_UNAVAILABLE");
       }
