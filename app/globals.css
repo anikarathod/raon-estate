@@ -441,3 +441,17 @@
     will-change: auto;
   }
 }
+/* Preserve RAON ESTATE light theme */
+:root {
+  color-scheme: only light;
+}
+
+html {
+  color-scheme: only light;
+  background-color: #F7F4ED;
+}
+
+body {
+  background-color: #F7F4ED;
+  color: #1D1945;
+}

@@ -27,6 +27,7 @@ export default function AddProperty() {
   const router = useRouter();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const brochureInputRef = useRef<HTMLInputElement>(null);
   const previewUrls = useRef(new Set<string>());
   const submitting = useRef(false);
 
@@ -318,6 +319,16 @@ export default function AddProperty() {
   // SAVE PROPERTY
   // ========================================
 
+  function selectBrochure(file: File | undefined) {
+    if (!file || submitting.current) return;
+    if (file.type !== "application/pdf" || !/\.pdf$/i.test(file.name) || file.size === 0 || file.size > 25 * 1024 * 1024) {
+      setError("Choose a non-empty PDF brochure up to 25 MB.");
+      return;
+    }
+    setError(null);
+    setBrochure(file);
+  }
+
   const handleSubmit = async (
     e: React.FormEvent
   ) => {
@@ -416,7 +427,7 @@ export default function AddProperty() {
       if (nearby.some(n=>!n.name.trim() || !n.distance.trim())) throw new Error("Complete or remove unfinished landmarks.");
       if (plans.some(p=>!p.configuration.trim() || !p.file)) throw new Error("Each floor plan needs a configuration and image.");
       for (const p of plans) if (p.file && (!["image/jpeg","image/png","image/webp"].includes(p.file.type) || p.file.size>10*1024*1024)) throw new Error("Floor plans must be JPG, PNG or WebP, up to 10 MB.");
-      if (brochure && (brochure.type!=="application/pdf" || brochure.size>25*1024*1024)) throw new Error("Brochure must be a PDF up to 25 MB.");
+      if (brochure && (brochure.type!=="application/pdf" || !/\.pdf$/i.test(brochure.name) || brochure.size===0 || brochure.size>25*1024*1024)) throw new Error("Brochure must be a PDF up to 25 MB.");
       const totalFiles = images.length + plans.length + (brochure ? 1 : 0);
       let completed = 0;
       const progress = () => setUploadProgress(Math.round(++completed / Math.max(totalFiles,1)*95));
@@ -427,6 +438,8 @@ export default function AddProperty() {
         if(error) throw new Error(`${file.name}: ${error.message}`);
         extraUploads.push({bucket,path});
         progress();
+        // Private brochures store the object path, never a public URL.
+        if (bucket === "property-brochures") return path;
         return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       }
 
@@ -494,8 +507,8 @@ export default function AddProperty() {
         const image = await uploadExtra("floor-plans",plan.file!);
         floorPlans.push({id:plan.id, configuration:plan.configuration.trim(), area:plan.area.trim(), price:plan.price.trim(), description:plan.description.trim(), image});
       }
-      setUploadStatus("Uploading brochure...");
-      const brochureUrl = brochure ? await uploadExtra("property-brochures",brochure) : null;
+      if (brochure) setUploadStatus("Uploading private brochure...");
+      const brochurePath = brochure ? await uploadExtra("property-brochures",brochure) : null;
       setUploadStatus("Saving property details...");
       insertStarted = true;
 
@@ -554,7 +567,7 @@ export default function AddProperty() {
             highlights: highlights.map(({label,value})=>({label:label.trim(),value:value.trim()})),
             nearby_places: nearby.map(({name,distance,category})=>({name:name.trim(),distance:distance.trim(),category:category.trim()})),
             floor_plans: floorPlans,
-            brochure_url: brochureUrl,
+            brochure_url: brochurePath,
             is_featured: formData.is_featured,
             is_trending: formData.is_trending,
           },
@@ -1236,8 +1249,16 @@ export default function AddProperty() {
               <button type="button" className="btn-outline" onClick={()=>setPlans(old=>[...old,{id:crypto.randomUUID(),configuration:"",area:"",price:"",description:"",file:null}])}>+ Add Floor Plan</button>
             </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
               <h2 className="font-serif text-2xl">Project Brochure</h2>
-              <label className={labelClass}>PDF brochure (max 25 MB)<input key={brochure===null?"empty":"selected"} type="file" accept="application/pdf" className={inputClass} onChange={e=>setBrochure(e.target.files?.[0]??null)}/></label>
-              {brochure && <div className="flex justify-between gap-3 text-sm"><span>{brochure.name}</span><button type="button" className="text-red-600" onClick={()=>setBrochure(null)}>Remove</button></div>}
+              <p className="text-sm text-foreground/60">Upload the official project PDF (optional).</p>
+              <input ref={brochureInputRef} type="file" accept="application/pdf,.pdf" className="hidden" aria-label="Choose PDF brochure" onChange={e=>{selectBrochure(e.target.files?.[0]); e.target.value="";}} />
+              <div className="rounded-xl border-2 border-dashed border-border-main p-6 text-center hover:border-champagne" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); if(e.dataTransfer.files.length!==1){setError("Select one PDF brochure.");return;} selectBrochure(e.dataTransfer.files[0]);}}>
+                <svg className="mx-auto mb-3 text-champagne" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+                <p className="font-medium">Drag &amp; drop your brochure here</p>
+                <p className="mt-2 text-xs text-foreground/60">PDF only · Maximum 25 MB</p>
+                <button type="button" onClick={()=>brochureInputRef.current?.click()} className="mt-4 rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold text-white hover:bg-[#06651C]">{brochure ? "Replace PDF Brochure" : "Choose PDF Brochure"}</button>
+              </div>
+              {brochure && <div className="flex items-center justify-between gap-3 rounded-lg border border-border-main bg-card p-4 text-sm"><div className="min-w-0"><p className="break-all font-medium">{brochure.name}</p><p className="mt-1 text-xs text-foreground/60">{(brochure.size / (1024 * 1024)).toFixed(2)} MB</p></div><button type="button" className="shrink-0 text-red-600" onClick={()=>setBrochure(null)}>Remove</button></div>}
+              <div className="rounded-lg border border-[#087D23]/20 bg-[#E3F6E7] p-4 text-[#1D1945]"><p className="text-sm font-semibold">Protected Brochure Access</p><p className="mt-1 text-xs leading-relaxed">The PDF is stored privately. Customers must submit their contact details to unlock the interactive brochure.</p></div>
             </section><section className="rounded-xl border border-border-main bg-background p-5 space-y-4">
               <h2 className="font-serif text-2xl">Nearby Landmarks</h2>
               {nearby.map(n=><div key={n.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">{(["name","distance","category"] as const).map(k=><input key={k} aria-label={`Landmark ${k}`} placeholder={k} className={inputClass} value={n[k]} onChange={e=>setNearby(old=>old.map(x=>x.id===n.id?{...x,[k]:e.target.value}:x))}/>)}<button type="button" className="text-red-600" onClick={()=>setNearby(old=>old.filter(x=>x.id!==n.id))}>Remove</button></div>)}

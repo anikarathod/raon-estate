@@ -256,6 +256,9 @@ export default function EditProperty() {
   const [sellingPoints, setSellingPoints] = useState("");
 
   const [brochureUrl, setBrochureUrl] = useState("");
+  const [brochureDragging, setBrochureDragging] = useState(false);
+  const [previewingBrochure, setPreviewingBrochure] = useState(false);
+  const [brochureError, setBrochureError] = useState("");
 
   const [brochureFile, setBrochureFile] =
     useState<File | null>(null);
@@ -777,37 +780,56 @@ export default function EditProperty() {
   // PROPERTY BROCHURE
   // ==========================================
 
-  function handleBrochureChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
+  function validBrochure(file: File) {
+    return /\.pdf$/i.test(file.name) &&
+      (file.type === "application/pdf" || file.type === "") &&
+      file.size > 0 && file.size <= 25 * 1024 * 1024;
+  }
 
-    if (!file) return;
-
-    if (
-      file.type !== "application/pdf" ||
-      file.size > 25 * 1024 * 1024
-    ) {
-      setError(
-        "Please select a PDF brochure up to 25 MB."
-      );
-
-      e.target.value = "";
-
+  function selectBrochure(file?: File) {
+    if (!file || savingRef.current) return;
+    if (!validBrochure(file)) {
+      setBrochureError("Select a non-empty PDF up to 25 MB.");
       return;
     }
-
-    setError("");
+    setBrochureError("");
     setBrochureFile(file);
   }
 
+  function handleBrochureChange(e: React.ChangeEvent<HTMLInputElement>) {
+    selectBrochure(e.target.files?.[0]);
+    e.target.value = "";
+  }
+
+  async function previewBrochure() {
+    if (savingRef.current || previewingBrochure || !brochureUrl) return;
+    if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.pdf$/i.test(brochureUrl) ||
+        brochureUrl.split("/").some(part => part === "." || part === "..")) {
+      setBrochureError("Legacy brochure link detected. Replace it with a new PDF.");
+      return;
+    }
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) { setBrochureError("Allow popups to preview the PDF."); return; }
+    tab.opener = null;
+    setPreviewingBrochure(true);
+    setBrochureError("");
+    try {
+      const { data, error } = await supabase.storage.from("property-brochures").createSignedUrl(brochureUrl, 300);
+      if (error || !data?.signedUrl) throw error || new Error("Preview unavailable.");
+      tab.location.replace(data.signedUrl);
+    } catch (err) {
+      tab.close();
+      setBrochureError(getErrorMessage(err));
+    } finally { setPreviewingBrochure(false); }
+  }
+
   function removeBrochure() {
+    if (savingRef.current) return;
+    if (!window.confirm("Remove the brochure when property changes are saved?")) return;
     setBrochureUrl("");
     setBrochureFile(null);
-
-    if (brochureRef.current) {
-      brochureRef.current.value = "";
-    }
+    setBrochureError("");
+    if (brochureRef.current) brochureRef.current.value = "";
   }
 
   // ==========================================
@@ -1009,8 +1031,7 @@ export default function EditProperty() {
       if (
         brochureFile &&
         (
-          brochureFile.type !== "application/pdf" ||
-          brochureFile.size > 25 * 1024 * 1024
+          !validBrochure(brochureFile)
         )
       ) {
         throw new Error(
@@ -1070,7 +1091,7 @@ export default function EditProperty() {
             .from(bucket)
             .upload(path, file, {
               cacheControl: "3600",
-              contentType: file.type,
+              contentType: bucket === "property-brochures" ? "application/pdf" : file.type,
               upsert: false,
             });
 
@@ -1085,11 +1106,7 @@ export default function EditProperty() {
           path,
         });
 
-        const {
-          data: { publicUrl },
-        } = supabase.storage
-          .from(bucket)
-          .getPublicUrl(path);
+        const publicUrl = bucket === "property-brochures" ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
         completedFiles++;
 
@@ -1102,7 +1119,7 @@ export default function EditProperty() {
           )
         );
 
-        return publicUrl;
+        return bucket === "property-brochures" ? path : publicUrl;
       }
 
       // ======================================
@@ -1272,7 +1289,7 @@ export default function EditProperty() {
             formData.location_area.trim(),
 
           status:
-            formData.status.trim() ||
+            formData.status.trim().toLowerCase() ||
             originalStatus.current,
 
           is_featured:
@@ -1774,13 +1791,12 @@ export default function EditProperty() {
 
                   Property Status
 
-                  <input
-                    name="status"
-                    value={formData.status}
-                    onChange={handleChange}
-                    placeholder="Existing property status"
-                    className={`${inputClass} mt-2`}
-                  />
+                  <select name="status" value={formData.status} onChange={handleChange} className={`${inputClass} mt-2`}>
+                    <option value="">Keep existing status</option>
+                    <option value="available">Available</option>
+                    <option value="upcoming">Upcoming</option>
+                    <option value="sold">Sold</option>
+                  </select>
 
                   <span className="mt-2 block text-xs font-normal text-muted">
                     Use a status supported by your database.
@@ -2690,14 +2706,10 @@ export default function EditProperty() {
 
                   </div>
 
-                  <a
-                    href={brochureUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={actionClass}
-                  >
-                    View PDF
-                  </a>
+                  <button type="button" onClick={previewBrochure}
+                    disabled={previewingBrochure} className={actionClass}>
+                    {previewingBrochure ? "Preparing preview..." : "Preview PDF"}
+                  </button>
 
                 </div>
 
@@ -2737,6 +2749,22 @@ export default function EditProperty() {
 
               )}
 
+              <div
+                onDragOver={(e) => { e.preventDefault(); if (!saving) setBrochureDragging(true); }}
+                onDragLeave={() => setBrochureDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault(); setBrochureDragging(false);
+                  if (e.dataTransfer.files.length !== 1) { setBrochureError("Choose one PDF."); return; }
+                  selectBrochure(e.dataTransfer.files[0]);
+                }}
+                className={`mb-5 rounded-xl border-2 border-dashed p-8 text-center ${brochureDragging ? "border-brand-green-dark bg-green-50" : "border-border-main"}`}>
+                <button type="button" onClick={() => brochureRef.current?.click()} className="w-full">
+                  <span className="block font-semibold">Drag &amp; drop your brochure here</span>
+                  <span className="mt-2 block text-sm text-muted">PDF only · Maximum 25 MB</span>
+                  <span className="mt-4 inline-block rounded-lg bg-brand-green-dark px-5 py-3 text-sm text-white">Choose PDF Brochure</span>
+                </button>
+              </div>
+              {brochureError && <p role="alert" className="mb-4 text-sm text-red-600">{brochureError}</p>}
               <div className="flex flex-wrap gap-3">
 
                 <button
@@ -2768,7 +2796,7 @@ export default function EditProperty() {
               </div>
 
               <p className="mt-4 text-xs text-muted">
-                PDF files only. Maximum file size: 25 MB.
+                Protected access: customers must submit their contact details to unlock the brochure. Changes take effect after saving.
               </p>
 
             </section>

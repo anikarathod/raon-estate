@@ -30,8 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" style={{ colorScheme: "light" }}>
-
+<html lang="en" style={{ colorScheme: "only light" }}>
       <body
         className={`${inter.variable} ${playfair.variable} font-sans antialiased`}
       >

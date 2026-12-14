@@ -421,14 +421,14 @@ export default async function PropertyDetailPage({
       show: floorPlans.length > 0,
     },
     {
-      label: "Brochure",
-      id: "brochure",
-      show: true,
-    },
-    {
       label: "Location",
       id: "location",
       show: hasLocation,
+    },
+    {
+      label: "Brochure",
+      id: "brochure",
+      show: true,
     },
     {
       label: "EMI Calculator",
@@ -814,13 +814,6 @@ export default async function PropertyDetailPage({
               <PropertyFloorPlans floorPlans={floorPlans} />
             )}
 
-            {/* PROJECT BROCHURE */}
-
-            <PropertyBrochure
-              propertyName={propertyName}
-              brochureUrl={brochureUrl || null}
-            />
-
             {/* LOCATION AND NEARBY LANDMARKS */}
 
             {hasLocation && (
@@ -834,6 +827,15 @@ export default async function PropertyDetailPage({
                 nearbyPlaces={nearbyPlaces}
               />
             )}
+
+            {/* PROJECT BROCHURE */}
+
+            <PropertyBrochure
+              key={propertyId}
+              propertyId={propertyId}
+              propertyName={propertyName}
+              hasBrochure={Boolean(brochureUrl)}
+            />
 
             {/* EMI CALCULATOR */}
 
