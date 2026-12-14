@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
+import InternationalPhoneInput from "@/components/InternationalPhoneInput";
 
 type Props = {
   propertyId: string;
@@ -21,6 +23,7 @@ export default function BrochureEnquiryPopup({
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState<CountryCode>("IN");
   const [email, setEmail] = useState("");
   const [configuration, setConfiguration] = useState("");
   const [consent, setConsent] = useState(false);
@@ -55,8 +58,9 @@ export default function BrochureEnquiryPopup({
       return;
     }
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      setError("Please enter a valid 10-digit mobile number.");
+    const parsedPhone = parsePhoneNumberFromString(phone, { defaultCountry: country, extract: false });
+    if (!parsedPhone?.isValid() || parsedPhone.country !== country) {
+      setError("Please enter a valid phone number for the selected country.");
       return;
     }
 
@@ -81,7 +85,7 @@ export default function BrochureEnquiryPopup({
         body: JSON.stringify({
           propertyId,
           fullName: fullName.trim(),
-          phone,
+          phone: parsedPhone.number,
           email: email.trim(),
           configuration,
           consent,
@@ -222,32 +226,14 @@ export default function BrochureEnquiryPopup({
               Mobile Number *
             </label>
 
-            <div className="flex overflow-hidden rounded-xl border border-[#E5DFD3] bg-white focus-within:border-[#087D23]">
-
-              <span className="flex items-center border-r border-[#E5DFD3] px-4 text-sm font-semibold">
-                +91
-              </span>
-
-              <input
-                id="brochure-phone"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="10-digit mobile number"
-                value={phone}
-                onChange={(e) =>
-                  setPhone(
-                    e.target.value
-                      .replace(/\D/g, "")
-                      .slice(0, 10)
-                  )
-                }
-                required
-                maxLength={10}
-                className="min-w-0 flex-1 bg-white px-4 py-3 text-sm outline-none"
-              />
-
-            </div>
+            <InternationalPhoneInput
+              id="brochure-phone"
+              country={country}
+              onCountryChange={setCountry}
+              value={phone}
+              onChange={setPhone}
+              disabled={loading}
+            />
           </div>
 
           <div>

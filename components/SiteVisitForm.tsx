@@ -1,9 +1,16 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useId } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
+
+import InternationalPhoneInput from "./InternationalPhoneInput";
+
+import {
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js/max";
 
 type Props = {
   propertyId: string;
@@ -19,7 +26,10 @@ const timeSlots = [
 ];
 
 const inputClass =
-  "w-full rounded-lg border border-border-main bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-champagne focus:ring-1 focus:ring-champagne";
+  "w-full rounded-xl border border-[#E5DFD3] bg-white px-4 py-3 text-sm text-[#1D1945] outline-none transition placeholder:text-[#9296A0] focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
+
+const labelClass =
+  "mb-2 block text-sm font-semibold text-[#1D1945]";
 
 function getToday() {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -41,7 +51,12 @@ export default function SiteVisitForm({
   city,
 }: Props) {
 
+  const phoneId = useId();
+
   const [name, setName] = useState("");
+  const [country, setCountry] =
+    useState<CountryCode>("IN");
+
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [visitDate, setVisitDate] = useState("");
@@ -58,22 +73,56 @@ export default function SiteVisitForm({
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
-
     event.preventDefault();
 
     if (submittingRef.current || success) return;
 
     setError("");
 
+    // Validate full name
+
     if (name.trim().length < 2) {
       setError("Please enter your full name.");
       return;
     }
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      setError("Please enter a valid mobile number.");
+    // Validate international phone number
+
+    const parsedPhone = parsePhoneNumberFromString(
+      phone.trim(),
+      {
+        defaultCountry: country,
+        extract: false,
+      }
+    );
+
+    if (
+      !parsedPhone ||
+      !parsedPhone.isValid() ||
+      parsedPhone.country !== country ||
+      parsedPhone.ext
+    ) {
+      setError(
+        "Please enter a valid mobile number for your selected country."
+      );
       return;
     }
+
+    // Save full international number
+
+    const internationalPhone = parsedPhone.number;
+
+    // Validate optional email
+
+    if (
+      email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    // Validate visit date
 
     if (
       !visitDate ||
@@ -83,10 +132,14 @@ export default function SiteVisitForm({
       return;
     }
 
+    // Validate time slot
+
     if (!timeSlots.includes(visitTime)) {
       setError("Please select a preferred time.");
       return;
     }
+
+    // Validate consent
 
     if (!consent) {
       setError("Please provide contact consent.");
@@ -105,7 +158,7 @@ export default function SiteVisitForm({
           property_name: propertyName,
           city: city || null,
           full_name: name.trim(),
-          phone,
+          phone: internationalPhone,
           email: email.trim() || null,
           visit_date: visitDate,
           visit_time: visitTime,
@@ -119,7 +172,10 @@ export default function SiteVisitForm({
 
     } catch (err) {
 
-      console.error("Site visit request failed:", err);
+      console.error(
+        "Site visit request failed:",
+        err
+      );
 
       setError(
         "Unable to submit your request. Please try again."
@@ -136,223 +192,359 @@ export default function SiteVisitForm({
   return (
     <section
       id="site-visit"
-      className="scroll-mt-32 overflow-hidden rounded-2xl border border-border-main bg-card"
+      className="scroll-mt-32 overflow-hidden rounded-2xl border border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
     >
 
-      <div className="bg-[#141613] p-7 text-white sm:p-9">
+      {/* HEADER */}
 
-        <p className="mb-3 text-xs uppercase tracking-[0.25em] text-[#D4B47C]">
+      <div className="bg-[#1D1945] p-7 text-white sm:p-9">
+
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#F2D927]">
           Experience It Yourself
         </p>
 
-        <h2 className="mb-4 font-serif text-3xl sm:text-4xl">
+        <h2 className="mb-4 font-serif text-3xl text-white sm:text-4xl">
           Book a Site Visit
         </h2>
 
-        <p className="text-sm leading-relaxed text-white/70">
-          Schedule a personalised visit to {propertyName}
+        <p className="text-sm leading-relaxed text-white/75">
+          Schedule a personalised visit to{" "}
+          <span className="font-medium text-white">
+            {propertyName}
+          </span>{" "}
           with our real estate specialists.
         </p>
 
       </div>
 
-      <div className="p-6 sm:p-9">
+      {/* RAON ESTATE BRAND DIVIDER */}
+
+      <div
+        className="flex h-1"
+        aria-hidden="true"
+      >
+        <div className="w-1/4 bg-[#FF0808]" />
+        <div className="w-1/2 bg-[#12B51C]" />
+        <div className="w-1/4 bg-[#F2D927]" />
+      </div>
+
+      {/* FORM CONTAINER */}
+
+      <div className="bg-[#F7F4ED] p-5 sm:p-9">
 
         {success ? (
 
-          <div className="py-10 text-center">
+          /* SUCCESS MESSAGE */
 
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-3xl text-green-600">
+          <div
+            role="status"
+            className="py-10 text-center"
+          >
+
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#087D23]/10 text-3xl text-[#087D23]">
               ✓
             </div>
 
-            <h3 className="mb-4 font-serif text-3xl">
+            <h3 className="mb-4 font-serif text-3xl text-[#1D1945]">
               Request Received!
             </h3>
 
-            <p className="mx-auto max-w-md text-sm leading-relaxed text-muted">
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-[#687085]">
               Our team will contact you to confirm
               your preferred site visit date and time.
             </p>
 
+            <div className="mt-6 rounded-xl border border-[#E5DFD3] bg-white p-4">
+
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#087D23]">
+                Your Preferred Visit
+              </p>
+
+              <p className="mt-2 font-semibold text-[#1D1945]">
+                {propertyName}
+              </p>
+
+              <p className="mt-1 text-sm text-[#687085]">
+                {visitDate} | {visitTime} IST
+              </p>
+
+            </div>
+
           </div>
 
         ) : (
+
+          /* SITE VISIT FORM */
 
           <form
             onSubmit={handleSubmit}
             className="space-y-5"
           >
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <fieldset
+              disabled={loading}
+              className="min-w-0 space-y-5"
+            >
+
+              {/* NAME AND MOBILE NUMBER */}
+
+              <div className="grid items-start gap-5 sm:grid-cols-2">
+
+                <label className="block">
+
+                  <span className={labelClass}>
+                    Full Name *
+                  </span>
+
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) =>
+                      setName(e.target.value)
+                    }
+                    placeholder="Your full name"
+                    required
+                    maxLength={100}
+                    className={inputClass}
+                  />
+
+                </label>
+
+                {/* INTERNATIONAL PHONE SELECTOR */}
+
+                <div className="min-w-0">
+
+                  <label
+                    htmlFor={phoneId}
+                    className={labelClass}
+                  >
+                    Mobile Number *
+                  </label>
+
+                  <InternationalPhoneInput
+                    id={phoneId}
+                    country={country}
+                    onCountryChange={(newCountry) => {
+                      setCountry(newCountry);
+                      setError("");
+                    }}
+                    value={phone}
+                    onChange={setPhone}
+                    disabled={loading}
+                  />
+
+                </div>
+
+              </div>
+
+              {/* EMAIL ADDRESS */}
 
               <label className="block">
 
-                <span className="mb-2 block text-xs font-medium">
-                  Full Name *
+                <span className={labelClass}>
+                  Email Address{" "}
+                  <span className="font-normal text-[#687085]">
+                    (Optional)
+                  </span>
                 </span>
 
                 <input
-                  type="text"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your full name"
-                  required
-                  maxLength={100}
-                  className={inputClass}
-                />
-
-              </label>
-
-              <label className="block">
-
-                <span className="mb-2 block text-xs font-medium">
-                  Mobile Number (+91) *
-                </span>
-
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  value={phone}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
                   onChange={(e) =>
-                    setPhone(
-                      e.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 10)
-                    )
+                    setEmail(e.target.value)
                   }
-                  pattern="[6-9][0-9]{9}"
-                  placeholder="10-digit mobile number"
-                  required
+                  placeholder="Your email address"
+                  maxLength={254}
                   className={inputClass}
                 />
 
               </label>
 
-            </div>
+              {/* VISIT DATE AND TIME */}
 
-            <label className="block">
+              <div className="grid gap-5 sm:grid-cols-2">
 
-              <span className="mb-2 block text-xs font-medium">
-                Email Address (Optional)
-              </span>
+                <label className="block min-w-0">
 
-              <input
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Your email address"
-                maxLength={254}
-                className={inputClass}
-              />
+                  <span className={labelClass}>
+                    Preferred Date *
+                  </span>
 
-            </label>
+                  <input
+                    type="date"
+                    min={getToday()}
+                    value={visitDate}
+                    onChange={(e) =>
+                      setVisitDate(e.target.value)
+                    }
+                    required
+                    className={`${inputClass} min-w-0`}
+                    style={{ colorScheme: "light" }}
+                  />
 
-            <div className="grid gap-5 sm:grid-cols-2">
+                </label>
+
+                <label className="block min-w-0">
+
+                  <span className={labelClass}>
+                    Preferred Time (IST) *
+                  </span>
+
+                  <select
+                    value={visitTime}
+                    onChange={(e) =>
+                      setVisitTime(e.target.value)
+                    }
+                    required
+                    className={inputClass}
+                  >
+
+                    <option value="">
+                      Select time slot
+                    </option>
+
+                    {timeSlots.map((slot) => (
+                      <option
+                        key={slot}
+                        value={slot}
+                      >
+                        {slot}
+                      </option>
+                    ))}
+
+                  </select>
+
+                </label>
+
+              </div>
+
+              {/* ADDITIONAL REQUIREMENTS */}
 
               <label className="block">
 
-                <span className="mb-2 block text-xs font-medium">
-                  Preferred Date *
+                <span className={labelClass}>
+                  Additional Requirements
                 </span>
+
+                <textarea
+                  rows={3}
+                  value={message}
+                  onChange={(e) =>
+                    setMessage(e.target.value)
+                  }
+                  maxLength={1000}
+                  placeholder="Tell us about your requirements..."
+                  className={`${inputClass} resize-y`}
+                />
+
+                <span className="mt-1 block text-right text-[11px] text-[#687085]">
+                  {message.length}/1000
+                </span>
+
+              </label>
+
+              {/* CUSTOMER CONSENT */}
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5DFD3] bg-white p-4">
 
                 <input
-                  type="date"
-                  min={getToday()}
-                  value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) =>
+                    setConsent(e.target.checked)
+                  }
                   required
-                  className={inputClass}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#087D23]"
                 />
 
-              </label>
-
-              <label className="block">
-
-                <span className="mb-2 block text-xs font-medium">
-                  Preferred Time (IST) *
+                <span className="text-xs leading-relaxed text-[#687085]">
+                  I agree to be contacted by{" "}
+                  <strong className="text-[#1D1945]">
+                    RAON ESTATE
+                  </strong>{" "}
+                  regarding my property site visit request.
                 </span>
 
-                <select
-                  value={visitTime}
-                  onChange={(e) => setVisitTime(e.target.value)}
-                  required
-                  className={inputClass}
-                >
-
-                  <option value="">Select time slot</option>
-
-                  {timeSlots.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-
-                </select>
-
               </label>
 
-            </div>
+            </fieldset>
 
-            <label className="block">
-
-              <span className="mb-2 block text-xs font-medium">
-                Additional Requirements
-              </span>
-
-              <textarea
-                rows={3}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                maxLength={1000}
-                placeholder="Tell us about your requirements..."
-                className={`${inputClass} resize-y`}
-              />
-
-            </label>
-
-            <label className="flex items-start gap-3">
-
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                required
-                className="mt-1 h-4 w-4 shrink-0 accent-[#A88A58]"
-              />
-
-              <span className="text-xs leading-relaxed text-muted">
-                I agree to be contacted by RAON ESTATE
-                regarding my property site visit request.
-              </span>
-
-            </label>
+            {/* ERROR MESSAGE */}
 
             {error && (
 
               <p
                 role="alert"
-                className="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
               >
                 {error}
               </p>
 
             )}
 
+            {/* SUBMIT BUTTON */}
+
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-champagne px-6 py-4 text-sm font-semibold text-charcoal transition-colors hover:bg-champagne-light disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#087D23] px-6 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading
-                ? "Submitting Request..."
-                : "Request Site Visit →"}
+
+              {loading ? (
+
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  />
+
+                  Submitting Request...
+                </>
+
+              ) : (
+
+                <>
+
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="3"
+                      y="5"
+                      width="18"
+                      height="16"
+                      rx="2"
+                    />
+                    <path d="M16 3v4M8 3v4M3 10h18" />
+                    <path d="m9 15 2 2 4-4" />
+                  </svg>
+
+                  Request Site Visit
+
+                  <span aria-hidden="true">
+                    →
+                  </span>
+
+                </>
+
+              )}
+
             </button>
 
-            <p className="text-center text-xs text-muted">
+            {/* CONFIRMATION NOTE */}
+
+            <p className="text-center text-xs leading-relaxed text-[#687085]">
               All visits are subject to confirmation
               by our team.
             </p>

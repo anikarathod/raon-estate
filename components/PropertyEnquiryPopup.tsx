@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import InternationalPhoneInput from "@/components/InternationalPhoneInput";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
@@ -66,6 +68,7 @@ export default function PropertyEnquiryPopup({
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState<CountryCode>("IN");
   const [email, setEmail] = useState("");
   const [configuration, setConfiguration] = useState("");
   const [budget, setBudget] = useState("");
@@ -153,7 +156,7 @@ export default function PropertyEnquiryPopup({
     setError("");
 
     const cleanName = name.trim();
-    const cleanPhone = phone.replace(/\D/g, "");
+    const parsedPhone = parsePhoneNumberFromString(phone, { defaultCountry: country, extract: false });
     const cleanEmail = email.trim();
 
     if (
@@ -166,10 +169,10 @@ export default function PropertyEnquiryPopup({
 
     }
 
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+    if (!parsedPhone || !parsedPhone.isValid() || parsedPhone.country !== country) {
 
       setError(
-        "Please enter a valid 10-digit mobile number."
+        "Please enter a valid mobile number for the selected country."
       );
 
       return;
@@ -212,7 +215,7 @@ export default function PropertyEnquiryPopup({
 
           full_name: cleanName,
 
-          phone: cleanPhone,
+          phone: parsedPhone.number,
 
           email: cleanEmail || null,
 
@@ -605,33 +608,14 @@ export default function PropertyEnquiryPopup({
                       Mobile Number *
                     </label>
 
-                    <div className="flex overflow-hidden rounded-lg border border-[#DCE1EB] bg-white focus-within:border-[#087D23] focus-within:ring-1 focus-within:ring-[#087D23]">
-
-                      <span className="flex shrink-0 items-center gap-2 border-r border-[#DCE1EB] bg-[#FAFBFD] px-3 text-sm font-medium text-[#1D1945]">
-                        🇮🇳 +91
-                      </span>
-
-                      <input
-                        id={`enquiry-phone-${uid}`}
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        placeholder="Enter mobile number"
-                        value={phone}
-                        onChange={(e) =>
-                          setPhone(
-                            e.target.value
-                              .replace(/\D/g, "")
-                              .slice(0, 10)
-                          )
-                        }
-                        required
-                        maxLength={10}
-                        pattern="[6-9][0-9]{9}"
-                        className="w-full min-w-0 bg-transparent px-4 py-3 text-sm text-[#1D1945] outline-none placeholder:text-[#9298A6]"
-                      />
-
-                    </div>
+                    <InternationalPhoneInput
+                      id={`enquiry-phone-${uid}`}
+                      country={country}
+                      onCountryChange={setCountry}
+                      value={phone}
+                      onChange={setPhone}
+                      disabled={loading}
+                    />
 
                   </div>
 

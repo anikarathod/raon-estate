@@ -54,18 +54,13 @@ export default function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-50 w-full border-b border-[#D6D1C7] bg-[#F7F4ED] text-[#1C1E1B] shadow-sm"
-      style={{
-        colorScheme: "light",
-        "--background": "#F7F4ED",
-        "--foreground": "#1C1E1B",
-        "--card": "#EBE6DD",
-        "--card-foreground": "#1C1E1B",
-        "--border-main": "#D6D1C7",
-        "--accent": "#A88A58",
-        "--accent-light": "#E5D3B3",
-        "--muted": "#77736B",
-      } as React.CSSProperties}
+      className="sticky top-0 z-50 w-full border-b border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
+      style={{ colorScheme: "light" }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setIsOpen(false);
+        }
+      }}
     >
 
       <nav
@@ -106,6 +101,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
+              onClick={() => setIsOpen(false)}
               aria-current={
                 isActive(link.href)
                   ? "page"
@@ -113,17 +109,18 @@ export default function Navbar() {
               }
               className={`group relative py-3 text-xs font-medium uppercase tracking-[0.15em] transition-colors duration-300 lg:text-sm ${
                 isActive(link.href)
-                  ? "text-[#806337]"
-                  : "text-[#1C1E1B] hover:text-[#806337]"
+                  ? "text-[#087D23]"
+                  : "text-[#1D1945] hover:text-[#087D23]"
               }`}
             >
 
               {link.name}
 
-              {/* Gold underline */}
+              {/* Brand green underline */}
 
               <span
-                className={`absolute bottom-0 left-0 h-[1px] bg-[#A88A58] transition-all duration-300 ${
+                aria-hidden="true"
+                className={`absolute bottom-0 left-0 h-[2px] rounded-full bg-[#087D23] transition-all duration-300 ${
                   isActive(link.href)
                     ? "w-full"
                     : "w-0 group-hover:w-full"
@@ -152,13 +149,19 @@ export default function Navbar() {
                 : "Open navigation menu"
             }
             aria-expanded={isOpen}
-            aria-controls="mobile-navigation"
-            onClick={() => setIsOpen(!isOpen)}
-            className="flex h-10 w-10 flex-col items-center justify-center gap-[6px]"
+            aria-controls={
+              isOpen
+                ? "mobile-navigation"
+                : undefined
+            }
+            onClick={() =>
+              setIsOpen((previous) => !previous)
+            }
+            className="flex h-10 w-10 flex-col items-center justify-center gap-[6px] rounded-lg transition-colors hover:bg-[#E8F2E7] focus-visible:outline-2 focus-visible:outline-[#087D23]"
           >
 
             <span
-              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-transform duration-300 ${
+              className={`block h-[2px] w-6 rounded-full bg-[#1D1945] transition-transform duration-300 ${
                 isOpen
                   ? "translate-y-[8px] rotate-45"
                   : ""
@@ -166,7 +169,7 @@ export default function Navbar() {
             />
 
             <span
-              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-opacity duration-300 ${
+              className={`block h-[2px] w-6 rounded-full bg-[#1D1945] transition-opacity duration-300 ${
                 isOpen
                   ? "opacity-0"
                   : "opacity-100"
@@ -174,7 +177,7 @@ export default function Navbar() {
             />
 
             <span
-              className={`block h-[2px] w-6 bg-[#1C1E1B] transition-transform duration-300 ${
+              className={`block h-[2px] w-6 rounded-full bg-[#1D1945] transition-transform duration-300 ${
                 isOpen
                   ? "-translate-y-[8px] -rotate-45"
                   : ""
@@ -195,8 +198,10 @@ export default function Navbar() {
 
         <div
           id="mobile-navigation"
-          className="absolute left-0 top-full max-h-[calc(100dvh-110px)] w-full overflow-y-auto border-t border-[#D6D1C7] bg-[#F7F4ED] px-6 py-8 text-[#1C1E1B] shadow-xl md:hidden"
+          className="absolute left-0 top-full max-h-[calc(100dvh-96px)] w-full overflow-y-auto overscroll-contain border-t border-[#E5DFD3] bg-[#F7F4ED] px-5 py-7 text-[#1D1945] shadow-xl md:hidden"
         >
+
+          {/* NAVIGATION LINKS */}
 
           <div className="flex flex-col gap-3">
 
@@ -211,10 +216,10 @@ export default function Navbar() {
                     ? "page"
                     : undefined
                 }
-                className={`rounded-lg border-b border-[#D6D1C7] px-4 py-5 text-center font-serif text-xl uppercase tracking-wider transition-colors ${
+                className={`rounded-xl border px-4 py-5 text-center font-serif text-xl uppercase tracking-wider transition-colors duration-300 ${
                   isActive(link.href)
-                    ? "bg-[#EBE6DD] text-[#806337]"
-                    : "text-[#1C1E1B] hover:bg-[#EBE6DD] hover:text-[#806337]"
+                    ? "border-[#087D23]/20 bg-[#E8F2E7] text-[#087D23]"
+                    : "border-transparent border-b-[#E5DFD3] text-[#1D1945] hover:border-[#087D23]/10 hover:bg-[#E8F2E7] hover:text-[#087D23]"
                 }`}
               >
 
@@ -235,7 +240,7 @@ export default function Navbar() {
             <a
               href="tel:+916305370324"
               onClick={() => setIsOpen(false)}
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#A88A58] px-6 py-4 text-sm font-semibold uppercase tracking-widest text-[#1C1E1B] transition-colors hover:bg-[#1C1E1B] hover:text-[#F7F4ED]"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-[#087D23] px-6 py-4 text-sm font-semibold uppercase tracking-widest text-white shadow-sm transition-colors duration-300 hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23]"
             >
 
               <svg
@@ -256,7 +261,9 @@ export default function Navbar() {
 
             </a>
 
-            <p className="mt-6 text-xs uppercase tracking-widest text-[#77736B]">
+            {/* BRAND TAGLINE */}
+
+            <p className="mt-6 text-xs font-medium uppercase tracking-widest text-[#1D1945]/70">
 
               A Dream Home With Us For You
 
