@@ -1,4 +1,3 @@
-
 "use client";
 
 import PropertyCard, { type Property } from "./PropertyCard";
@@ -32,17 +31,35 @@ type Props = {
 };
 
 const cities = [
-  { name: "Hyderabad", value: "Hyderabad" },
-  { name: "Goa", value: "Goa" },
-  { name: "Bangalore", value: "Bengaluru" },
+  { name: "Hyderabad", value: "Hyderabad", aliases: ["Hyderabad", "hyderabad"] },
+  { name: "Goa", value: "Goa", aliases: ["Goa", "goa"] },
+  {
+    name: "Bangalore",
+    value: "Bengaluru",
+    aliases: ["Bengaluru", "Bangalore", "bengaluru", "bangalore"],
+  },
 ];
 
-export default function TrendingProperties({
-  properties,
-}: Props) {
-  const [activeCity, setActiveCity] = useState(
-    "Hyderabad"
-  );
+function matchesCity(propertyCity: string | null | undefined, activeCity: string): boolean {
+  if (!propertyCity) return false;
+  const cityObj = cities.find((c) => c.value === activeCity);
+  if (!cityObj) return propertyCity === activeCity;
+  const normalized = propertyCity.trim().toLowerCase();
+  return cityObj.aliases.some((alias) => alias.toLowerCase() === normalized);
+}
+
+export default function TrendingProperties({ properties }: Props) {
+  // Default to Hyderabad if it has properties; otherwise pick the first city that has properties
+  const initialCity = (() => {
+    const hasHyderabad = properties.some((p) => matchesCity(p.location_city, "Hyderabad"));
+    if (hasHyderabad) return "Hyderabad";
+    const firstAvailable = cities.find((city) =>
+      properties.some((p) => matchesCity(p.location_city, city.value))
+    );
+    return firstAvailable ? firstAvailable.value : "Hyderabad";
+  })();
+
+  const [activeCity, setActiveCity] = useState(initialCity);
 
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -57,13 +74,11 @@ export default function TrendingProperties({
     moved: false,
   });
 
-  const filteredProperties = properties.filter(
-    (property) =>
-      property.location_city === activeCity
+  const filteredProperties = properties.filter((property) =>
+    matchesCity(property.location_city, activeCity)
   );
 
   // Reset gallery when city changes.
-
   useEffect(() => {
     galleryRef.current?.scrollTo({
       left: 0,
@@ -72,15 +87,12 @@ export default function TrendingProperties({
   }, [activeCity]);
 
   // Automatic gallery scrolling.
-
   useEffect(() => {
     if (paused || hovered || focused || filteredProperties.length < 2) {
       return;
     }
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     if (reducedMotion.matches) return;
 
@@ -89,8 +101,7 @@ export default function TrendingProperties({
 
       if (!gallery || dragRef.current.active) return;
 
-      const maxScroll =
-        gallery.scrollWidth - gallery.clientWidth;
+      const maxScroll = gallery.scrollWidth - gallery.clientWidth;
 
       if (maxScroll <= 0) return;
 
@@ -100,8 +111,7 @@ export default function TrendingProperties({
           behavior: "smooth",
         });
       } else {
-        const card =
-          gallery.firstElementChild as HTMLElement | null;
+        const card = gallery.firstElementChild as HTMLElement | null;
 
         gallery.scrollBy({
           left: (card?.offsetWidth || 280) + 24,
@@ -118,8 +128,7 @@ export default function TrendingProperties({
 
     if (!gallery) return;
 
-    const card =
-      gallery.firstElementChild as HTMLElement | null;
+    const card = gallery.firstElementChild as HTMLElement | null;
 
     gallery.scrollBy({
       left: direction * ((card?.offsetWidth || 280) + 24),
@@ -133,11 +142,8 @@ export default function TrendingProperties({
       className="border-y border-border-main bg-background px-5 py-16 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-[1600px]">
-
         {/* SECTION HEADING */}
-
         <div className="mb-10 text-center">
-
           <h2 className="font-serif text-4xl font-bold text-[#1D1945] sm:text-5xl">
             Trending Properties
           </h2>
@@ -149,16 +155,12 @@ export default function TrendingProperties({
           </div>
 
           <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#687085] sm:text-base">
-            Discover some of our most exciting
-            property opportunities across India.
+            Discover some of our most exciting property opportunities across India.
           </p>
-
         </div>
 
         {/* CITY FILTER BUTTONS */}
-
         <div className="mb-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-
           {cities.map((city) => (
             <button
               key={city.value}
@@ -174,46 +176,33 @@ export default function TrendingProperties({
               {city.name}
             </button>
           ))}
-
         </div>
 
         {filteredProperties.length > 0 ? (
-
           <>
-
             {/* GALLERY */}
-
             <div
               onMouseEnter={() => setHovered(true)}
               onMouseLeave={() => setHovered(false)}
               onFocusCapture={() => setFocused(true)}
               onBlurCapture={(event) => {
-                if (
-                  !event.currentTarget.contains(
-                    event.relatedTarget
-                  )
-                ) {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
                   setFocused(false);
                 }
               }}
             >
-
               <div
                 ref={galleryRef}
                 className="flex cursor-grab gap-6 overflow-x-auto pb-5 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 onPointerDown={(event) => {
-                  if (
-                    event.pointerType !== "mouse" ||
-                    event.button !== 0
-                  ) {
+                  if (event.pointerType !== "mouse" || event.button !== 0) {
                     return;
                   }
 
                   dragRef.current = {
                     active: true,
                     startX: event.clientX,
-                    scrollLeft:
-                      event.currentTarget.scrollLeft,
+                    scrollLeft: event.currentTarget.scrollLeft,
                     moved: false,
                   };
                 }}
@@ -225,16 +214,13 @@ export default function TrendingProperties({
                     return;
                   }
 
-                  const distance =
-                    event.clientX -
-                    dragRef.current.startX;
+                  const distance = event.clientX - dragRef.current.startX;
 
                   if (Math.abs(distance) > 6) {
                     dragRef.current.moved = true;
 
                     event.currentTarget.scrollLeft =
-                      dragRef.current.scrollLeft -
-                      distance;
+                      dragRef.current.scrollLeft - distance;
                   }
                 }}
                 onPointerUp={() => {
@@ -254,11 +240,8 @@ export default function TrendingProperties({
                     dragRef.current.moved = false;
                   }
                 }}
-                onDragStart={(event) =>
-                  event.preventDefault()
-                }
+                onDragStart={(event) => event.preventDefault()}
               >
-
                 {filteredProperties.map((property) => (
                   <div
                     key={property.id}
@@ -268,27 +251,26 @@ export default function TrendingProperties({
                       Trending
                     </div>
                     <div className="flex-1">
-                      <PropertyCard property={{
-                        ...property,
-                        id: String(property.id),
-                        location_city: property.location_city ?? "",
-                        location_area: property.location_area ?? "",
-                        price_label: property.price_label ?? "",
-                        bedrooms: property.bedrooms ?? 0,
-                        bathrooms: property.bathrooms ?? 0,
-                        area_sqft: property.area_sqft ?? 0,
-                        images: property.images ?? [],
-                      }} />
+                      <PropertyCard
+                        property={{
+                          ...property,
+                          id: String(property.id),
+                          location_city: property.location_city ?? "",
+                          location_area: property.location_area ?? "",
+                          price_label: property.price_label ?? "",
+                          bedrooms: property.bedrooms ?? 0,
+                          bathrooms: property.bathrooms ?? 0,
+                          area_sqft: property.area_sqft ?? 0,
+                          images: property.images ?? [],
+                        }}
+                      />
                     </div>
                   </div>
                 ))}
-
               </div>
 
               {/* GALLERY CONTROLS */}
-
               <div className="mt-4 flex items-center justify-center gap-3">
-
                 <button
                   type="button"
                   onClick={() => scrollGallery(-1)}
@@ -319,26 +301,19 @@ export default function TrendingProperties({
                 >
                   →
                 </button>
-
               </div>
-
             </div>
-
           </>
-
         ) : (
-
           /* EMPTY STATE */
-
           <div className="rounded-2xl border border-border-main bg-white px-6 py-16 text-center">
-
             <h3 className="mb-3 font-serif text-2xl font-semibold text-[#1D1945]">
               More Properties Coming Soon
             </h3>
 
             <p className="mb-6 text-sm text-[#687085]">
-              Explore available properties or contact
-              our team for upcoming projects.
+              Explore available properties or contact our team for upcoming
+              projects.
             </p>
 
             <Link
@@ -347,15 +322,11 @@ export default function TrendingProperties({
             >
               Explore Available Properties →
             </Link>
-
           </div>
-
         )}
 
         {/* VIEW ALL PROPERTIES */}
-
         <div className="mt-10 text-center">
-
           <Link
             href={`/properties?city=${encodeURIComponent(activeCity)}`}
             className="inline-flex items-center justify-center gap-3 rounded-lg bg-[#1D1945] px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
@@ -363,9 +334,7 @@ export default function TrendingProperties({
             View All Properties
             <span aria-hidden="true">→</span>
           </Link>
-
         </div>
-
       </div>
     </section>
   );
