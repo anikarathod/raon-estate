@@ -430,85 +430,82 @@ export default function AddProperty() {
       if (brochure && (brochure.type!=="application/pdf" || !/\.pdf$/i.test(brochure.name) || brochure.size===0 || brochure.size>25*1024*1024)) throw new Error("Brochure must be a PDF up to 25 MB.");
       const totalFiles = images.length + plans.length + (brochure ? 1 : 0);
       let completed = 0;
-      const progress = () => setUploadProgress(Math.round(++completed / Math.max(totalFiles,1)*95));
-      async function uploadExtra(bucket:string,file:File) {
-        const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-        const path = `${propertyFolder}/${crypto.randomUUID()}.${ext}`;
-        const {error} = await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
-        if(error) throw new Error(`${file.name}: ${error.message}`);
-        extraUploads.push({bucket,path});
-        progress();
-        // Private brochures store the object path, never a public URL.
-        if (bucket === "property-brochures") return path;
-        return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-      }
+      const progress = () => {
+        completed++;
+        setUploadProgress(Math.round(completed / Math.max(totalFiles, 1) * 95));
+        setUploadStatus(`Uploaded ${completed} of ${totalFiles} files...`);
+      };
 
-      for (let i = 0; i < images.length; i++) {
-        const image = images[i];
-
-        setUploadStatus(
-          `Uploading image ${i + 1} of ${images.length}...`
-        );
-
-        const fileExt =
-          image.file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase()
-            .replace(/[^a-z0-9]/g, "") || "jpg";
-
-        const fileName =
-          `${crypto.randomUUID()}.${fileExt}`;
-
-        const filePath =
-          `${propertyFolder}/${fileName}`;
-
-        // Upload image to Supabase Storage
-
-        const { error: uploadError } =
-          await supabase.storage
-            .from("property-images")
-            .upload(filePath, image.file, {
-              cacheControl: "3600",
-              contentType: image.file.type,
-              upsert: false,
-            });
-
-        if (uploadError) {
-          throw new Error(
-            `Failed to upload ${image.file.name}: ${uploadError.message}`
-          );
+      // Optimize photographs only; preserve floor plans and PDFs exactly.
+      async function optimizeImage(file: File): Promise<File> {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 500 * 1024) return file;
+        let bitmap: ImageBitmap | undefined;
+        const canvas = document.createElement('canvas');
+        try {
+          bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) return file;
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.88));
+          if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+          return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+        } catch {
+          return file;
+        } finally {
+          bitmap?.close();
+          canvas.width = canvas.height = 0;
         }
+      }
 
-        uploadedFilePaths.push(filePath);
-
-        // Get public image URL
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage
-          .from("property-images")
-          .getPublicUrl(filePath);
-
-        uploadedImageUrls.push(publicUrl);
-
-        // Progress based on completed images
-
+      async function uploadExtra(bucket: string, file: File) {
+        const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+        const path = `${propertyFolder}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+        if (error) throw new Error(`${file.name}: ${error.message}`);
+        extraUploads.push({ bucket, path });
         progress();
+        return bucket === 'property-brochures' ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       }
 
-      // ========================================
-      // SAVE PROPERTY TO DATABASE
-      // ========================================
-
-      const floorPlans = [];
-      for (const plan of plans) {
-        setUploadStatus(`Uploading floor plan ${plan.configuration}...`);
-        const image = await uploadExtra("floor-plans",plan.file!);
-        floorPlans.push({id:plan.id, configuration:plan.configuration.trim(), area:plan.area.trim(), price:plan.price.trim(), description:plan.description.trim(), image});
+      const floorPlans: { id: string; configuration: string; area: string; price: string; description: string; image: string }[] = [];
+      let brochurePath: string | null = null;
+      const jobs: (() => Promise<void>)[] = [
+        ...images.map((image, index) => async () => {
+          const file = await optimizeImage(image.file);
+          const ext = file.type === 'image/webp' ? 'webp' : file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          const path = `${propertyFolder}/${crypto.randomUUID()}.${ext}`;
+          const { error } = await supabase.storage.from('property-images').upload(path, file, { cacheControl: '3600', contentType: file.type, upsert: false });
+          if (error) throw new Error(`Failed to upload ${image.file.name}: ${error.message}`);
+          uploadedFilePaths.push(path);
+          uploadedImageUrls[index] = supabase.storage.from('property-images').getPublicUrl(path).data.publicUrl;
+          progress();
+        }),
+        ...plans.map((plan, index) => async () => {
+          const image = await uploadExtra('floor-plans', plan.file!);
+          floorPlans[index] = { id: plan.id, configuration: plan.configuration.trim(), area: plan.area.trim(), price: plan.price.trim(), description: plan.description.trim(), image };
+        }),
+      ];
+      if (brochure) {
+        const pdf = brochure;
+        jobs.push(async () => { brochurePath = await uploadExtra('property-brochures', pdf); });
       }
-      if (brochure) setUploadStatus("Uploading private brochure...");
-      const brochurePath = brochure ? await uploadExtra("property-brochures",brochure) : null;
+      setUploadStatus(`Optimizing and uploading ${totalFiles} files...`);
+      // Wait for every in-flight upload before cleanup; never exceed three.
+      let cursor = 0;
+      let failed = false;
+      let failure: unknown;
+      async function worker() {
+        while (!failed && cursor < jobs.length) {
+          const job = jobs[cursor++];
+          try { await job(); }
+          catch (error) { if (!failed) { failed = true; failure = error; } }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, () => worker()));
+      if (failed) throw failure;
       setUploadStatus("Saving property details...");
       insertStarted = true;
 
@@ -629,6 +626,7 @@ export default function AddProperty() {
 
       setUploadStatus("");
       setUploadProgress(0);
+      window.scrollTo({ top: 0, behavior: "smooth" });
 
     } finally {
       submitting.current = false;
@@ -1065,7 +1063,7 @@ export default function AddProperty() {
                   </p>
 
                   <p className="mt-2 text-xs text-foreground/50">
-                    JPG, PNG, WEBP and supported image formats
+                    JPG, PNG, WEBP and supported image formats · Large photos optimized automatically
                   </p>
 
                   <span className="mt-5 rounded-md bg-charcoal px-6 py-3 text-xs font-semibold uppercase tracking-widest text-warm-white">

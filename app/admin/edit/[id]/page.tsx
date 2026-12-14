@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -210,6 +209,32 @@ function SectionHeading({
 
     </div>
   );
+}
+
+// Optimize ordinary photos only; keep original if conversion is not beneficial.
+async function optimizePropertyPhoto(file: File): Promise<File> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+  let bitmap: ImageBitmap | undefined;
+  let canvas: HTMLCanvasElement | undefined;
+  try {
+    bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 500 * 1024) return file;
+    canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas!.toBlob(resolve, "image/webp", 0.88));
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  } finally {
+    bitmap?.close();
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
 }
 
 export default function EditProperty() {
@@ -1109,6 +1134,7 @@ export default function EditProperty() {
         const publicUrl = bucket === "property-brochures" ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
         completedFiles++;
+        setUploadStatus(`Uploading files (${completedFiles}/${totalFiles} completed)...`);
 
         setProgress(
           Math.round(
@@ -1122,120 +1148,60 @@ export default function EditProperty() {
         return bucket === "property-brochures" ? path : publicUrl;
       }
 
-      // ======================================
-      // UPLOAD NEW PROPERTY IMAGES ONLY
-      // ======================================
+      // Queue only new files; retain existing URLs and display order.
+      const finalImageUrls = images.map(image => image.url);
+      const finalFloorPlans = floorPlans.map(plan => ({
+        id: plan.id,
+        configuration: plan.configuration.trim(),
+        title: plan.configuration.trim(),
+        area: plan.area.trim(),
+        price: plan.price.trim(),
+        description: plan.description.trim(),
+        image: plan.image,
+      }));
+      let finalBrochureUrl = brochureUrl || null;
+      const jobs: (() => Promise<void>)[] = [];
 
-      const finalImageUrls: string[] = [];
-
-      for (const image of images) {
-        if (!image.file) {
-          finalImageUrls.push(image.url);
-          continue;
-        }
-
-        setUploadStatus(
-          `Uploading ${image.file.name}...`
-        );
-
-        const extension =
-          image.file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase()
-            .replace(/[^a-z0-9]/g, "") ||
-          "jpg";
-
-        const url = await uploadFile(
-          "property-images",
-          image.file,
-          extension
-        );
-
-        finalImageUrls.push(url);
-      }
-
-      // ======================================
-      // SAVE FLOOR PLANS
-      // ======================================
-
-      const finalFloorPlans: {
-        id: string;
-        configuration: string;
-        title: string;
-        area: string;
-        price: string;
-        description: string;
-        image: string;
-      }[] = [];
-
-      for (
-        let i = 0;
-        i < floorPlans.length;
-        i++
-      ) {
-        const plan = floorPlans[i];
-
-        let imageUrl = plan.image;
-
-        if (plan.file) {
-          setUploadStatus(
-            `Uploading floor plan ${i + 1} of ${floorPlans.length}...`
-          );
-
-          const extension =
-            plan.file.type === "image/png"
-              ? "png"
-              : plan.file.type === "image/webp"
-                ? "webp"
-                : "jpg";
-
-          imageUrl = await uploadFile(
-            "floor-plans",
-            plan.file,
-            extension
-          );
-        }
-
-        finalFloorPlans.push({
-          id: plan.id,
-
-          configuration:
-            plan.configuration.trim(),
-
-          title:
-            plan.configuration.trim(),
-
-          area:
-            plan.area.trim(),
-
-          price:
-            plan.price.trim(),
-
-          description:
-            plan.description.trim(),
-
-          image: imageUrl,
+      images.forEach((image, index) => {
+        const original = image.file;
+        if (!original) return;
+        jobs.push(async () => {
+          const file = await optimizePropertyPhoto(original);
+          const extension = file.name.split(".").pop()?.toLowerCase()
+            .replace(/[^a-z0-9]/g, "") || "jpg";
+          finalImageUrls[index] = await uploadFile("property-images", file, extension);
+        });
+      });
+      floorPlans.forEach((plan, index) => {
+        const file = plan.file;
+        if (!file) return;
+        jobs.push(async () => {
+          const extension = file.type === "image/png" ? "png" :
+            file.type === "image/webp" ? "webp" : "jpg";
+          finalFloorPlans[index].image = await uploadFile("floor-plans", file, extension);
+        });
+      });
+      const selectedBrochure = brochureFile;
+      if (selectedBrochure) {
+        jobs.push(async () => {
+          finalBrochureUrl = await uploadFile("property-brochures", selectedBrochure, "pdf");
         });
       }
-
-      // ======================================
-      // SAVE BROCHURE
-      // ======================================
-
-      let finalBrochureUrl =
-        brochureUrl || null;
-
-      if (brochureFile) {
-        setUploadStatus(
-          "Uploading property brochure..."
-        );
-
-        finalBrochureUrl = await uploadFile(
-          "property-brochures",
-          brochureFile,
-          "pdf"
-        );
+      // Stop scheduling after a failure and wait for active uploads before cleanup.
+      let nextJob = 0;
+      let failed = false;
+      let failure: unknown;
+      async function worker() {
+        while (!failed && nextJob < jobs.length) {
+          const job = jobs[nextJob++];
+          try { await job(); }
+          catch (err) { if (!failed) failure = err; failed = true; }
+        }
+      }
+      if (jobs.length) {
+        setUploadStatus(`Optimizing and uploading files (0/${totalFiles})...`);
+        await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, () => worker()));
+        if (failed) throw failure;
       }
 
       // ======================================
