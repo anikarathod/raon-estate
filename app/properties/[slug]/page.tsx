@@ -10,7 +10,6 @@ import PropertyBrochure from "@/components/PropertyBrochure";
 import PropertyLocation from "@/components/PropertyLocation";
 import PropertyHighlights from "@/components/PropertyHighlights";
 import SiteVisitForm from "@/components/SiteVisitForm";
-import EMICalculator from "@/components/EMICalculator";
 import SimilarProperties from "@/components/SimilarProperties";
 import PropertyEnquiryPopup from "@/components/PropertyEnquiryPopup";
 import PropertyEnquiryButton from "@/components/PropertyEnquiryButton";
@@ -40,62 +39,6 @@ const possessionLabels: Record<string, string> = {
   upcoming: "Upcoming",
   sold: "Sold",
 };
-
-// ========================================
-// PRICE HELPER
-// ========================================
-
-function parsePrice(value: unknown): number | undefined {
-  if (typeof value === "number") {
-    return Number.isFinite(value) && value > 0
-      ? value
-      : undefined;
-  }
-
-  if (typeof value !== "string") return undefined;
-
-  const text = value
-    .toLowerCase()
-    .replace(/,/g, "")
-    .trim();
-
-  if (/per\s*(sq|sft)|\/\s*(sq|sft)|psf/.test(text)) {
-    return undefined;
-  }
-
-  const match = text.match(
-    /(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac|l|million|thousand|k)?\b/
-  );
-
-  if (!match) return undefined;
-
-  const amount = Number(match[1]);
-  const unit = match[2] || "";
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return undefined;
-  }
-
-  if (unit === "cr" || unit.startsWith("crore")) {
-    return amount * 10000000;
-  }
-
-  if (
-    unit === "l" ||
-    unit.startsWith("lakh") ||
-    unit.startsWith("lac")
-  ) {
-    return amount * 100000;
-  }
-
-  if (unit === "million") return amount * 1000000;
-
-  if (unit === "thousand" || unit === "k") {
-    return amount * 1000;
-  }
-
-  return amount;
-}
 
 // ========================================
 // ARRAY HELPERS
@@ -307,10 +250,6 @@ export default async function PropertyDetailPage({
   const price =
     getText(property.price_label) || "Price on Request";
 
-  const numericPrice =
-    parsePrice(property.price) ??
-    parsePrice(property.price_label);
-
   const images = getStringArray(property.images);
 
   const amenities = getStringArray(property.amenities);
@@ -431,11 +370,6 @@ export default async function PropertyDetailPage({
       show: true,
     },
     {
-      label: "EMI Calculator",
-      id: "emi-calculator",
-      show: true,
-    },
-    {
       label: "Site Visit",
       id: "site-visit",
       show: true,
@@ -514,10 +448,6 @@ export default async function PropertyDetailPage({
         <header className="mb-5 sm:mb-8">
 
           <div className="mb-5 flex flex-wrap items-center gap-2">
-
-            <span className="rounded-full bg-[#E3F6E7] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#087D23]">
-              For Sale
-            </span>
 
             <span className="rounded-full border border-border-main bg-white px-4 py-1.5 text-xs font-medium text-[#1D1945]">
               {category}
@@ -702,10 +632,6 @@ export default async function PropertyDetailPage({
                     value: category,
                   },
                   {
-                    label: "Listing Type",
-                    value: "For Sale",
-                  },
-                  {
                     label: "City",
                     value: city,
                   },
@@ -836,22 +762,6 @@ export default async function PropertyDetailPage({
               propertyName={propertyName}
               hasBrochure={Boolean(brochureUrl)}
             />
-
-            {/* EMI CALCULATOR */}
-
-            <div>
-
-              {!numericPrice && (
-                <p className="mb-3 rounded-lg border border-border-main bg-white p-4 text-sm text-[#687085]">
-                  Property pricing is unavailable. The EMI
-                  calculator uses an illustrative starting
-                  amount that you can adjust.
-                </p>
-              )}
-
-              <EMICalculator propertyPrice={numericPrice} />
-
-            </div>
 
             {/* SITE VISIT FORM */}
 

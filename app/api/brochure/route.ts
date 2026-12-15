@@ -181,8 +181,6 @@ export async function POST(request: NextRequest) {
     const phone = parsedPhone?.number ?? "";
 
     const email = clean(body.email).toLowerCase();
-    const configuration = clean(body.configuration);
-    const consent = body.consent === true;
 
     if (
       !propertyId ||
@@ -195,15 +193,13 @@ export async function POST(request: NextRequest) {
       !parsedPhone.isValid() ||
       Boolean(parsedPhone.ext) ||
       email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      configuration.length > 100 ||
-      !consent
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
       return response(
         {
           success: false,
           error:
-            "Please enter valid contact details and provide consent.",
+            "Please enter valid contact details.",
         },
         400
       );
@@ -425,10 +421,10 @@ export async function POST(request: NextRequest) {
         full_name: fullName,
         phone,
         email,
-        configuration: configuration || null,
+        configuration: null,
         message:
           "Customer requested the project brochure.",
-        consent: true,
+        consent: false,
         source: "brochure_enquiry",
         status: "new",
       });
@@ -459,7 +455,7 @@ export async function POST(request: NextRequest) {
         email,
         propertyName: property.title,
         city: property.location_city,
-        configuration: configuration || null,
+        configuration: null,
         message: "Customer requested the project brochure.",
       });
 

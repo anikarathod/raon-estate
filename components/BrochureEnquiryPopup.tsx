@@ -26,8 +26,6 @@ export default function BrochureEnquiryPopup({
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<CountryCode>("IN");
   const [email, setEmail] = useState("");
-  const [configuration, setConfiguration] = useState("");
-  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,7 +38,6 @@ export default function BrochureEnquiryPopup({
 
     const viewport = window.visualViewport;
     function resizeDialog() {
-      if (!dialog) return;
       if (!dialog) return;
       const height = viewport?.height ?? window.innerHeight;
       const top = viewport?.offsetTop ?? 0;
@@ -89,11 +86,6 @@ export default function BrochureEnquiryPopup({
       return;
     }
 
-    if (!consent) {
-      setError("Please provide consent to continue.");
-      return;
-    }
-
     submittingRef.current = true;
     setLoading(true);
 
@@ -108,8 +100,6 @@ export default function BrochureEnquiryPopup({
           fullName: fullName.trim(),
           phone: parsedPhone.number,
           email: email.trim(),
-          configuration,
-          consent,
         }),
       });
 
@@ -283,56 +273,6 @@ export default function BrochureEnquiryPopup({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="brochure-configuration"
-              className="mb-2 block text-sm font-semibold"
-            >
-              Preferred Configuration
-            </label>
-
-            <select
-              id="brochure-configuration"
-              value={configuration}
-              onChange={(e) =>
-                setConfiguration(e.target.value)
-              }
-              className={inputClass}
-            >
-              <option value="">Select configuration</option>
-              <option value="1 BHK">1 BHK</option>
-              <option value="2 BHK">2 BHK</option>
-              <option value="3 BHK">3 BHK</option>
-              <option value="3.5 BHK">3.5 BHK</option>
-              <option value="4 BHK">4 BHK</option>
-              <option value="5 BHK">5 BHK</option>
-              <option value="6+ BHK">6+ BHK</option>
-              <option value="Villa">Villa</option>
-              <option value="Plot">Plot</option>
-              <option value="Commercial">Commercial</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5DFD3] bg-white p-3">
-
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) =>
-                setConsent(e.target.checked)
-              }
-              required
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
-            />
-
-            <span className="text-xs leading-relaxed text-[#41465A]">
-              I agree to be contacted by RAON ESTATE
-              regarding this property and my enquiry.
-            </span>
-
-          </label>
-
         </fieldset>
 
         {error && (
@@ -377,8 +317,7 @@ export default function BrochureEnquiryPopup({
         </button>
 
         <p className="text-center text-xs leading-relaxed text-[#687085]">
-          Your contact details will be used to assist
-          you with your property enquiry.
+          Your details will be used to process your brochure request.
         </p>
 
         <div className="border-t border-[#E5DFD3] pt-4 text-center">
