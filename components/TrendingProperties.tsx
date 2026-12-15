@@ -153,7 +153,7 @@ export default function TrendingProperties({ properties }: Props) {
       <div className="mx-auto w-full min-w-0 max-w-[1600px]">
         {/* SECTION HEADING */}
         <div className="mb-6 text-center sm:mb-10">
-          <h2 className="font-serif text-3xl font-bold min-[375px]:text-4xl text-[#1D1945] sm:text-5xl">
+          <h2 className="font-serif text-3xl font-bold min-[375px]:text-4xl text-foreground sm:text-5xl">
             Trending Properties
           </h2>
 
@@ -163,7 +163,7 @@ export default function TrendingProperties({ properties }: Props) {
             <span className="w-1/4 bg-[#F2D927]" />
           </div>
 
-          <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#687085] sm:text-base">
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Discover some of our most exciting property opportunities across India.
           </p>
         </div>
@@ -179,7 +179,7 @@ export default function TrendingProperties({ properties }: Props) {
               className={`min-h-11 min-w-0 rounded-full border px-1 py-3 text-xs min-[375px]:text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
                 activeCity === city.value
                   ? "border-[#087D23] bg-[#087D23] text-white shadow-lg"
-                  : "border-border-main bg-white text-[#1D1945] hover:border-[#087D23] hover:text-[#087D23]"
+                  : "border-border-main bg-card text-foreground hover:border-[#087D23] hover:text-[#087D23]"
               }`}
             >
               {city.name}
@@ -262,11 +262,9 @@ export default function TrendingProperties({ properties }: Props) {
                     key={property.id}
                     className="relative flex w-[92%] min-w-0 shrink-0 snap-start flex-col min-[375px]:w-[88%] sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)]"
                   >
-                    <div className="mb-2 self-start rounded-full bg-brand-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-navy">
-                      Trending
-                    </div>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-1">
                       <PropertyCard
+                        trending
                         property={{
                           ...property,
                           id: String(property.id),
@@ -305,7 +303,7 @@ export default function TrendingProperties({ properties }: Props) {
                       ? "Resume automatic scrolling"
                       : "Pause automatic scrolling"
                   }
-                  className="min-h-11 rounded-full border border-border-main bg-white px-4 py-3 text-xs font-semibold text-[#1D1945]"
+                  className="min-h-11 rounded-full border border-border-main bg-card px-4 py-3 text-xs font-semibold text-foreground"
                 >
                   {paused ? "Play" : "Pause"}
                 </button>
@@ -323,12 +321,12 @@ export default function TrendingProperties({ properties }: Props) {
           </>
         ) : (
           /* EMPTY STATE */
-          <div className="rounded-2xl border border-border-main bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
-            <h3 className="mb-3 font-serif text-2xl font-semibold text-[#1D1945]">
+          <div className="rounded-2xl border border-border-main bg-card px-4 py-10 text-center sm:px-6 sm:py-16">
+            <h3 className="mb-3 font-serif text-2xl font-semibold text-foreground">
               More Properties Coming Soon
             </h3>
 
-            <p className="mb-6 text-sm text-[#687085]">
+            <p className="mb-6 text-sm text-muted">
               Explore available properties or contact our team for upcoming
               projects.
             </p>

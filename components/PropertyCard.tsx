@@ -64,8 +64,10 @@ function formatLabel(value: string) {
 
 export default function PropertyCard({
   property,
+  trending = false,
 }: {
   property: Property;
+  trending?: boolean;
 }) {
   // ========================================
   // PROPERTY INFORMATION
@@ -190,59 +192,19 @@ export default function PropertyCard({
           )}
         </Link>
 
-        {/* IMAGE OVERLAY */}
+      </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/10"
-        />
-
-        {/* ========================================
-            TOP PROPERTY BADGES
-        ======================================== */}
-
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start gap-1.5 sm:inset-x-4 sm:top-4">
-
-          {/* PROPERTY TYPE */}
-
-          <span className="max-w-full break-words rounded-full bg-brand-yellow px-2 py-1.5 text-[10px] sm:px-3 sm:py-2 font-bold uppercase tracking-wide text-brand-navy shadow-md">
-            {typeLabel}
-          </span>
-
-          {/* BUILDER NAME */}
-
-          {builderName && (
-            <span className="max-w-full break-words rounded-full bg-brand-navy px-2 py-1.5 text-[10px] sm:px-3 sm:py-2 font-semibold uppercase tracking-wide text-white shadow-md">
-              {builderName}
-            </span>
+      {/* Integrated ribbon: no floating badge or price */}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-[#1D1945] px-4 py-3 text-xs font-semibold">
+        <span className="flex items-center gap-2 text-[#E4C477]">
+          {trending && (
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
+              <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
+            </svg>
           )}
-
-          {/* RERA NUMBER */}
-
-          {reraNumber && (
-            <span className="max-w-full break-all rounded-full bg-brand-green-dark px-2 py-1.5 text-[10px] sm:px-3 sm:py-2 font-semibold tracking-wide text-white shadow-md">
-              RERA: {reraNumber}
-            </span>
-          )}
-
-        </div>
-
-        {/* ========================================
-            FLOATING PRICE
-        ======================================== */}
-
-        <div className="pointer-events-none absolute bottom-4 right-3 z-10 max-w-[calc(100%_-_1.5rem)] sm:right-4">
-
-          <div className="rounded-full border border-white/80 bg-white px-4 py-2.5 text-right shadow-lg">
-
-            <p className="[overflow-wrap:anywhere] text-sm font-bold tabular-nums text-brand-navy sm:text-base">
-              {price}
-            </p>
-
-          </div>
-
-        </div>
-
+          {trending ? "Trending Property" : typeLabel}
+        </span>
+        {builderName && <span className="min-w-0 break-words text-white">{builderName}</span>}
       </div>
 
       {/* ========================================
@@ -251,11 +213,17 @@ export default function PropertyCard({
 
       <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5 lg:p-6">
 
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+          <span>{typeLabel}</span>
+          {possession && <span>· {possessionLabel}</span>}
+        </div>
+        {reraNumber && <p className="mb-2 break-all text-[10px] text-muted">RERA: {reraNumber}</p>}
+
         {/* PROPERTY TITLE */}
 
         <Link href={propertyHref}>
 
-          <h3 className="[overflow-wrap:anywhere] font-serif text-xl sm:min-h-[52px] font-semibold leading-snug text-brand-navy transition-colors hover:text-brand-green-dark sm:text-2xl">
+          <h3 className="[overflow-wrap:anywhere] font-serif text-xl font-semibold leading-snug text-foreground transition-colors hover:text-brand-green-dark sm:text-2xl">
             {property.title}
           </h3>
 
@@ -291,68 +259,14 @@ export default function PropertyCard({
           </div>
         )}
 
-        {/* ========================================
-            PROPERTY CONFIGURATION
-        ======================================== */}
-
-        {configuration && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <span className="max-w-full [overflow-wrap:anywhere] rounded-md border border-border-main bg-background px-3 py-1.5 text-xs font-medium text-brand-navy">
-              {configuration}
-            </span>
-          </div>
-        )}
-
-        {/* ========================================
-            PROPERTY SPECIFICATIONS
-        ======================================== */}
-
-        <div className="mt-auto pt-4 sm:pt-6">
-
-          <div className="grid grid-cols-3 divide-x divide-border-main border-y border-border-main py-3 text-center sm:py-5">
-
-            {/* DIMENSIONS */}
-
-            <div className="min-w-0 px-1.5">
-
-              <p className="mb-2 text-[9px] font-medium uppercase tracking-wide text-muted sm:text-[10px]">
-                Dimensions
-              </p>
-
-              <p className="[overflow-wrap:anywhere] text-xs font-semibold leading-relaxed text-brand-navy sm:text-sm">
-                {area}
-              </p>
-
+        <div className="mt-auto pt-5">
+          <div className="border-y border-border-main py-4">
+            <p className="text-xs text-muted">Price</p>
+            <p className="mt-1 break-words text-xl font-bold tabular-nums text-foreground">{price}</p>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium text-foreground">
+              {configuration && <span className="rounded-md border border-border-main bg-background px-2.5 py-1.5">{configuration}</span>}
+              <span className="rounded-md border border-border-main bg-background px-2.5 py-1.5">{area === "On Request" ? "Size on Request" : area}</span>
             </div>
-
-            {/* POSSESSION */}
-
-            <div className="min-w-0 px-1.5">
-
-              <p className="mb-2 text-[9px] font-medium uppercase tracking-wide text-muted sm:text-[10px]">
-                Possession
-              </p>
-
-              <p className="[overflow-wrap:anywhere] text-xs font-semibold leading-relaxed text-brand-navy sm:text-sm">
-                {possessionLabel}
-              </p>
-
-            </div>
-
-            {/* PROPERTY TYPE */}
-
-            <div className="min-w-0 px-1.5">
-
-              <p className="mb-2 text-[9px] font-medium uppercase tracking-wide text-muted sm:text-[10px]">
-                Type
-              </p>
-
-              <p className="[overflow-wrap:anywhere] text-xs font-semibold leading-relaxed text-brand-navy sm:text-sm">
-                {typeLabel}
-              </p>
-
-            </div>
-
           </div>
 
           {/* ========================================
@@ -365,7 +279,7 @@ export default function PropertyCard({
 
             <Link
               href={propertyHref}
-              className="flex min-h-12 items-center justify-center rounded-full border border-brand-green-dark px-2 py-3 text-center text-xs font-semibold text-brand-green-dark transition-all duration-300 hover:bg-brand-green-dark hover:text-white sm:text-sm"
+              className="flex min-h-12 items-center justify-center rounded-lg border border-[#1D1945] bg-[#1D1945] px-2 py-3 text-center text-xs font-semibold text-white transition-colors hover:bg-[#34305b] sm:text-sm"
             >
               View Details
             </Link>
