@@ -1,5 +1,5 @@
-
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -8,21 +8,52 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Our Builders & Developers | RAON ESTATE",
   description:
-    "Explore our network of real estate builders and developers across Goa, Hyderabad and Bangalore.",
+    "Explore leading real estate builders and developers across Goa, Hyderabad and Bangalore.",
 };
 
 type Builder = {
   id: string;
   name: string;
+  logo_url: string | null;
 };
 
-export default async function BuildersPage() {
+type PageProps = {
+  searchParams: Promise<{
+    search?: string | string[];
+  }>;
+};
 
-  // Fetch all active builders from Supabase
+function safeLogo(value: string | null) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function BuildersPage({
+  searchParams,
+}: PageProps) {
+  const params = await searchParams;
+
+  const search =
+    typeof params.search === "string"
+      ? params.search.trim().slice(0, 100)
+      : "";
+
+  // FETCH ACTIVE BUILDERS
 
   const { data, error } = await supabase
     .from("builders")
-    .select("id, name")
+    .select("id, name, logo_url")
     .eq("is_active", true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
@@ -30,248 +61,404 @@ export default async function BuildersPage() {
   const builders: Builder[] = data ?? [];
 
   if (error) {
-    console.error("Error fetching builders:", error.message);
+    console.error(
+      "Error fetching builders:",
+      error.message
+    );
   }
 
-  return (
-    <main className="min-h-screen bg-background px-5 pb-24 pt-10 font-sans text-foreground sm:px-8 lg:px-12">
+  // SEARCH BUILDERS
 
+  const filteredBuilders = builders.filter(
+    (builder) =>
+      builder.name
+        .toLowerCase()
+        .includes(search.toLowerCase())
+  );
+
+  // FETCH PROJECT COUNTS
+
+  const projectCounts = new Map<
+    string,
+    number | null
+  >();
+
+  await Promise.all(
+    filteredBuilders.map(async (builder) => {
+      try {
+        const { count, error: countError } =
+          await supabase
+            .from("properties")
+            .select("id", {
+              count: "exact",
+              head: true,
+            })
+            .eq("builder_id", builder.id)
+            .eq("listing_type", "buy")
+            .eq("status", "available");
+
+        projectCounts.set(
+          builder.id,
+          countError ? null : count ?? 0
+        );
+      } catch {
+        projectCounts.set(builder.id, null);
+      }
+    })
+  );
+
+  return (
+    <main className="min-h-dvh bg-background px-4 pb-16 pt-6 font-sans text-[#1D1945] sm:px-8 sm:pb-24 sm:pt-10 lg:px-12">
       <div className="mx-auto max-w-7xl">
 
         {/* BREADCRUMB */}
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-10 flex items-center gap-3 text-sm text-muted"
+          className="mb-8 flex items-center gap-3 text-sm text-[#687085]"
         >
           <Link
             href="/"
-            className="transition-colors hover:text-champagne"
+            className="transition-colors hover:text-[#087D23]"
           >
             Home
           </Link>
 
           <span>/</span>
 
-          <span className="text-foreground">
+          <span
+            aria-current="page"
+            className="font-medium text-[#1D1945]"
+          >
             Our Builders
           </span>
         </nav>
 
         {/* PAGE HEADER */}
 
-        <header className="mb-14 text-center sm:mb-16">
-
-          <p className="mb-4 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
+        <header className="mb-8 text-center sm:mb-12">
+          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-[#087D23] sm:text-xs">
             Our Developer Network
           </p>
 
-          <h1 className="mb-6 font-serif text-4xl leading-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mb-5 font-serif text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
             Builders & Developers
           </h1>
 
-          <div className="mx-auto mb-6 h-px w-16 bg-champagne" />
+          <div className="mx-auto mb-6 flex h-1 w-24 overflow-hidden rounded-full">
+            <span className="w-1/4 bg-[#FF0808]" />
+            <span className="w-2/4 bg-[#12B51C]" />
+            <span className="w-1/4 bg-[#F2D927]" />
+          </div>
 
-          <p className="mx-auto max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            Discover exceptional properties from our network
-            of real estate developers across Goa, Hyderabad
-            and Bangalore.
+          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#687085] sm:text-base">
+            Discover exceptional properties from
+            our network of real estate developers
+            across Hyderabad, Goa and Bangalore.
           </p>
 
           {!error && (
-            <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-champagne/30 bg-champagne/10 px-5 py-2.5 text-sm text-champagne">
-              {builders.length} Developers
-            </div>
+            <p className="mt-5 text-sm font-semibold text-[#087D23]">
+              {builders.length}{" "}
+              {builders.length === 1
+                ? "Developer"
+                : "Developers"}
+            </p>
           )}
-
         </header>
+
+        {/* SEARCH BAR */}
+
+        {!error && builders.length > 0 && (
+          <div className="mb-8">
+            <form
+              action="/builders"
+              method="GET"
+              role="search"
+              className="mx-auto flex max-w-xl flex-wrap gap-2 rounded-xl border border-border-main bg-white p-2 shadow-sm"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  className="shrink-0 text-[#687085]"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-4-4" />
+                </svg>
+
+                <input
+                  type="search"
+                  name="search"
+                  aria-label="Search builders"
+                  placeholder="Search builder name..."
+                  defaultValue={search}
+                  maxLength={100}
+                  className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="min-h-11 rounded-lg bg-[#1D1945] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
+              >
+                Search
+              </button>
+            </form>
+
+            {search && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-[#687085]">
+                <span>
+                  Showing {filteredBuilders.length} of{" "}
+                  {builders.length} developers
+                </span>
+
+                <Link
+                  href="/builders"
+                  className="font-semibold text-[#087D23] underline underline-offset-4"
+                >
+                  Clear Search
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ERROR STATE */}
 
         {error ? (
-
-          <div className="rounded-2xl border border-border-main bg-card p-12 text-center">
-
+          <div className="rounded-2xl border border-border-main bg-white p-8 text-center sm:p-12">
             <h2 className="mb-4 font-serif text-2xl">
               Unable to Load Builders
             </h2>
 
-            <p className="mb-6 text-muted">
-              Please refresh the page or contact our team
-              for assistance.
+            <p className="mb-6 text-sm text-[#687085]">
+              Please refresh the page or contact
+              our team for assistance.
             </p>
 
             <Link
               href="/contact"
-              className="inline-flex rounded-lg bg-champagne px-6 py-3 text-sm font-semibold text-charcoal"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#087D23] px-6 py-3 text-sm font-semibold text-white"
             >
               Contact Us
             </Link>
-
           </div>
 
         ) : builders.length === 0 ? (
 
           /* EMPTY STATE */
 
-          <div className="rounded-2xl border border-border-main bg-card p-12 text-center">
-
+          <div className="rounded-2xl border border-border-main bg-white p-8 text-center sm:p-12">
             <h2 className="mb-4 font-serif text-2xl">
               More Developers Coming Soon
             </h2>
 
-            <p className="mb-6 text-muted">
-              Explore our available properties while we
-              expand our developer network.
+            <p className="mb-6 text-sm text-[#687085]">
+              Explore our available properties while
+              we expand our developer network.
             </p>
 
             <Link
               href="/properties"
-              className="inline-flex rounded-lg bg-champagne px-6 py-3 text-sm font-semibold text-charcoal"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#087D23] px-6 py-3 text-sm font-semibold text-white"
             >
               Explore Properties
             </Link>
+          </div>
 
+        ) : filteredBuilders.length === 0 ? (
+
+          /* NO SEARCH RESULTS */
+
+          <div className="rounded-2xl border border-border-main bg-white p-8 text-center">
+            <h2 className="mb-3 font-serif text-2xl">
+              No Matching Builders
+            </h2>
+
+            <p className="mb-5 text-sm text-[#687085]">
+              Try searching for another developer.
+            </p>
+
+            <Link
+              href="/builders"
+              className="inline-flex min-h-11 items-center rounded-lg bg-[#1D1945] px-6 text-sm font-semibold text-white"
+            >
+              View All Builders
+            </Link>
           </div>
 
         ) : (
 
           /* BUILDERS GRID */
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
 
-            {builders.map((builder) => (
+            {filteredBuilders.map((builder) => {
+              const logo = safeLogo(
+                builder.logo_url
+              );
 
-              <Link
-                key={builder.id}
-                href={`/properties?builder=${encodeURIComponent(builder.name)}`}
-                className="group flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-border-main bg-card p-7 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-champagne hover:shadow-xl"
-              >
+              const count =
+                projectCounts.get(builder.id) ??
+                null;
 
-                {/* BUILDING ICON */}
+              return (
+                <Link
+                  key={builder.id}
+                  href={`/properties?builder=${encodeURIComponent(
+                    builder.name
+                  )}`}
+                  className="group relative flex min-h-[230px] min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-border-main bg-white p-3 text-center shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-[#087D23] sm:min-h-[300px] sm:p-6"
+                >
 
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-champagne/30 bg-champagne/10 text-champagne transition-colors duration-300 group-hover:bg-champagne group-hover:text-charcoal">
+                  {/* TOP ACCENT */}
 
-                  <svg
-                    width="32"
-                    height="32"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <span
                     aria-hidden="true"
-                  >
-                    <path d="M3 21h18" />
-                    <path d="M5 21V7l8-4v18" />
-                    <path d="M13 9h6v12" />
-                    <path d="M9 9v1" />
-                    <path d="M9 13v1" />
-                    <path d="M9 17v1" />
-                    <path d="M16 13h1" />
-                    <path d="M16 17h1" />
-                  </svg>
+                    className="absolute inset-x-0 top-0 h-0.5 origin-center scale-x-0 bg-[#087D23] transition-transform group-hover:scale-x-100"
+                  />
 
-                </div>
+                  {/* ORIGINAL BUILDER LOGO */}
 
-                {/* BUILDER NAME */}
+                  <div className="relative mb-4 flex h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-white sm:mb-6 sm:h-28">
 
-                <h2 className="break-words font-serif text-xl leading-snug transition-colors group-hover:text-champagne sm:text-2xl">
+                    {logo ? (
+                      <Image
+                        src={logo}
+                        alt={`${builder.name} logo`}
+                        fill
+                        unoptimized
+                        draggable={false}
+                        sizes="(max-width: 640px) 45vw, 240px"
+                        className="object-contain p-2 sm:p-3"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#F7F4ED] font-serif text-3xl font-bold text-[#1D1945]">
+                        {builder.name
+                          .charAt(0)
+                          .toUpperCase()}
+                      </div>
+                    )}
 
-                  {builder.name}
+                  </div>
 
-                </h2>
+                  {/* BUILDER NAME */}
 
-                <div className="my-5 h-px w-10 bg-champagne/60 transition-all duration-300 group-hover:w-16" />
+                  <h2 className="flex min-h-10 w-full items-center justify-center font-serif text-sm font-semibold leading-snug [overflow-wrap:anywhere] transition-colors group-hover:text-[#087D23] sm:min-h-12 sm:text-xl">
+                    {builder.name}
+                  </h2>
 
-                {/* EXPLORE PROJECTS */}
+                  {/* PROJECT COUNT */}
 
-                <span className="mt-auto inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-champagne">
+                  <div className="mt-3">
+                    {count === null ? (
+                      <span className="text-xs text-[#687085]">
+                        Explore listings
+                      </span>
+                    ) : count > 0 ? (
+                      <span className="inline-flex rounded-full bg-[#E3F6E7] px-3 py-1 text-[10px] font-semibold text-[#087D23] sm:text-xs">
+                        {count}{" "}
+                        {count === 1
+                          ? "Available Project"
+                          : "Available Projects"}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[#687085]">
+                        No available projects
+                      </span>
+                    )}
+                  </div>
 
-                  Explore Projects
+                  {/* DIVIDER */}
 
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
+                  <div className="my-4 h-px w-10 bg-[#087D23]/30 transition-all group-hover:w-16" />
 
-                </span>
+                  {/* VIEW PROJECTS */}
 
-              </Link>
+                  <span className="mt-auto flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#F7F4ED] px-2 py-2 text-[11px] font-semibold text-[#1D1945] transition-colors group-hover:bg-[#087D23] group-hover:text-white sm:min-h-11 sm:text-sm">
+                    View Projects
 
-            ))}
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 transition-transform group-hover:translate-x-1"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </span>
+
+                </Link>
+              );
+            })}
 
           </div>
-
         )}
 
         {/* CONTACT SECTION */}
 
-        <section className="mt-20 overflow-hidden rounded-2xl bg-charcoal px-6 py-14 text-center text-warm-white sm:px-12 sm:py-16">
+        <section className="mt-12 overflow-hidden rounded-2xl bg-[#1D1945] px-5 py-10 text-center text-white sm:mt-20 sm:px-12 sm:py-16">
 
-          <p className="mb-4 text-xs uppercase tracking-[0.25em] text-champagne">
+          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2D927] sm:text-xs">
             Personalised Property Assistance
           </p>
 
-          <h2 className="mb-5 font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">
+          <h2 className="mb-5 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-5xl">
             Find the Right Project for You
           </h2>
 
-          <p className="mx-auto mb-8 max-w-xl text-sm leading-relaxed text-white/60 sm:text-base">
-
-            Looking for a particular developer or project?
-            Connect with our team for property recommendations,
-            pricing, availability and site visits.
-
+          <p className="mx-auto mb-8 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
+            Looking for a particular developer or
+            project? Connect with our team for
+            property recommendations, pricing,
+            availability and site visits.
           </p>
 
-          <div className="flex flex-col justify-center gap-4 sm:flex-row">
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
 
             <Link
               href="/properties"
-              className="inline-flex items-center justify-center rounded-lg bg-champagne px-8 py-4 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#087D23] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-[#1D1945]"
             >
               Explore All Properties
             </Link>
 
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center rounded-lg border border-white/30 px-8 py-4 text-sm font-medium text-white transition-colors hover:border-champagne hover:text-champagne"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/30 px-7 py-3 text-sm font-semibold text-white transition-colors hover:border-[#F2D927] hover:text-[#F2D927]"
             >
               Contact Our Team
             </Link>
 
           </div>
-
         </section>
 
         {/* BACK TO HOME */}
 
-        <div className="mt-10 text-center">
-
+        <div className="mt-8 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-champagne"
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-[#687085] transition-colors hover:text-[#087D23]"
           >
             ← Back to Home
           </Link>
-
         </div>
 
       </div>
-
     </main>
   );
 }

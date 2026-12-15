@@ -3,6 +3,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import InternationalPhoneInput from "@/components/InternationalPhoneInput";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 
 const locations = [
   {
@@ -20,13 +22,15 @@ const locations = [
 ];
 
 const inputClass =
-  "w-full rounded-lg border border-border-main bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:border-champagne focus:ring-1 focus:ring-champagne";
+  "block min-h-12 w-full min-w-0 rounded-lg border border-border-main bg-background px-3 py-3 text-base sm:px-4 lg:text-sm text-foreground outline-none transition-all focus:border-champagne focus:ring-1 focus:ring-champagne";
 
 const labelClass =
   "mb-2 block text-xs font-medium uppercase tracking-wider text-foreground/60";
 
 export default function ContactPage() {
   const submittingRef = useRef(false);
+  const [country, setCountry] = useState<CountryCode>("IN");
+  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +44,7 @@ export default function ContactPage() {
   ) => {
     e.preventDefault();
 
-    if (submittingRef.current) return;
+    if (submittingRef.current || success) return;
     submittingRef.current = true;
 
     setLoading(true);
@@ -51,7 +55,7 @@ export default function ContactPage() {
     const data = {
       name: String(formData.get("name") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim(),
-      phone: String(formData.get("phone") ?? "").trim(),
+      phone: phone.trim(),
       message: String(formData.get("message") ?? "").trim(),
     };
 
@@ -65,6 +69,16 @@ export default function ContactPage() {
         setError("Please complete all required fields.");
         return;
       }
+
+      const parsedPhone = parsePhoneNumberFromString(data.phone, {
+        defaultCountry: country,
+        extract: false,
+      });
+      if (!parsedPhone?.isValid() || parsedPhone.country !== country || parsedPhone.ext) {
+        setError("Please enter a valid phone number for your selected country.");
+        return;
+      }
+      data.phone = parsedPhone.number;
 
       const response = await fetch("/api/contact", {
         method: "POST",
@@ -102,7 +116,7 @@ export default function ContactPage() {
   // ========================================
 
   return (
-    <main className="min-h-screen bg-background px-5 pb-24 pt-10 font-sans text-foreground sm:px-8 sm:pt-14">
+    <main className="min-h-dvh min-w-0 bg-background px-4 pb-24 pt-6 font-sans text-foreground sm:px-8 sm:pt-14">
 
       {/*
         GLOBAL NAVBAR
@@ -111,7 +125,7 @@ export default function ContactPage() {
         app/layout.tsx.
       */}
 
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto w-full min-w-0 max-w-7xl">
 
         {/* ========================================
             BREADCRUMB
@@ -119,7 +133,7 @@ export default function ContactPage() {
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-10 flex items-center gap-2 text-sm text-foreground/60"
+          className="mb-6 flex flex-wrap items-center gap-2 sm:mb-10 text-sm text-foreground/60"
         >
 
           <Link
@@ -141,7 +155,7 @@ export default function ContactPage() {
             PAGE HEADER
         ======================================== */}
 
-        <header className="mb-14 text-center sm:mb-16">
+        <header className="mb-8 text-center sm:mb-16">
 
           <p className="mb-4 text-xs font-medium uppercase tracking-[0.3em] text-champagne sm:text-sm">
 
@@ -149,7 +163,7 @@ export default function ContactPage() {
 
           </p>
 
-          <h1 className="mb-6 font-serif text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
+          <h1 className="mb-4 font-serif text-3xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
 
             Contact Us
 
@@ -171,13 +185,13 @@ export default function ContactPage() {
             CONTACT INFORMATION AND FORM
         ======================================== */}
 
-        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border-main bg-card shadow-xl lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-border-main bg-card shadow-xl lg:grid-cols-2">
 
           {/* ========================================
               LEFT SIDE - CONTACT INFORMATION
           ======================================== */}
 
-          <section className="bg-charcoal p-7 text-warm-white sm:p-10 lg:p-14">
+          <section className="min-w-0 bg-charcoal p-4 text-warm-white sm:p-10 lg:p-14">
 
             <p className="mb-3 text-xs uppercase tracking-[0.25em] text-brand-yellow">
 
@@ -185,13 +199,13 @@ export default function ContactPage() {
 
             </p>
 
-            <h2 className="mb-5 font-serif text-3xl leading-tight sm:text-4xl">
+            <h2 className="mb-4 font-serif text-2xl leading-tight sm:text-4xl">
 
-              Let's Find Your Dream Property
+              Let&apos;s Find Your Dream Property
 
             </h2>
 
-            <p className="mb-10 text-sm leading-relaxed text-white/60 sm:text-base">
+            <p className="mb-6 text-sm leading-relaxed text-white/80 sm:mb-10 sm:text-base">
 
               Connect with our real estate specialists
               for personalised property recommendations,
@@ -209,13 +223,13 @@ export default function ContactPage() {
 
             </h3>
 
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
 
               {locations.map((location) => (
 
                 <div
                   key={location.city}
-                  className="flex items-start gap-4"
+                  className="flex min-w-0 items-start gap-3 sm:gap-4"
                 >
 
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
@@ -248,7 +262,7 @@ export default function ContactPage() {
 
                     </h4>
 
-                    <p className="text-sm text-white/60">
+                    <p className="text-sm text-white/80">
 
                       {location.description}
 
@@ -266,11 +280,11 @@ export default function ContactPage() {
                 CONTACT DETAILS
             ======================================== */}
 
-            <div className="mt-10 space-y-6 border-t border-white/15 pt-8">
+            <div className="mt-10 space-y-4 sm:space-y-6 border-t border-white/15 pt-8">
 
               {/* PHONE */}
 
-              <div className="flex items-start gap-4">
+              <div className="flex min-w-0 items-start gap-3 sm:gap-4">
 
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
@@ -315,7 +329,7 @@ export default function ContactPage() {
 
               {/* EMAIL */}
 
-              <div className="flex items-start gap-4">
+              <div className="flex min-w-0 items-start gap-3 sm:gap-4">
 
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
@@ -355,7 +369,7 @@ export default function ContactPage() {
 
                   <a
                     href="mailto:raonestate@gmail.com"
-                    className="break-all text-base text-white transition-colors hover:text-brand-yellow"
+                    className="[overflow-wrap:anywhere] text-base text-white transition-colors hover:text-brand-yellow"
                   >
 
                     raonestate@gmail.com
@@ -368,7 +382,7 @@ export default function ContactPage() {
 
               {/* WEBSITE */}
 
-              <div className="flex items-start gap-4">
+              <div className="flex min-w-0 items-start gap-3 sm:gap-4">
 
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 text-brand-yellow">
 
@@ -426,7 +440,7 @@ export default function ContactPage() {
                 DIRECT CONTACT BUTTONS
             ======================================== */}
 
-            <div className="mt-10 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:mt-10">
 
               <a
                 href="tel:+916305370324"
@@ -458,13 +472,13 @@ export default function ContactPage() {
               RIGHT SIDE - CONTACT FORM
           ======================================== */}
 
-          <section className="bg-card p-7 sm:p-10 lg:p-14">
+          <section className="min-w-0 bg-card p-4 sm:p-10 lg:p-14">
 
             {success ? (
 
               <div
                 role="status"
-                className="flex min-h-[500px] flex-col items-center justify-center text-center"
+                className="flex min-h-[280px] sm:min-h-[500px] flex-col items-center justify-center text-center"
               >
 
                 <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-500/10 text-green-600">
@@ -527,6 +541,8 @@ export default function ContactPage() {
                   onClick={() => {
                     setSuccess(false);
                     setError(null);
+                    setPhone("");
+                    setCountry("IN");
                   }}
                   className="mt-6 text-sm text-champagne underline underline-offset-4"
                 >
@@ -542,16 +558,16 @@ export default function ContactPage() {
               <form
                 onSubmit={handleSubmit}
                 aria-busy={loading}
-                className="space-y-6"
+                className="space-y-4 sm:space-y-6"
               >
 
                 {/* FORM HEADER */}
 
-                <div className="mb-8">
+                <div className="mb-5 sm:mb-8">
 
                   <p className="mb-3 text-xs uppercase tracking-[0.2em] text-champagne">
 
-                    We're Here to Help
+                    We&apos;re Here to Help
 
                   </p>
 
@@ -585,6 +601,7 @@ export default function ContactPage() {
 
                 )}
 
+                <fieldset disabled={loading} className="min-w-0 space-y-4 sm:space-y-6">
                 {/* FULL NAME */}
 
                 <div>
@@ -614,7 +631,7 @@ export default function ContactPage() {
 
                 {/* EMAIL AND PHONE */}
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-1 gap-4">
 
                   <div>
 
@@ -651,16 +668,13 @@ export default function ContactPage() {
 
                     </label>
 
-                    <input
+                    <InternationalPhoneInput
                       id="phone"
-                      type="tel"
-                      name="phone"
-                      autoComplete="tel"
-                      inputMode="tel"
-                      placeholder="+91 98765 43210"
-                      required
-                      maxLength={30}
-                      className={inputClass}
+                      country={country}
+                      onCountryChange={setCountry}
+                      value={phone}
+                      onChange={setPhone}
+                      disabled={loading}
                     />
 
                   </div>
@@ -684,7 +698,7 @@ export default function ContactPage() {
                     id="message"
                     name="message"
                     required
-                    rows={6}
+                    rows={4}
                     maxLength={2000}
                     placeholder="Tell us about your preferred location, property type, budget or any other requirements..."
                     className={`${inputClass} resize-y`}
@@ -692,12 +706,14 @@ export default function ContactPage() {
 
                 </div>
 
+                </fieldset>
+
                 {/* SUBMIT BUTTON */}
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-brand-green-dark px-6 py-4 text-sm font-semibold uppercase tracking-widest text-white transition-all duration-300 hover:bg-charcoal hover:text-warm-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-brand-green-dark px-3 py-4 text-sm font-semibold uppercase tracking-wider text-white transition-all duration-300 hover:bg-charcoal hover:text-warm-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
 
                   {loading && (
@@ -757,7 +773,7 @@ export default function ContactPage() {
             EXPLORE PROPERTIES CTA
         ======================================== */}
 
-        <section className="mt-16 rounded-xl border border-border-main bg-card px-6 py-12 text-center sm:px-10">
+        <section className="mt-8 rounded-xl border border-border-main bg-card px-4 py-8 sm:mt-16 sm:py-12 text-center sm:px-10">
 
           <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
 
@@ -781,7 +797,7 @@ export default function ContactPage() {
 
           <Link
             href="/properties"
-            className="inline-flex items-center justify-center rounded-lg bg-charcoal px-8 py-4 text-sm font-medium uppercase tracking-wider text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-charcoal px-4 py-4 sm:w-auto sm:px-8 text-sm font-medium uppercase tracking-wider text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
           >
 
             Explore Properties

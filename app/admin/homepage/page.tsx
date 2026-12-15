@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -90,7 +91,7 @@ export default function HomepageManagement() {
   }
   function imageEditor(label: string, value: string, apply: (url: string) => void) {
     return <div className="space-y-3"><label className="block text-sm font-semibold">{label}<input className={input} value={value} onChange={e => apply(e.target.value)} placeholder="Image URL or /local-image.webp" /></label>
-      {value && safeUrl(value) && <img src={value} alt={label} className="max-h-56 w-full rounded-lg object-contain bg-slate-100" />}
+      {value && safeUrl(value) && <div className="relative h-56 w-full overflow-hidden rounded-lg bg-slate-100"><Image src={value} alt={label} fill unoptimized sizes="(max-width: 640px) 100vw, 1000px" className="object-contain" /></div>}
       <input aria-label={`Upload ${label}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file, apply);}} />
       <button type="button" className={button} onClick={() => apply("")}>Remove image</button></div>;
   }

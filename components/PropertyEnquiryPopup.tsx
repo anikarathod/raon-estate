@@ -43,7 +43,7 @@ const budgets = [
 ];
 
 const inputClass =
-  "w-full min-w-0 rounded-lg border border-[#DCE1EB] bg-white px-4 py-3 text-sm text-[#1D1945] outline-none transition-colors placeholder:text-[#9298A6] focus:border-[#087D23] focus:ring-1 focus:ring-[#087D23]";
+  "w-full min-w-0 rounded-lg border border-[#DCE1EB] bg-white min-h-12 px-3 py-3 text-base sm:px-4 sm:text-sm text-[#1D1945] outline-none transition-colors placeholder:text-[#9298A6] focus:border-[#087D23] focus:ring-1 focus:ring-[#087D23]";
 
 const labelClass =
   "mb-2 block text-xs font-semibold text-[#1D1945]";
@@ -108,6 +108,16 @@ export default function PropertyEnquiryPopup({
 
     if (!isOpen || !dialog) return;
 
+    const viewport = window.visualViewport;
+    function resizeDialog() {
+      if (!dialog) return;
+      const height = viewport?.height ?? window.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      dialog.style.setProperty("--popup-height", `${height}px`);
+      dialog.style.setProperty("--popup-compact-height", `${height * 0.78}px`);
+      dialog.style.setProperty("--popup-center", `${top + height / 2}px`);
+    }
+
     const previousOverflow =
       document.body.style.overflow;
 
@@ -116,9 +126,16 @@ export default function PropertyEnquiryPopup({
     if (!dialog.open) {
       dialog.showModal();
     }
+    resizeDialog();
+    viewport?.addEventListener("resize", resizeDialog);
+    viewport?.addEventListener("scroll", resizeDialog);
+    window.addEventListener("resize", resizeDialog);
 
     return () => {
 
+      viewport?.removeEventListener("resize", resizeDialog);
+      viewport?.removeEventListener("scroll", resizeDialog);
+      window.removeEventListener("resize", resizeDialog);
       document.body.style.overflow =
         previousOverflow;
 
@@ -299,10 +316,10 @@ export default function PropertyEnquiryPopup({
         closePopup();
 
       }}
-      className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-[900px] overflow-y-auto rounded-2xl border border-[#DCE1EB] bg-white p-0 text-[#1D1945] shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-auto top-[var(--popup-center,50dvh)] mx-auto my-0 -translate-y-1/2 max-h-[min(72dvh,var(--popup-compact-height,78dvh))] md:max-h-[calc(var(--popup-height,100dvh)_-_40px)] w-[calc(100%_-_40px)] max-w-[380px] md:max-w-[900px] overflow-y-auto overscroll-contain rounded-2xl border border-[#DCE1EB] bg-white p-0 text-[#1D1945] shadow-2xl backdrop:bg-black/45"
     >
 
-      <div className="relative">
+      <div className="relative min-w-0">
 
         {/* CLOSE BUTTON */}
 
@@ -311,7 +328,8 @@ export default function PropertyEnquiryPopup({
           onClick={closePopup}
           disabled={loading}
           aria-label="Close enquiry popup"
-          className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE1EB] bg-white text-2xl text-[#1D1945] shadow-md transition-colors hover:bg-[#1D1945] hover:text-white disabled:opacity-50"
+          autoFocus
+          className="sticky top-2 z-30 -mb-11 ml-auto mr-2 flex h-11 w-11 items-center justify-center rounded-full border border-[#DCE1EB] bg-white text-2xl text-[#1D1945] shadow-md transition-colors hover:bg-[#1D1945] hover:text-white disabled:opacity-50"
         >
           ×
         </button>
@@ -322,7 +340,7 @@ export default function PropertyEnquiryPopup({
              SUCCESS MESSAGE
           ================================== */
 
-          <div className="px-6 py-16 text-center sm:px-12">
+          <div className="px-4 py-12 text-center sm:px-12 sm:py-16 [overflow-wrap:anywhere]">
 
             <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#E3F6E7] text-4xl text-[#087D23]">
               ✓
@@ -365,7 +383,7 @@ export default function PropertyEnquiryPopup({
             <button
               type="button"
               onClick={closePopup}
-              className="rounded-lg bg-[#1D1945] px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
+              className="min-h-12 w-full rounded-lg bg-[#1D1945] px-5 py-4 sm:w-auto sm:px-8 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
             >
               Continue Exploring →
             </button>
@@ -374,13 +392,13 @@ export default function PropertyEnquiryPopup({
 
         ) : (
 
-          <div className="grid md:grid-cols-[0.85fr_1.15fr]">
+          <div className="grid min-w-0 grid-cols-1 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
 
             {/* ==================================
                 PROPERTY IMAGE AND INFORMATION
             ================================== */}
 
-            <div className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden bg-[#1D1945] p-6 text-white sm:p-8">
+            <div className="relative isolate flex min-h-[130px] min-w-0 flex-col justify-end overflow-hidden bg-[#1D1945] p-4 pr-14 text-white sm:p-8 md:min-h-[230px] md:pr-8">
 
               {image && (
 
@@ -403,7 +421,7 @@ export default function PropertyEnquiryPopup({
 
                 {/* OFFICIAL RAON ESTATE LOGO */}
 
-                <div className="mb-6 w-fit rounded-lg bg-white px-3 py-2 shadow-sm">
+                <div className="mb-3 w-fit rounded-lg bg-white px-2 py-1 sm:mb-6 sm:px-3 sm:py-2 shadow-sm">
 
                   <Image
                     src="/raon-logo.webp"
@@ -411,7 +429,7 @@ export default function PropertyEnquiryPopup({
                     width={1078}
                     height={1071}
                     unoptimized
-                    className="h-16 w-auto object-contain md:h-24"
+                    className="h-10 w-auto object-contain sm:h-16 md:h-24"
                   />
 
                 </div>
@@ -420,13 +438,13 @@ export default function PropertyEnquiryPopup({
                   Discover Your Dream Home
                 </p>
 
-                <h3 className="mb-3 break-words font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+                <h3 className="mb-2 [overflow-wrap:anywhere] font-serif text-2xl font-semibold leading-tight sm:text-4xl">
                   {propertyName}
                 </h3>
 
                 {displayLocation && (
 
-                  <div className="mb-5 flex items-center gap-2 text-sm text-white/85">
+                  <div className="mb-3 flex items-start gap-2 text-xs text-white/85 sm:text-sm [overflow-wrap:anywhere]">
 
                     <svg
                       width="18"
@@ -457,7 +475,7 @@ export default function PropertyEnquiryPopup({
 
                 {builderName && (
 
-                  <p className="mb-4 text-sm text-white/75">
+                  <p className="mb-3 text-xs text-white/75 sm:text-sm [overflow-wrap:anywhere]">
                     Developed by {builderName}
                   </p>
 
@@ -471,7 +489,7 @@ export default function PropertyEnquiryPopup({
                       Listed Price
                     </p>
 
-                    <p className="font-serif text-3xl font-semibold text-[#F2D927]">
+                    <p className="font-serif text-2xl font-semibold text-[#F2D927] sm:text-3xl [overflow-wrap:anywhere]">
                       {price}
                     </p>
 
@@ -519,7 +537,7 @@ export default function PropertyEnquiryPopup({
                 ENQUIRY FORM
             ================================== */}
 
-            <div className="bg-white p-6 sm:p-9">
+            <div className="min-w-0 bg-white p-4 sm:p-6 lg:p-9">
 
               <p className="mb-3 pr-8 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#087D23]">
                 Exclusive Property Enquiry
@@ -527,7 +545,7 @@ export default function PropertyEnquiryPopup({
 
               <h2
                 id={`property-enquiry-title-${uid}`}
-                className="mb-3 pr-5 font-serif text-3xl font-semibold leading-tight text-[#1D1945] sm:text-4xl"
+                className="mb-3 pr-5 font-serif text-2xl font-semibold leading-tight text-[#1D1945] sm:text-4xl"
               >
                 Interested in this property?
               </h2>
@@ -553,7 +571,7 @@ export default function PropertyEnquiryPopup({
 
                 <fieldset
                   disabled={loading}
-                  className="space-y-4 disabled:opacity-70"
+                  className="min-w-0 space-y-4 disabled:opacity-70"
                 >
 
                   {/* FULL NAME */}
@@ -634,7 +652,7 @@ export default function PropertyEnquiryPopup({
 
                   {/* CONFIGURATION AND BUDGET */}
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 grid-cols-1 gap-4 min-[480px]:grid-cols-2">
 
                     <div>
 
@@ -723,7 +741,7 @@ export default function PropertyEnquiryPopup({
                         setConsent(e.target.checked)
                       }
                       required
-                      className="mt-1 h-4 w-4 shrink-0 accent-[#087D23]"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
                     />
 
                     <span className="text-xs leading-relaxed text-[#687085]">
@@ -759,7 +777,7 @@ export default function PropertyEnquiryPopup({
 
                       <>
 
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                        <span className="h-4 w-4 motion-safe:animate-spin rounded-full border-2 border-white/30 border-t-white" />
 
                         Submitting Enquiry...
 
@@ -808,7 +826,7 @@ export default function PropertyEnquiryPopup({
                   type="button"
                   onClick={closePopup}
                   disabled={loading}
-                  className="mx-auto mt-4 block text-xs font-medium text-[#687085] underline underline-offset-4 transition-colors hover:text-[#087D23]"
+                  className="mx-auto mt-2 block min-h-11 px-3 text-xs font-medium text-[#687085] underline underline-offset-4 transition-colors hover:text-[#087D23]"
                 >
                   Continue browsing
                 </button>

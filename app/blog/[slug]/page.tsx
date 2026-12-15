@@ -1,0 +1,94 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import BlogContent from "@/components/BlogContent";
+import { supabase } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
+const site = "https://www.raonestate.in";
+type Props = { params: Promise<{ slug: string }> };
+type RelatedProperty = { id: string | number; title: string; slug: string; location_city: string; price_label: string | null; images: string[] | null };
+type RelatedArticle = { id: string; title: string; slug: string; cover_image: string | null; category: string };
+function safeImage(value: unknown) {
+  if (typeof value !== "string") return null;
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.href : null; } catch { return null; }
+}
+const cityLabel = (city: string) => city === "Bengaluru" ? "Bangalore" : city;
+const getArticle = cache(async (slug: string) => {
+  const { data, error } = await supabase.from("blogs").select("*").eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
+  if (error) { console.error("Blog load failed:", error.message); throw new Error("Unable to load article"); }
+  return data;
+});
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const article = await getArticle((await params).slug);
+  if (!article) return { title: "Article not found | RAON ESTATE", robots: { index: false, follow: false } };
+  const title = article.seo_title || article.title;
+  const description = article.seo_description || article.excerpt || `Read ${article.title} on the RAON ESTATE Journal.`;
+  const url = `${site}/blog/${encodeURIComponent(article.slug)}`;
+  const image = safeImage(article.cover_image);
+  return { title, description, alternates: { canonical: url }, openGraph: { type: "article", title, description, url, siteName: "RAON ESTATE", publishedTime: article.published_at, authors: [article.author], ...(image ? { images: [image] } : {}) }, twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) } };
+}
+function Cover({ src, alt, hero = false }: { src: unknown; alt: string; hero?: boolean }) {
+  const image = safeImage(src);
+  return <div className={`relative overflow-hidden rounded-xl bg-brand-navy ${hero ? "aspect-[16/10] sm:aspect-video" : "aspect-[4/3]"}`}>
+    {image ? <Image src={image} alt={alt} fill unoptimized priority={hero} sizes={hero ? "(max-width: 1024px) 100vw, 1000px" : "(max-width: 640px) 100vw, 400px"} className={hero ? "object-cover" : "object-contain bg-white"}/> : <div className="flex h-full items-center justify-center p-4 text-center font-serif text-xl text-white">RAON ESTATE</div>}
+  </div>;
+}
+export default async function ArticlePage({ params }: Props) {
+  const article = await getArticle((await params).slug);
+  if (!article) notFound();
+  const url = `${site}/blog/${encodeURIComponent(article.slug)}`;
+  const content = String(article.content ?? "");
+  const minutes = Math.max(1, Math.ceil(content.trim().split(/\s+/).filter(Boolean).length / 200));
+  const ids: string[] = Array.isArray(article.related_property_ids) ? article.related_property_ids.filter((id: unknown): id is string => typeof id === "string").slice(0, 12) : [];
+  const [propertyResult, articleResult] = await Promise.all([
+    ids.length ? supabase.from("properties").select("id,title,slug,location_city,price_label,images").in("id", ids).eq("listing_type", "buy").eq("status", "available").limit(12) : Promise.resolve({ data: [], error: null }),
+    supabase.from("blogs").select("id,title,slug,cover_image,category").eq("status", "published").lte("published_at", new Date().toISOString()).eq("city", article.city).neq("id", article.id).order("published_at", { ascending: false }).limit(3),
+  ]);
+  if (propertyResult.error) console.error("Related properties:", propertyResult.error.message);
+  if (articleResult.error) console.error("Related articles:", articleResult.error.message);
+  const properties: RelatedProperty[] = propertyResult.data ?? [];
+  const related: RelatedArticle[] = articleResult.data ?? [];
+  const gallery = [...new Set<string>((Array.isArray(article.images) ? article.images : []).map(safeImage).filter((value: string | null): value is string => Boolean(value)))].filter(src => src !== safeImage(article.cover_image));
+  const share = [ { name: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${article.title}\n${url}`)}` }, { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` }, { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` } ];
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: article.title,
+    description: article.seo_description || article.excerpt || article.title,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    datePublished: article.published_at,
+    dateModified: article.updated_at || article.published_at,
+    author: { "@type": article.author === "RAON ESTATE" ? "Organization" : "Person", name: article.author || "RAON ESTATE" },
+    publisher: { "@type": "Organization", name: "RAON ESTATE", url: site, logo: { "@type": "ImageObject", url: `${site}/raon-logo.webp` } },
+    ...(safeImage(article.cover_image) ? { image: [safeImage(article.cover_image)] } : {}),
+    inLanguage: "en-IN",
+  };
+  return <main className="min-h-dvh bg-background text-foreground">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
+      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap gap-2 text-sm text-foreground/60"><Link href="/">Home</Link><span>/</span><Link href="/blog">Blog</Link><span>/</span><span aria-current="page" className="break-words">{article.title}</span></nav>
+      <article className="min-w-0">
+        <header className="mx-auto mb-8 max-w-4xl text-center">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-brand-green-dark">{cityLabel(article.city)} · {article.category}</p>
+          <h1 className="font-serif text-3xl font-semibold leading-tight text-brand-navy [overflow-wrap:anywhere] sm:text-5xl">{article.title}</h1>
+          {article.excerpt && <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-foreground/70 sm:text-lg">{article.excerpt}</p>}
+          <p className="mt-5 text-sm text-foreground/60">{article.author} · <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-IN", {day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"})}</time> · {minutes} min read</p>
+        </header>
+        <Cover src={article.cover_image} alt={article.title} hero />
+        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border-main bg-white p-5 sm:p-10">
+          <BlogContent content={content}/>
+          {Array.isArray(article.tags) && article.tags.length > 0 && <div className="mt-8 flex flex-wrap gap-2 border-t border-border-main pt-5">{article.tags.map((tag: string, i: number) => <span key={`${tag}-${i}`} className="rounded-full bg-background px-3 py-1 text-xs">{tag}</span>)}</div>}
+          <div className="mt-8 border-t border-border-main pt-5"><h2 className="mb-3 font-semibold text-brand-navy">Share this article</h2><div className="flex flex-wrap gap-2">{share.map(item => <a key={item.name} href={item.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-border-main px-4 text-sm font-semibold text-brand-green-dark">{item.name}</a>)}</div></div>
+        </div>
+        {gallery.length > 0 && <section className="mt-12"><h2 className="mb-5 font-serif text-2xl text-brand-navy">Image Gallery</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{gallery.map((src,i) => <a key={src} href={src} target="_blank" rel="noopener noreferrer"><Cover src={src} alt={`${article.title} — image ${i+1}`}/></a>)}</div></section>}
+      </article>
+      {properties.length > 0 && <section className="mt-12"><h2 className="mb-5 font-serif text-3xl text-brand-navy">Related Properties</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{properties.map(p => <Link key={p.id} href={`/properties/${encodeURIComponent(p.slug)}`} className="rounded-xl border border-border-main bg-white p-3"><Cover src={p.images?.[0]} alt={p.title}/><div className="p-3"><h3 className="font-serif text-xl text-brand-navy">{p.title}</h3><p className="mt-2 text-sm text-foreground/60">{cityLabel(p.location_city)}</p><p className="mt-2 font-semibold text-brand-green-dark">{p.price_label || "Price on request"}</p><p className="mt-3 text-sm font-semibold">View Property →</p></div></Link>)}</div></section>}
+      {related.length > 0 && <section className="mt-12"><h2 className="mb-5 font-serif text-3xl text-brand-navy">Related Articles</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{related.map(post => <Link key={post.id} href={`/blog/${encodeURIComponent(post.slug)}`} className="rounded-xl border border-border-main bg-white p-3"><Cover src={post.cover_image} alt={post.title}/><div className="p-3"><p className="text-xs uppercase text-brand-green-dark">{post.category}</p><h3 className="mt-2 font-serif text-xl text-brand-navy">{post.title}</h3><p className="mt-3 text-sm font-semibold text-brand-green-dark">Read Article →</p></div></Link>)}</div></section>}
+      <section className="mt-12 rounded-2xl bg-brand-navy p-6 text-center text-white sm:p-12"><h2 className="font-serif text-3xl">Find Your Dream Property</h2><p className="mt-3 text-white/80">Connect with RAON ESTATE for personalised property assistance.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/properties" className="rounded-lg bg-brand-yellow px-5 py-3 font-semibold text-brand-navy">Explore Properties</Link><a href={`https://wa.me/916305370324?text=${encodeURIComponent(`Hi Raon Estate, I read your article: ${article.title}. I would like more information.`)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/50 px-5 py-3 font-semibold">WhatsApp Us</a></div></section>
+      <Link href="/blog" className="mt-8 inline-flex min-h-11 items-center font-semibold text-brand-green-dark">← Back to all articles</Link>
+    </div>
+  </main>;
+}

@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 
 type Builder = {
@@ -15,15 +16,17 @@ type Builder = {
   name: string;
   sort_order: number;
   is_active: boolean;
+  logo_url: string | null;
 };
 
 const builderColumns =
-  "id, name, sort_order, is_active";
+  "id, name, sort_order, is_active, logo_url";
 
 const emptyForm = {
   name: "",
   sortOrder: "0",
   isActive: true,
+  logoUrl: "",
 };
 
 const inputClass =
@@ -39,6 +42,27 @@ export default function AdminBuilders() {
     useState<string | null>(null);
 
   const [form, setForm] = useState(emptyForm);
+
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState("");
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const saveLock = useRef(false);
+
+  useEffect(() => {
+    if (!logoFile) return;
+    return () => URL.revokeObjectURL(logoPreview);
+  }, [logoFile, logoPreview]);
+
+  function selectLogo(file: File | undefined) {
+    if (!file || busy) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 2097152) {
+      setSaveError("Choose a PNG, JPG or WebP image up to 2 MB.");
+      return;
+    }
+    setLogoFile(file);
+    setLogoPreview(URL.createObjectURL(file));
+    setSaveError("");
+  }
 
   const [loading, setLoading] = useState(true);
 
@@ -114,6 +138,9 @@ export default function AdminBuilders() {
   function resetForm() {
     setEditingId(null);
     setForm(emptyForm);
+    setLogoFile(null);
+    setLogoPreview("");
+    if (logoInputRef.current) logoInputRef.current.value = "";
     setSaveError("");
   }
 
@@ -125,11 +152,15 @@ export default function AdminBuilders() {
     if (busy) return;
 
     setEditingId(builder.id);
+    setLogoFile(null);
+    setLogoPreview("");
+    if (logoInputRef.current) logoInputRef.current.value = "";
 
     setForm({
       name: builder.name,
       sortOrder: String(builder.sort_order),
       isActive: builder.is_active,
+      logoUrl: builder.logo_url ?? "",
     });
 
     setSaveError("");
@@ -154,7 +185,7 @@ export default function AdminBuilders() {
   ) {
     event.preventDefault();
 
-    if (busy) return;
+    if (busy || saveLock.current) return;
 
     const name = form.name.trim();
     const sortOrder = Number(form.sortOrder);
@@ -181,17 +212,31 @@ export default function AdminBuilders() {
       return;
     }
 
+    saveLock.current = true;
     setSaving(true);
 
     const values = {
       name,
       sort_order: sortOrder,
       is_active: form.isActive,
+      logo_url: form.logoUrl || null,
     };
 
     const wasEditing = Boolean(editingId);
 
     try {
+      if (logoFile) {
+        const extension = logoFile.type === "image/png" ? "png" : logoFile.type === "image/webp" ? "webp" : "jpg";
+        const path = `${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from("builder-logos")
+          .upload(path, logoFile, { contentType: logoFile.type, upsert: false });
+        if (uploadError) {
+          setSaveError("Logo upload failed: " + uploadError.message);
+          return;
+        }
+        values.logo_url = supabase.storage.from("builder-logos").getPublicUrl(path).data.publicUrl;
+      }
       const query = editingId
         ? supabase
             .from("builders")
@@ -240,6 +285,7 @@ export default function AdminBuilders() {
         "Could not reach Supabase. Please try again."
       );
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
@@ -519,6 +565,38 @@ export default function AdminBuilders() {
 
           </label>
 
+          {/* BUILDER LOGO */}
+          <div className="space-y-3 sm:col-span-2">
+            <p className="text-sm font-medium">Builder Logo (optional)</p>
+            <div
+              className="rounded-xl border-2 border-dashed border-charcoal/20 bg-white p-4 text-center"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (!busy && !loading && !loadError) selectLogo(event.dataTransfer.files[0]);
+              }}
+            >
+              {(logoPreview || form.logoUrl) && (
+                <div className="relative mx-auto mb-4 h-28 w-full max-w-56">
+                  <Image src={logoPreview || form.logoUrl} alt="Builder logo preview" fill unoptimized sizes="224px" className="object-contain" />
+                </div>
+              )}
+              <label className="inline-block cursor-pointer rounded-lg bg-charcoal px-5 py-3 text-sm text-warm-white focus-within:ring-2 focus-within:ring-champagne">
+                {logoPreview || form.logoUrl ? "Replace Logo" : "Upload Logo"}
+                <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { selectLogo(event.target.files?.[0]); event.target.value = ""; }} />
+              </label>
+              <p className="mt-2 text-xs text-charcoal-light">Choose from gallery or drag and drop. PNG, JPG or WebP, max 2 MB.</p>
+              {logoFile && <p className="mt-2 break-all text-xs">{logoFile.name}</p>}
+              {(logoPreview || form.logoUrl) && (
+                <button type="button" className="mt-3 text-sm text-red-700 underline" onClick={() => {
+                  setLogoFile(null);
+                  setLogoPreview("");
+                  setForm((current) => ({ ...current, logoUrl: "" }));
+                }}>Remove Logo</button>
+              )}
+            </div>
+          </div>
+
           {/* VISIBILITY */}
 
           <label className="flex items-center gap-3 rounded-lg border border-charcoal/10 bg-beige/50 p-4 text-sm sm:col-span-2">
@@ -686,8 +764,10 @@ export default function AdminBuilders() {
 
                   <div className="flex min-w-0 items-center gap-4">
 
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-charcoal font-serif text-xl text-champagne">
-                      {builder.name.charAt(0).toUpperCase()}
+                    <div className="relative flex h-14 w-20 shrink-0 items-center justify-center rounded-lg border border-charcoal/10 bg-white font-serif text-xl text-charcoal">
+                      {builder.logo_url ? (
+                        <Image src={builder.logo_url} alt={`${builder.name} logo`} fill unoptimized sizes="80px" className="object-contain p-1" />
+                      ) : builder.name.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="min-w-0">

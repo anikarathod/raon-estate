@@ -24,6 +24,20 @@ type Property = {
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openProperty, setOpenProperty] = useState<Property["id"] | null>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    const media = window.matchMedia("(min-width: 1280px)");
+    const resize = () => { if (media.matches) setMenuOpen(false); };
+    document.addEventListener("keydown", escape);
+    media.addEventListener("change", resize);
+    return () => { document.body.style.overflow = previous; document.removeEventListener("keydown", escape); media.removeEventListener("change", resize); };
+  }, [menuOpen]);
 
   const [activeTab, setActiveTab] =
     useState<AdminTab>("properties");
@@ -237,11 +251,11 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="grid min-h-screen place-items-center bg-background">
+      <div className="grid min-h-dvh place-items-center bg-background">
 
         <div className="text-center">
 
-          <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-border-main border-t-champagne" />
+          <div className="mx-auto mb-5 h-10 w-10 motion-safe:animate-spin rounded-full border-2 border-border-main border-t-champagne" />
 
           <p
             role="status"
@@ -258,7 +272,7 @@ export default function AdminDashboard() {
 
   if (dashboardError) {
     return (
-      <div className="min-h-screen bg-background p-8">
+      <div className="min-h-dvh bg-background p-8">
 
         <p
           role="alert"
@@ -302,13 +316,13 @@ export default function AdminDashboard() {
   // ========================================
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
 
       {/* Admin Header */}
 
       <header className="bg-charcoal text-warm-white">
 
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
 
           <div>
 
@@ -322,7 +336,7 @@ export default function AdminDashboard() {
 
           </div>
 
-          <div className="flex items-center gap-4 text-sm">
+          <div className="hidden flex-wrap items-center gap-3 text-sm xl:flex">
 
             <Link
               href="/"
@@ -335,7 +349,7 @@ export default function AdminDashboard() {
               type="button"
               disabled={signingOut || savingId !== null || deletingId !== null}
               onClick={handleLogout}
-              className="rounded-md bg-brand-yellow px-4 py-2 font-medium text-brand-navy transition-colors hover:bg-white disabled:opacity-60"
+              className="min-h-11 rounded-md bg-brand-yellow px-4 py-2 font-medium text-brand-navy transition-colors hover:bg-white disabled:opacity-60"
             >
               {signingOut
                 ? "Signing out..."
@@ -344,13 +358,26 @@ export default function AdminDashboard() {
 
           </div>
 
+          <button type="button" aria-label="Open admin navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid h-11 w-11 place-items-center rounded-lg border border-white/20 xl:hidden">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
         </div>
-
       </header>
+      <div className={`fixed inset-0 z-[70] xl:hidden ${menuOpen ? "visible" : "invisible pointer-events-none"}`} inert={!menuOpen}>
+        <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-black/45 transition-opacity ${menuOpen ? "opacity-100" : "opacity-0"}`} />
+        <aside aria-label="Admin navigation" className={`absolute inset-y-0 right-0 w-[85%] max-w-[340px] overflow-y-auto bg-card p-5 shadow-xl transition-transform duration-300 motion-reduce:transition-none ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
+          <div className="mb-6 flex items-center justify-between"><h2 className="font-serif text-xl">Management</h2><button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="h-11 w-11 text-2xl">×</button></div>
+          <nav className="grid gap-2">
+            {tabs.map(({id,label}) => <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => {setActiveTab(id); setActionError(""); setMenuOpen(false);}} className="min-h-12 rounded-lg bg-background px-4 text-left text-sm">{label}</button>)}
+            {[["/admin/blog","Blog Management"],["/admin/social-media","Social Media Management"],["/admin/enquiries","Enquiries & Site Visits"],["/admin/analytics","Analytics"],["/admin/hero","Hero Management"],["/","View Website"]].map(([href,label]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-lg px-4 text-sm hover:bg-background">{label}</Link>)}
+            <button type="button" disabled={signingOut || savingId !== null || deletingId !== null} onClick={handleLogout} className="mt-4 min-h-12 rounded-lg bg-brand-yellow text-brand-navy">{signingOut ? "Signing out..." : "Sign out"}</button>
+          </nav>
+        </aside>
+      </div>
 
       {/* Dashboard Content */}
 
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
+      <main className="mx-auto max-w-7xl min-w-0 space-y-5 px-4 py-6 sm:px-8 sm:py-12">
 
         {/* Page Heading */}
 
@@ -363,7 +390,7 @@ export default function AdminDashboard() {
             </h1>
 
             <p className="mt-2 text-sm text-foreground/60">
-              Manage your properties, builders, social media accounts, enquiries, site visits, analytics and homepage hero.
+              <span className="xl:hidden">Manage your properties, listings and blog articles.</span><span className="hidden xl:inline">Manage your properties, builders, blog articles, social media accounts, enquiries, site visits, analytics and homepage hero.</span>
             </p>
 
           </div>
@@ -372,7 +399,7 @@ export default function AdminDashboard() {
 
             <Link
               href="/admin/add"
-              className="rounded-md bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-charcoal px-5 py-3 text-sm font-medium sm:w-auto text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
             >
               + Add Property
             </Link>
@@ -385,7 +412,7 @@ export default function AdminDashboard() {
 
         <nav
           aria-label="Dashboard sections"
-          className="flex flex-wrap gap-5 border-b border-border-main"
+          className="hidden flex-wrap gap-3 border-b border-border-main pb-3 xl:flex"
         >
 
           {tabs.map(({ id, label }) => (
@@ -398,7 +425,7 @@ export default function AdminDashboard() {
                 setActiveTab(id);
                 setActionError("");
               }}
-              className={`border-b-2 px-3 py-4 text-sm transition-colors ${
+              className={`min-h-11 rounded-md border-b-2 px-2 py-3 text-sm transition-colors ${
                 activeTab === id
                   ? "border-champagne font-semibold text-champagne"
                   : "border-transparent text-foreground/60 hover:border-champagne hover:text-champagne"
@@ -410,28 +437,35 @@ export default function AdminDashboard() {
           ))}
 
           <Link
+            href="/admin/blog"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+          >
+            Blog Management
+          </Link>
+
+          <Link
             href="/admin/social-media"
-            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Social Media Management
           </Link>
 
           <Link
             href="/admin/enquiries"
-            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Enquiries &amp; Site Visits
           </Link>
 
           <Link
             href="/admin/analytics"
-            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Analytics
           </Link>
           <Link
             href="/admin/hero"
-            className="inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-4 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Hero Management
           </Link>
@@ -459,7 +493,7 @@ export default function AdminDashboard() {
           <>
 
             {/* Visibility summary and filters */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-0 rounded-xl border border-border-main bg-card p-3 xl:grid-cols-3 xl:gap-4 xl:border-0 xl:bg-transparent xl:p-0">
               {[
                 { label: "Total Properties", count: properties.length, value: "all" },
                 { label: "Featured Properties", count: featuredCount, value: "featured" },
@@ -467,18 +501,19 @@ export default function AdminDashboard() {
               ].map(item => (
                 <button key={item.value} type="button" aria-pressed={visibility === item.value}
                   onClick={() => setVisibility(item.value)}
-                  className={`rounded-xl border p-5 text-left transition-colors ${visibility === item.value ? "border-brand-green-dark bg-green-50" : "border-border-main bg-card hover:border-brand-green-dark"}`}>
-                  <span className="text-sm text-muted">{item.label}</span>
-                  <span className="mt-2 block text-3xl font-bold text-brand-navy">{item.count}</span>
+                  className={`min-w-0 rounded-lg border border-transparent p-3 text-left xl:rounded-xl xl:border xl:p-5 transition-colors ${item.value === "all" ? "col-span-2 xl:col-span-1" : ""} ${visibility === item.value ? "border-brand-green-dark bg-green-50" : "border-border-main bg-card hover:border-brand-green-dark"}`}>
+                  <span className="text-xs text-muted sm:text-sm">{item.label}</span>
+                  <span className="mt-2 block text-2xl sm:text-3xl font-bold text-brand-navy">{item.count}</span>
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <select aria-label="Filter by city" value={city} onChange={e => setCity(e.target.value)} className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm">
+            <button type="button" aria-expanded={filtersOpen} aria-controls="admin-filters" onClick={() => setFiltersOpen(v => !v)} className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border-main bg-card px-4 text-sm xl:hidden">Filters {city || visibility !== "all" ? "(active)" : ""}<span aria-hidden="true">{filtersOpen ? "−" : "+"}</span></button>
+            <div id="admin-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-wrap gap-3 xl:flex`}>
+              <select aria-label="Filter by city" value={city} onChange={e => setCity(e.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-border-main bg-card px-3 py-3 text-base sm:w-auto sm:text-sm">
                 <option value="">All Cities</option>
                 {cities.map(c => <option key={c} value={c}>{c === "Bengaluru" ? "Bangalore" : c}</option>)}
               </select>
-              <select aria-label="Filter by visibility" value={visibility} onChange={e => setVisibility(e.target.value)} className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm">
+              <select aria-label="Filter by visibility" value={visibility} onChange={e => setVisibility(e.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-border-main bg-card px-3 py-3 text-base sm:w-auto sm:text-sm">
                 <option value="all">All Properties</option>
                 <option value="featured">Featured Properties</option>
                 <option value="trending">Trending Properties</option>
@@ -514,7 +549,7 @@ export default function AdminDashboard() {
                     setSearch(e.target.value)
                   }
                   placeholder="Search property, city or location..."
-                  className="w-full rounded-md border border-border-main bg-card py-3 pl-10 pr-4 text-sm outline-none focus:border-champagne"
+                  className="w-full min-w-0 rounded-md border border-border-main bg-card py-3 pl-10 pr-4 text-base lg:text-sm outline-none focus:border-champagne"
                 />
 
               </div>
@@ -530,11 +565,11 @@ export default function AdminDashboard() {
 
             {/* Property Table */}
 
-            <div className="overflow-x-auto rounded-lg border border-border-main bg-card">
+            <div className="min-w-0 xl:overflow-x-auto xl:rounded-lg xl:border xl:border-border-main xl:bg-card">
 
               {filteredProperties.length === 0 ? (
 
-                <div className="p-12 text-center">
+                <div className="p-6 text-center sm:p-12">
 
                   <h2 className="font-serif text-xl">
 
@@ -577,7 +612,44 @@ export default function AdminDashboard() {
 
               ) : (
 
-                <table className="w-full min-w-[65rem] text-left text-sm">
+                <>
+                  <div className="grid gap-3 md:grid-cols-2 xl:hidden">
+                    {filteredProperties.map((property) => (
+                      <article key={property.id} className="min-w-0 rounded-xl border border-border-main bg-card p-3">
+                        <div className="flex items-start gap-3">
+                          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-card">
+                            {property.images?.[0] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={property.images[0]} alt={property.title} loading="lazy" className="h-full w-full object-cover" />
+                            ) : <div className="grid h-full place-items-center text-xs">No Photo</div>}
+                          </div>
+                          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            <h2 className="font-semibold">{property.title}</h2>
+                            <p className="mt-1 text-xs text-foreground/70">{[property.location_area, property.location_city].filter(Boolean).join(", ") || "—"}</p>
+                            <p className="mt-1 text-sm font-semibold text-champagne">{property.price_label || "—"}</p>
+                            <p className="mt-1 text-xs capitalize">{property.status || "Available"} · {property.images?.length ?? 0} photos</p>
+                          </div>
+                          <button type="button" aria-label={`Actions for ${property.title}`} aria-expanded={openProperty === property.id} onClick={() => setOpenProperty(v => v === property.id ? null : property.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-xl">⋮</button>
+                        </div>
+                        {openProperty === property.id && <>
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border-main pt-2">
+                          {(["is_featured", "is_trending"] as const).map(field => (
+                            <label key={field} className="flex min-h-11 items-center gap-2 text-sm">
+                              <input type="checkbox" checked={Boolean(property[field])} disabled={savingId !== null || deletingId !== null || signingOut} onChange={() => void toggleVisibility(property, field)} aria-label={`${field === "is_featured" ? "Featured" : "Trending"}: ${property.title}`} className="h-5 w-5 accent-[#087D23]" />
+                              {field === "is_featured" ? "Featured" : "Trending"}
+                            </label>
+                          ))}
+                        </div>
+                        {savingId === property.id && <p role="status" className="text-xs">Saving...</p>}
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <Link href={`/admin/edit/${encodeURIComponent(String(property.id))}`} aria-label={`Edit ${property.title}`} className="flex min-h-11 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-2 text-sm font-medium text-blue-700">Edit</Link>
+                          <button type="button" aria-label={`Delete ${property.title}`} disabled={deletingId !== null || savingId !== null || signingOut} onClick={() => void handleDeleteProperty(property)} className="min-h-11 rounded-lg border border-red-200 bg-red-50 px-2 text-sm font-medium text-red-700 disabled:opacity-50">{deletingId === property.id ? "Deleting..." : "Delete"}</button>
+                        </div>
+                        </>}
+                      </article>
+                    ))}
+                  </div>
+                <table className="hidden w-full min-w-[65rem] text-left text-sm xl:table">
 
                   <thead className="border-b border-border-main bg-background text-foreground/70">
 
@@ -791,6 +863,7 @@ export default function AdminDashboard() {
                   </tbody>
 
                 </table>
+                </>
 
               )}
 

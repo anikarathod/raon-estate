@@ -15,11 +15,13 @@ type LeadFormProps = {
   propertyId: string;
 };
 
+// RESPONSIVE INPUT STYLES
+
 const inputClass =
-  "w-full rounded-lg border border-[#E5DFD3] bg-white px-4 py-3.5 text-sm text-[#1D1945] placeholder:text-[#1D1945]/40 outline-none transition-all focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
+  "block min-h-12 w-full min-w-0 rounded-lg border border-[#E5DFD3] bg-white px-3 py-3 text-base text-[#1D1945] placeholder:text-[#1D1945]/40 outline-none transition-colors focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10 sm:px-4 lg:text-sm";
 
 const labelClass =
-  "mb-2 block text-xs font-semibold uppercase tracking-wider text-[#1D1945]/70";
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#1D1945]/70 sm:mb-2";
 
 export default function LeadForm({
   propertyId,
@@ -34,16 +36,19 @@ export default function LeadForm({
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
   const [error, setError] = useState<string | null>(
     null
   );
+
+  // FORM SUBMISSION
 
   const handleSubmit = async (
     e: FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
 
-    if (submittingRef.current) return;
+    if (submittingRef.current || success) return;
 
     setError(null);
 
@@ -61,15 +66,21 @@ export default function LeadForm({
       formData.get("message") ?? ""
     ).trim();
 
+    // VALIDATE FULL NAME
+
     if (name.length < 2) {
       setError("Please enter your full name.");
       return;
     }
 
+    // VALIDATE EMAIL
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError("Please enter a valid email address.");
       return;
     }
+
+    // VALIDATE INTERNATIONAL PHONE NUMBER
 
     const parsedPhone = parsePhoneNumberFromString(
       phone,
@@ -85,7 +96,10 @@ export default function LeadForm({
       parsedPhone.country !== country ||
       parsedPhone.ext
     ) {
-      setError("Please enter a valid phone number.");
+      setError(
+        "Please enter a valid phone number for your selected country."
+      );
+
       return;
     }
 
@@ -132,16 +146,32 @@ export default function LeadForm({
     }
   };
 
+  // SUCCESS MESSAGE
+
   if (success) {
     return (
       <div
         role="status"
-        className="rounded-xl border border-[#087D23]/20 bg-[#F0F7EF] px-5 py-8 text-center"
+        className="
+          w-full min-w-0 rounded-xl
+          border border-[#087D23]/20
+          bg-[#F0F7EF]
+          px-4 py-6 text-center
+          sm:px-6 sm:py-8
+        "
       >
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#087D23]/10 text-[#087D23]">
+        <div
+          className="
+            mx-auto mb-4 flex h-14 w-14
+            items-center justify-center
+            rounded-full bg-[#087D23]/10
+            text-[#087D23]
+            sm:mb-5 sm:h-16 sm:w-16
+          "
+        >
           <svg
-            width="32"
-            height="32"
+            width="30"
+            height="30"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -155,7 +185,13 @@ export default function LeadForm({
           </svg>
         </div>
 
-        <h4 className="mb-3 font-serif text-2xl text-[#1D1945]">
+        <h4
+          className="
+            mb-3 font-serif text-xl
+            leading-tight text-[#1D1945]
+            sm:text-2xl
+          "
+        >
           Thank You for Your Enquiry!
         </h4>
 
@@ -165,9 +201,18 @@ export default function LeadForm({
           to you shortly.
         </p>
 
-        <div className="mx-auto my-5 h-px w-12 bg-[#087D23]/30" />
+        <div
+          aria-hidden="true"
+          className="mx-auto my-5 h-px w-12 bg-[#087D23]/30"
+        />
 
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#087D23]">
+        <p
+          className="
+            text-[10px] font-semibold uppercase
+            leading-relaxed tracking-[0.18em]
+            text-[#087D23]
+          "
+        >
           A Dream Home With Us For You
         </p>
 
@@ -179,7 +224,13 @@ export default function LeadForm({
             setPhone("");
             setCountry("IN");
           }}
-          className="mt-5 text-xs font-medium text-[#087D23] underline underline-offset-4"
+          className="
+            mt-3 inline-flex min-h-11
+            items-center justify-center
+            px-3 text-xs font-medium
+            text-[#087D23] underline
+            underline-offset-4
+          "
         >
           Send Another Enquiry
         </button>
@@ -187,15 +238,22 @@ export default function LeadForm({
     );
   }
 
+  // ENQUIRY FORM
+
   return (
     <form
       onSubmit={handleSubmit}
       aria-busy={loading}
+      className="w-full min-w-0"
     >
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          className="
+            mb-4 rounded-lg border border-red-200
+            bg-red-50 p-3 text-sm leading-relaxed
+            text-red-700 [overflow-wrap:anywhere]
+          "
         >
           {error}
         </div>
@@ -203,11 +261,15 @@ export default function LeadForm({
 
       <fieldset
         disabled={loading}
-        className="min-w-0 space-y-4"
+        className="
+          w-full min-w-0 space-y-3.5
+          disabled:opacity-70
+          sm:space-y-4
+        "
       >
         {/* FULL NAME */}
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`${uid}-name`}
             className={labelClass}
@@ -230,7 +292,7 @@ export default function LeadForm({
 
         {/* EMAIL ADDRESS */}
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`${uid}-email`}
             className={labelClass}
@@ -241,6 +303,7 @@ export default function LeadForm({
           <input
             id={`${uid}-email`}
             type="email"
+            inputMode="email"
             name="email"
             required
             maxLength={254}
@@ -252,7 +315,7 @@ export default function LeadForm({
 
         {/* INTERNATIONAL PHONE NUMBER */}
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`${uid}-phone`}
             className={labelClass}
@@ -263,7 +326,10 @@ export default function LeadForm({
           <InternationalPhoneInput
             id={`${uid}-phone`}
             country={country}
-            onCountryChange={setCountry}
+            onCountryChange={(newCountry) => {
+              setCountry(newCountry);
+              setError(null);
+            }}
             value={phone}
             onChange={setPhone}
             disabled={loading}
@@ -272,7 +338,7 @@ export default function LeadForm({
 
         {/* MESSAGE */}
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`${uid}-message`}
             className={labelClass}
@@ -286,7 +352,11 @@ export default function LeadForm({
             rows={3}
             maxLength={2000}
             placeholder="Tell us about your requirements..."
-            className={`${inputClass} resize-y`}
+            className={`
+              ${inputClass}
+              min-h-[100px] resize-y
+              leading-relaxed
+            `}
           />
         </div>
 
@@ -295,13 +365,34 @@ export default function LeadForm({
         <button
           type="submit"
           disabled={loading}
-          className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg bg-[#087D23] px-5 py-4 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#1D1945] disabled:cursor-not-allowed disabled:opacity-60"
+          className="
+            flex min-h-[52px] w-full min-w-0
+            items-center justify-center gap-2
+            rounded-lg bg-[#087D23]
+            px-3 py-3.5
+            text-center text-xs font-semibold
+            uppercase tracking-wider text-white
+            transition-colors
+            hover:bg-[#1D1945]
+            focus-visible:outline-2
+            focus-visible:outline-offset-2
+            focus-visible:outline-[#087D23]
+            disabled:cursor-not-allowed
+            disabled:opacity-60
+            sm:min-h-14 sm:gap-3
+            sm:px-5 sm:py-4 sm:text-sm
+          "
         >
           {loading ? (
             <>
               <span
                 aria-hidden="true"
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+                className="
+                  h-4 w-4 shrink-0
+                  animate-spin rounded-full
+                  border-2 border-white
+                  border-t-transparent
+                "
               />
 
               Sending Enquiry...
@@ -320,6 +411,7 @@ export default function LeadForm({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
+                className="shrink-0"
               >
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
@@ -328,7 +420,14 @@ export default function LeadForm({
           )}
         </button>
 
-        <p className="text-center text-[11px] leading-relaxed text-[#1D1945]/50">
+        {/* CONTACT CONSENT NOTE */}
+
+        <p
+          className="
+            px-1 text-center text-[11px]
+            leading-relaxed text-[#1D1945]/60
+          "
+        >
           By submitting this form, you agree to
           RAON ESTATE processing your details
           and contacting you regarding your enquiry.

@@ -35,12 +35,12 @@ export default function AnalyticsPage() {
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [refresh,setRefresh] = useState(0);
+  const [referenceTime,setReferenceTime] = useState(0);
   const [range,setRange] = useState("all");
   const [city,setCity] = useState("");
   useEffect(()=>{
     let cancelled = false;
     async function load(){
-      setLoading(true);setError("");
       try {
         const {data:{user},error:authError} = await supabase.auth.getUser();
         if(cancelled) return;
@@ -52,14 +52,14 @@ export default function AnalyticsPage() {
           readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date"),
           readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date")
         ]);
-        if(!cancelled){setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);}
+        if(!cancelled){setReferenceTime(Date.now());setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);}
       } catch(err){if(!cancelled)setError(err instanceof Error?err.message:"Unable to load analytics.");}
       finally{if(!cancelled)setLoading(false);}
     }
     void load();return()=>{cancelled=true;};
   },[router,refresh]);
-  const today=day(new Date());
-  const cutoff=range==="all"?"":day(new Date(Date.now()-(Number(range)-1)*86400000));
+  const today=day(new Date(referenceTime));
+  const cutoff=range==="all"?"":day(new Date(referenceTime-(Number(range)-1)*86400000));
   const cityMatch=(value:string|null)=>!city||value===city;
   const filter=(r:RequestRow)=>cityMatch(r.city)&&(!cutoff||day(new Date(r.created_at))>=cutoff);
   const p=properties.filter(r=>cityMatch(r.location_city));
@@ -76,6 +76,9 @@ export default function AnalyticsPage() {
   if(other)distribution.push({name:"Other / Unspecified",count:other});
   const statusCounts=Array.from(new Set([...statuses,...e.map(r=>r.status||"new")])).map(s=>({name:label(s),count:e.filter(r=>(r.status||"new")===s).length}));
   const metrics=[{name:"Total Properties",value:p.length},{name:"Active Builders (All Cities)",value:builders.filter(b=>b.is_active).length},{name:"Featured Properties",value:p.filter(r=>r.is_featured).length},{name:"Trending Properties",value:p.filter(r=>r.is_trending).length},{name:"Property Enquiries",value:e.length},{name:"Site Visit Requests",value:v.length},{name:"Confirmed Booking Enquiries",value:booked},{name:"Enquiry Conversion Rate",value:`${conversion.toFixed(1)}%`},{name:"Upcoming Visit Requests",value:upcoming.length},{name:"Follow-ups Due",value:followups.length}];
+  function refreshAnalytics(){
+    setLoading(true);setError("");setRefresh(n=>n+1);
+  }
   function exportCSV(){
     const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
     const csv=rows.map(row=>row.map(value=>'"'+value.replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(",")).join("\r\n");
@@ -89,11 +92,11 @@ export default function AnalyticsPage() {
         <p className="mt-2 text-sm text-white/80">Property inventory, customer demand and follow-up performance.</p>
         <div className="mt-5 flex flex-wrap gap-3"><Link href="/admin" className="rounded-lg border border-white/40 px-4 py-2 text-sm">Back to Dashboard</Link><Link href="/admin/enquiries" className="rounded-lg bg-brand-yellow px-4 py-2 text-sm font-semibold text-brand-navy">Manage Enquiries</Link></div>
       </header>
-      {loading?<p role="status" className={panel}>Loading analytics...</p>:error?<div role="alert" className={panel}><p className="text-red-700">{error}</p><button onClick={()=>setRefresh(n=>n+1)} className="btn-primary mt-4">Retry</button></div>:<>
+      {loading?<p role="status" className={panel}>Loading analytics...</p>:error?<div role="alert" className={panel}><p className="text-red-700">{error}</p><button onClick={()=>refreshAnalytics()} className="btn-primary mt-4">Retry</button></div>:<>
         <section className={`${panel} flex flex-wrap items-end gap-4`}>
           <label className="text-sm">City<select value={city} onChange={ev=>setCity(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="">All Cities</option>{cities.map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select></label>
           <label className="text-sm">Request date range<select value={range} onChange={ev=>setRange(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="all">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
-          <button onClick={()=>setRefresh(n=>n+1)} className="btn-outline">Refresh</button><button onClick={exportCSV} className="btn-green">Export CSV</button>
+          <button onClick={()=>refreshAnalytics()} className="btn-outline">Refresh</button><button onClick={exportCSV} className="btn-green">Export CSV</button>
           <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates only. Inventory, monthly trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
         </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(m=><div key={m.name} className={panel}><p className="text-sm text-muted">{m.name}</p><p className="mt-3 text-3xl font-bold text-brand-navy">{m.value}</p></div>)}</section>

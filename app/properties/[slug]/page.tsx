@@ -447,7 +447,7 @@ export default async function PropertyDetailPage({
   // ========================================
 
   return (
-    <main className="min-h-screen bg-background pb-28 font-sans text-[#1D1945] lg:pb-16">
+    <main className="min-h-dvh min-w-0 bg-background pb-[calc(7rem+env(safe-area-inset-bottom,0px))] font-sans text-[#1D1945] xl:pb-16">
 
       {/* AUTOMATIC ENQUIRY POPUP */}
 
@@ -462,13 +462,13 @@ export default async function PropertyDetailPage({
         delay={2000}
       />
 
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-10">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-4 pt-4 sm:px-8 sm:pt-10">
 
         {/* BREADCRUMB */}
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-7 flex flex-wrap items-center gap-2 text-xs text-[#687085] sm:text-sm"
+          className="mb-4 flex flex-wrap sm:mb-7 items-center gap-2 text-xs text-[#687085] sm:text-sm"
         >
           <Link
             href="/"
@@ -503,7 +503,7 @@ export default async function PropertyDetailPage({
 
           <span
             aria-current="page"
-            className="font-medium text-[#1D1945]"
+            className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#1D1945]"
           >
             {propertyName}
           </span>
@@ -511,7 +511,7 @@ export default async function PropertyDetailPage({
 
         {/* PROPERTY HEADER */}
 
-        <header className="mb-8">
+        <header className="mb-5 sm:mb-8">
 
           <div className="mb-5 flex flex-wrap items-center gap-2">
 
@@ -536,7 +536,7 @@ export default async function PropertyDetailPage({
             )}
           </div>
 
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="flex min-w-0 flex-col justify-between gap-4 md:gap-6 md:flex-row md:items-end">
 
             <div className="min-w-0">
 
@@ -560,7 +560,7 @@ export default async function PropertyDetailPage({
                 </div>
               )}
 
-              <h1 className="break-words font-serif text-3xl font-semibold leading-tight text-[#1D1945] sm:text-4xl lg:text-5xl">
+              <h1 className="break-words [overflow-wrap:anywhere] font-serif text-[clamp(1.65rem,6vw,1.875rem)] font-semibold leading-tight text-[#1D1945] sm:text-4xl lg:text-5xl">
                 {propertyName}
               </h1>
 
@@ -587,13 +587,13 @@ export default async function PropertyDetailPage({
 
             {/* PROPERTY PRICE */}
 
-            <div className="shrink-0 md:text-right">
+            <div className="min-w-0 md:max-w-[40%] md:shrink-0 md:text-right">
 
               <p className="mb-2 text-xs font-medium uppercase tracking-widest text-[#687085]">
                 Property Price
               </p>
 
-              <p className="font-serif text-3xl font-semibold text-[#087D23] sm:text-4xl">
+              <p className="break-words [overflow-wrap:anywhere] font-serif text-2xl font-semibold text-[#087D23] sm:text-4xl">
                 {price}
               </p>
 
@@ -619,7 +619,7 @@ export default async function PropertyDetailPage({
 
         <nav
           aria-label="Property sections"
-          className="mt-7 overflow-x-auto rounded-xl border border-border-main bg-white shadow-sm scrollbar-hide"
+          className="mt-4 max-w-full touch-pan-x overflow-x-auto overscroll-x-contain sm:mt-7 rounded-xl border border-border-main bg-white shadow-sm scrollbar-hide"
         >
           <div className="flex min-w-max items-center gap-1 p-2">
 
@@ -627,7 +627,7 @@ export default async function PropertyDetailPage({
               <a
                 key={section.id}
                 href={`#${section.id}`}
-                className="whitespace-nowrap rounded-lg px-4 py-3 text-sm font-medium text-[#1D1945] transition-colors hover:bg-[#E3F6E7] hover:text-[#087D23]"
+                className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-3 sm:px-4 text-sm font-medium text-[#1D1945] transition-colors hover:bg-[#E3F6E7] hover:text-[#087D23]"
               >
                 {section.label}
               </a>
@@ -638,17 +638,17 @@ export default async function PropertyDetailPage({
 
         {/* MAIN CONTENT GRID */}
 
-        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 sm:mt-8 sm:gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">
 
           {/* LEFT COLUMN */}
 
-          <div className="min-w-0 space-y-8 [&_section[id]]:scroll-mt-32">
+          <div className="min-w-0 space-y-5 sm:space-y-8 [&_section[id]]:scroll-mt-32">
 
             {/* PROPERTY OVERVIEW */}
 
             <section
               id="overview"
-              className="rounded-2xl border border-border-main bg-white p-5 shadow-sm sm:p-8"
+              className="rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-8"
             >
 
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
@@ -664,12 +664,12 @@ export default async function PropertyDetailPage({
               {/* SPECIFICATIONS */}
 
               {specs.length > 0 && (
-                <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="mb-6 grid grid-cols-2 gap-2 sm:mb-8 sm:grid-cols-3 sm:gap-3">
 
                   {specs.map((spec) => (
                     <div
                       key={spec.label}
-                      className="rounded-xl border border-border-main bg-background px-3 py-6 text-center transition-colors hover:border-[#12B51C]"
+                      className="rounded-xl border border-border-main bg-background px-2 py-4 text-center sm:px-3 sm:py-6 transition-colors hover:border-[#12B51C]"
                     >
 
                       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E3F6E7] text-[#087D23]">
@@ -722,14 +722,14 @@ export default async function PropertyDetailPage({
                   .map((item) => (
                     <div
                       key={item.label}
-                      className="flex justify-between gap-5 py-4"
+                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 py-3 sm:gap-5 sm:py-4"
                     >
 
                       <span className="text-sm text-[#687085]">
                         {item.label}
                       </span>
 
-                      <span className="text-right text-sm font-medium capitalize text-[#1D1945]">
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere] text-right text-sm font-medium capitalize text-[#1D1945]">
                         {item.value}
                       </span>
 
@@ -737,7 +737,7 @@ export default async function PropertyDetailPage({
                   ))}
 
                 {builder && (
-                  <div className="flex justify-between gap-5 py-4">
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 py-3 sm:gap-5 sm:py-4">
 
                     <span className="text-sm text-[#687085]">
                       Builder / Developer
@@ -745,7 +745,7 @@ export default async function PropertyDetailPage({
 
                     <Link
                       href={builderHref}
-                      className="text-right text-sm font-semibold text-[#087D23] hover:underline"
+                      className="min-w-0 break-words [overflow-wrap:anywhere] text-right text-sm font-semibold text-[#087D23] hover:underline"
                     >
                       {builder.name}
                     </Link>
@@ -754,7 +754,7 @@ export default async function PropertyDetailPage({
                 )}
 
                 {reraNumber && (
-                  <div className="flex justify-between gap-5 py-4">
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 py-3 sm:gap-5 sm:py-4">
 
                     <span className="text-sm text-[#687085]">
                       RERA Number
@@ -773,7 +773,7 @@ export default async function PropertyDetailPage({
 
             {/* ABOUT PROPERTY */}
 
-            <section className="rounded-2xl border border-border-main bg-white p-5 shadow-sm sm:p-8">
+            <section className="rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-8">
 
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23]">
                 Exceptional Living
@@ -785,7 +785,7 @@ export default async function PropertyDetailPage({
 
               <div className="mb-6 mt-4 h-1 w-12 rounded-full bg-[#12B51C]" />
 
-              <p className="whitespace-pre-wrap break-words text-sm leading-8 text-[#687085] sm:text-base">
+              <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-7 text-[#687085] sm:text-base">
                 {getText(property.description) ||
                   "Contact our team for more information about this property, including pricing, availability and project specifications."}
               </p>
@@ -898,13 +898,13 @@ export default async function PropertyDetailPage({
 
           <aside className="min-w-0">
 
-            <div className="space-y-5 lg:sticky lg:top-28">
+            <div className="space-y-5 xl:sticky xl:top-28">
 
               {/* QUICK ENQUIRY CARD */}
 
               <section className="overflow-hidden rounded-2xl border border-border-main bg-white shadow-sm">
 
-                <div className="bg-[#1D1945] p-6 text-white">
+                <div className="bg-[#1D1945] p-4 text-white sm:p-6">
 
                   <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
                     Exclusive Property Assistance
@@ -964,14 +964,14 @@ export default async function PropertyDetailPage({
 
               {/* EXISTING ENQUIRY FORM */}
 
-              <section className="rounded-2xl bg-[#1D1945] p-6 text-white shadow-sm">
+              <section className="rounded-2xl bg-[#1D1945] p-4 text-white sm:p-6 shadow-sm">
 
                 <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#F2D927]">
                   Request a Callback
                 </p>
 
                 <h3 className="font-serif text-2xl">
-                  Let's Connect
+                  Let&apos;s Connect
                 </h3>
 
                 <p className="mb-5 mt-3 text-sm leading-6 text-white/75">
@@ -1047,7 +1047,7 @@ export default async function PropertyDetailPage({
         {/* SIMILAR PROPERTIES */}
 
         {databaseCity && (
-          <div className="mt-16">
+          <div className="mt-9 min-w-0 sm:mt-16">
 
             <SimilarProperties
               propertyId={propertyId}
@@ -1061,7 +1061,7 @@ export default async function PropertyDetailPage({
 
         {/* FINAL CALL TO ACTION */}
 
-        <section className="relative mt-16 overflow-hidden rounded-2xl bg-[#1D1945] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+        <section className="relative mt-9 overflow-hidden sm:mt-16 rounded-2xl bg-[#1D1945] px-4 py-9 text-center sm:py-12 text-white sm:px-12 sm:py-16">
 
           <div
             aria-hidden="true"
@@ -1089,7 +1089,7 @@ export default async function PropertyDetailPage({
               home-buying journey.
             </p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
 
               <PropertyEnquiryButton
                 label="Enquire Now"
@@ -1138,9 +1138,9 @@ export default async function PropertyDetailPage({
 
       {/* MOBILE FIXED CONTACT BAR */}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-main bg-white p-3 shadow-lg lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-main bg-white px-2 pt-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] shadow-lg xl:hidden">
 
-        <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
+        <div className="mx-auto grid max-w-lg grid-cols-3 gap-1.5 [&>*]:min-w-0 [&>*]:min-h-11">
 
           <a
             href="tel:+916305370324"

@@ -23,6 +23,9 @@ export type TrendingProperty = {
   rera_number?: string | null;
   builders?: Property["builders"];
   area_sqft?: number | null;
+  configuration?: string | null;
+  min_area_sqft?: number | null;
+  max_area_sqft?: number | null;
   images?: string[] | null;
 };
 
@@ -65,6 +68,9 @@ export default function TrendingProperties({ properties }: Props) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
+  const lastInteraction = useRef(0);
+  const touching = useRef(false);
+
   const galleryRef = useRef<HTMLDivElement>(null);
 
   const dragRef = useRef({
@@ -86,6 +92,12 @@ export default function TrendingProperties({ properties }: Props) {
     });
   }, [activeCity]);
 
+  function cardStep(gallery: HTMLDivElement) {
+    const card = gallery.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(gallery).columnGap) || 0;
+    return (card?.offsetWidth || gallery.clientWidth) + gap;
+  }
+
   // Automatic gallery scrolling.
   useEffect(() => {
     if (paused || hovered || focused || filteredProperties.length < 2) {
@@ -99,7 +111,7 @@ export default function TrendingProperties({ properties }: Props) {
     const interval = window.setInterval(() => {
       const gallery = galleryRef.current;
 
-      if (!gallery || dragRef.current.active) return;
+      if (!gallery || dragRef.current.active || touching.current || document.hidden || reducedMotion.matches || Date.now() - lastInteraction.current < 8000) return;
 
       const maxScroll = gallery.scrollWidth - gallery.clientWidth;
 
@@ -111,14 +123,12 @@ export default function TrendingProperties({ properties }: Props) {
           behavior: "smooth",
         });
       } else {
-        const card = gallery.firstElementChild as HTMLElement | null;
-
         gallery.scrollBy({
-          left: (card?.offsetWidth || 280) + 24,
+          left: cardStep(gallery),
           behavior: "smooth",
         });
       }
-    }, 4000);
+    }, 6000);
 
     return () => window.clearInterval(interval);
   }, [paused, hovered, focused, activeCity, filteredProperties.length]);
@@ -128,23 +138,22 @@ export default function TrendingProperties({ properties }: Props) {
 
     if (!gallery) return;
 
-    const card = gallery.firstElementChild as HTMLElement | null;
-
+    lastInteraction.current = Date.now();
     gallery.scrollBy({
-      left: direction * ((card?.offsetWidth || 280) + 24),
-      behavior: "smooth",
+      left: direction * cardStep(gallery),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   }
 
   return (
     <section
       id="trending-properties"
-      className="border-y border-border-main bg-background px-5 py-16 sm:px-8 lg:py-24"
+      className="border-y border-border-main bg-background px-3 py-10 min-[375px]:px-4 sm:px-8 sm:py-16 lg:py-24"
     >
-      <div className="mx-auto max-w-[1600px]">
+      <div className="mx-auto w-full min-w-0 max-w-[1600px]">
         {/* SECTION HEADING */}
-        <div className="mb-10 text-center">
-          <h2 className="font-serif text-4xl font-bold text-[#1D1945] sm:text-5xl">
+        <div className="mb-6 text-center sm:mb-10">
+          <h2 className="font-serif text-3xl font-bold min-[375px]:text-4xl text-[#1D1945] sm:text-5xl">
             Trending Properties
           </h2>
 
@@ -160,14 +169,14 @@ export default function TrendingProperties({ properties }: Props) {
         </div>
 
         {/* CITY FILTER BUTTONS */}
-        <div className="mb-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+        <div className="mb-6 grid grid-cols-3 gap-1.5 sm:mb-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
           {cities.map((city) => (
             <button
               key={city.value}
               type="button"
               aria-pressed={activeCity === city.value}
               onClick={() => setActiveCity(city.value)}
-              className={`min-w-[100px] rounded-full border px-5 py-3 text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
+              className={`min-h-11 min-w-0 rounded-full border px-1 py-3 text-xs min-[375px]:text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
                 activeCity === city.value
                   ? "border-[#087D23] bg-[#087D23] text-white shadow-lg"
                   : "border-border-main bg-white text-[#1D1945] hover:border-[#087D23] hover:text-[#087D23]"
@@ -182,8 +191,8 @@ export default function TrendingProperties({ properties }: Props) {
           <>
             {/* GALLERY */}
             <div
-              onMouseEnter={() => setHovered(true)}
-              onMouseLeave={() => setHovered(false)}
+              onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
+              onPointerLeave={() => setHovered(false)}
               onFocusCapture={() => setFocused(true)}
               onBlurCapture={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -193,12 +202,16 @@ export default function TrendingProperties({ properties }: Props) {
             >
               <div
                 ref={galleryRef}
-                className="flex cursor-grab gap-6 overflow-x-auto pb-5 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:gap-6 sm:pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
+                onTouchStart={() => { touching.current = true; lastInteraction.current = Date.now(); }}
+                onTouchEnd={() => { touching.current = false; lastInteraction.current = Date.now(); }}
+                onTouchCancel={() => { touching.current = false; lastInteraction.current = Date.now(); }}
                 onPointerDown={(event) => {
                   if (event.pointerType !== "mouse" || event.button !== 0) {
                     return;
                   }
 
+                  lastInteraction.current = Date.now();
                   dragRef.current = {
                     active: true,
                     startX: event.clientX,
@@ -225,9 +238,11 @@ export default function TrendingProperties({ properties }: Props) {
                 }}
                 onPointerUp={() => {
                   dragRef.current.active = false;
+                  lastInteraction.current = Date.now();
                 }}
                 onPointerLeave={() => {
                   dragRef.current.active = false;
+                  lastInteraction.current = Date.now();
                 }}
                 onPointerCancel={() => {
                   dragRef.current.active = false;
@@ -245,12 +260,12 @@ export default function TrendingProperties({ properties }: Props) {
                 {filteredProperties.map((property) => (
                   <div
                     key={property.id}
-                    className="relative flex w-[85%] shrink-0 select-none flex-col sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)]"
+                    className="relative flex w-[92%] min-w-0 shrink-0 snap-start flex-col min-[375px]:w-[88%] sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)]"
                   >
                     <div className="mb-2 self-start rounded-full bg-brand-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-navy">
                       Trending
                     </div>
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <PropertyCard
                         property={{
                           ...property,
@@ -268,6 +283,8 @@ export default function TrendingProperties({ properties }: Props) {
                   </div>
                 ))}
               </div>
+
+              <p className="mt-1 text-center text-xs text-muted sm:hidden">Swipe to explore more properties</p>
 
               {/* GALLERY CONTROLS */}
               <div className="mt-4 flex items-center justify-center gap-3">
@@ -288,7 +305,7 @@ export default function TrendingProperties({ properties }: Props) {
                       ? "Resume automatic scrolling"
                       : "Pause automatic scrolling"
                   }
-                  className="rounded-full border border-border-main bg-white px-4 py-3 text-xs font-semibold text-[#1D1945]"
+                  className="min-h-11 rounded-full border border-border-main bg-white px-4 py-3 text-xs font-semibold text-[#1D1945]"
                 >
                   {paused ? "Play" : "Pause"}
                 </button>
@@ -306,7 +323,7 @@ export default function TrendingProperties({ properties }: Props) {
           </>
         ) : (
           /* EMPTY STATE */
-          <div className="rounded-2xl border border-border-main bg-white px-6 py-16 text-center">
+          <div className="rounded-2xl border border-border-main bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
             <h3 className="mb-3 font-serif text-2xl font-semibold text-[#1D1945]">
               More Properties Coming Soon
             </h3>
@@ -326,10 +343,10 @@ export default function TrendingProperties({ properties }: Props) {
         )}
 
         {/* VIEW ALL PROPERTIES */}
-        <div className="mt-10 text-center">
+        <div className="mt-7 text-center sm:mt-10">
           <Link
             href={`/properties?city=${encodeURIComponent(activeCity)}`}
-            className="inline-flex items-center justify-center gap-3 rounded-lg bg-[#1D1945] px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
+            className="inline-flex min-h-11 w-full max-w-xs items-center justify-center gap-3 rounded-lg sm:w-auto bg-[#1D1945] px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
           >
             View All Properties
             <span aria-hidden="true">→</span>

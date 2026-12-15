@@ -13,6 +13,16 @@ const field = "w-full rounded-lg border border-border-main bg-background p-3 tex
 const btn = "rounded-lg bg-brand-green-dark px-4 py-2 font-medium text-white disabled:opacity-50";
 const statusLabel = (s: string) => statuses.find(([v]) => v === s)?.[1] ?? s;
 
+ async function readAll(table: Table): Promise<Entry[]> {
+  const rows: Entry[] = [];
+  for(let offset=0;;offset+=500){
+   const {data,error} = await supabase.from(table).select("*").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+499);
+   if(error) throw error;
+   rows.push(...(data ?? []) as Entry[]);
+   if(!data || data.length<500) return rows;
+  }
+ }
+
 export default function EnquiriesPage() {
  const [authorized,setAuthorized] = useState(false);
  const [loading,setLoading] = useState(true);
@@ -27,27 +37,28 @@ export default function EnquiriesPage() {
  const [editing,setEditing] = useState<(Entry & {table: Table})|null>(null);
  const [saving,setSaving] = useState(false);
  const [page,setPage] = useState(0);
- async function readAll(table: Table): Promise<Entry[]> {
-  const rows: Entry[] = [];
-  for(let offset=0;;offset+=500){
-   const {data,error} = await supabase.from(table).select("*").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+499);
-   if(error) throw error;
-   rows.push(...(data ?? []) as Entry[]);
-   if(!data || data.length<500) return rows;
+ const [refresh,setRefresh] = useState(0);
+ function resetSelection(){setPage(0);setEditing(null);}
+ function load(){
+  setLoading(true);setError("");setNotice("");setAuthorized(false);resetSelection();setEnquiries([]);setVisits([]);
+  setRefresh(n=>n+1);
+ }
+ useEffect(()=>{
+  let cancelled=false;
+  async function fetchRequests(){
+   try {
+    const {data,error}=await supabase.auth.getUser();
+    if(cancelled)return;
+    if(error || data.user?.id !== ADMIN_UID) throw new Error("Please sign in with the authorized admin account.");
+    const [a,b]=await Promise.all([readAll("property_enquiries"),readAll("site_visit_requests")]);
+    if(cancelled)return;
+    setEnquiries(a);setVisits(b);setAuthorized(true);
+   } catch(e){if(!cancelled)setError(e instanceof Error?e.message:String((e as {message?:string})?.message ?? "Unable to load requests."));}
+   finally{if(!cancelled)setLoading(false);}
   }
- }
- async function load(){
-  setLoading(true);setError("");setAuthorized(false);setEditing(null);setEnquiries([]);setVisits([]);
-  try {
-   const {data,error} = await supabase.auth.getUser();
-   if(error || data.user?.id !== ADMIN_UID) throw new Error("Please sign in with the authorized admin account.");
-   const [a,b] = await Promise.all([readAll("property_enquiries"),readAll("site_visit_requests")]);
-   setEnquiries(a);setVisits(b);setAuthorized(true);
-  } catch(e){setError(e instanceof Error?e.message: String((e as {message?:string})?.message ?? "Unable to load requests."));}
-  finally{setLoading(false);}
- }
- useEffect(()=>{void load();},[]);
- useEffect(()=>{setPage(0);setEditing(null);},[tab,search,city,status]);
+  void fetchRequests();
+  return ()=>{cancelled=true;};
+ },[refresh]);
  const isBrochure = (r: Entry) => r.source === "brochure_enquiry";
  const brochureEnquiries = enquiries.filter(isBrochure);
  const propertyEnquiries = enquiries.filter(r => !isBrochure(r));
@@ -75,8 +86,8 @@ export default function EnquiriesPage() {
  {error&&<p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{notice}</p>}
  {loading?<p>Loading requests...</p>:!authorized?<button className={btn} onClick={()=>void load()}>Retry</button>:<>
  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Total requests",enquiries.length+visits.length],["Property enquiries",propertyEnquiries.length],["Brochure enquiries",brochureEnquiries.length],["Site visit requests",visits.length],["New enquiries",enquiries.filter(r=>r.status==="new").length],["Completed visits",visits.filter(r=>r.status==="site_visit_completed").length]].map(([label,count])=><div key={label} className="rounded-xl border border-border-main bg-card p-5"><p className="text-sm text-muted">{label}</p><p className="mt-2 text-3xl font-semibold">{count}</p></div>)}</div>
- <div className="flex flex-wrap gap-3">{(["all","property_enquiries","site_visit_requests","brochure_enquiry"] as Tab[]).map(t=><button disabled={saving} key={t} aria-pressed={tab===t} onClick={()=>setTab(t)} className={tab===t?btn:"rounded-lg border border-border-main px-4 py-2"}>{t==="all"?"All Enquiries":t==="brochure_enquiry"?"Brochure Enquiries":t==="property_enquiries"?"Property Enquiries":"Site Visit Requests"}</button>)}<button disabled={saving} onClick={()=>void load()} className="rounded-lg border border-border-main px-4 py-2">Refresh</button><button onClick={exportCSV} disabled={!rows.length} className="rounded-lg border border-border-main px-4 py-2 disabled:opacity-50">Export filtered CSV</button></div>
- <fieldset disabled={saving} className="grid gap-3 md:grid-cols-3"><input aria-label="Search customers" className={field} placeholder="Search name, phone, property..." value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="City" className={field} value={city} onChange={e=>setCity(e.target.value)}><option value="">All cities</option>{["Hyderabad","Goa","Bengaluru"].map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select><select aria-label="Status" className={field} value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></fieldset>
+ <div className="flex flex-wrap gap-3">{(["all","property_enquiries","site_visit_requests","brochure_enquiry"] as Tab[]).map(t=><button disabled={saving} key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);resetSelection();}} className={tab===t?btn:"rounded-lg border border-border-main px-4 py-2"}>{t==="all"?"All Enquiries":t==="brochure_enquiry"?"Brochure Enquiries":t==="property_enquiries"?"Property Enquiries":"Site Visit Requests"}</button>)}<button disabled={saving} onClick={()=>void load()} className="rounded-lg border border-border-main px-4 py-2">Refresh</button><button onClick={exportCSV} disabled={!rows.length} className="rounded-lg border border-border-main px-4 py-2 disabled:opacity-50">Export filtered CSV</button></div>
+ <fieldset disabled={saving} className="grid gap-3 md:grid-cols-3"><input aria-label="Search customers" className={field} placeholder="Search name, phone, property..." value={search} onChange={e=>{setSearch(e.target.value);resetSelection();}}/><select aria-label="City" className={field} value={city} onChange={e=>{setCity(e.target.value);resetSelection();}}><option value="">All cities</option>{["Hyderabad","Goa","Bengaluru"].map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select><select aria-label="Status" className={field} value={status} onChange={e=>{setStatus(e.target.value);resetSelection();}}><option value="">All statuses</option>{statuses.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></fieldset>
  <p className="text-sm text-muted">{rows.length} matching requests</p>
  {!rows.length&&<p className="rounded-xl border border-border-main p-8 text-center">No matching requests.</p>}
  {rows.slice(pageIndex*20,pageIndex*20+20).map(r=>{const phone=(r.phone??"").replace(/\D/g,"");const valid=/^[6-9]\d{9}$/.test(phone)||/^91[6-9]\d{9}$/.test(phone);const number=phone.length===10?"91"+phone:phone;return <article key={`${r.table}:${r.id}`} className="space-y-4 rounded-xl border border-border-main bg-card p-5"><div className="flex flex-wrap justify-between gap-3"><div><h2 className="text-xl font-semibold">{r.full_name}</h2><p className="text-sm text-muted">{r.property_name||"Property not specified"} · {r.city==="Bengaluru"?"Bangalore":r.city||"City not specified"}</p><p className="mt-2 text-xs font-semibold text-brand-green-dark">{r.table === "site_visit_requests" ? "Site Visit Request" : isBrochure(r) ? "Brochure Enquiry" : "Property Enquiry"}</p></div><span className="h-fit rounded-full bg-background px-3 py-1 text-sm">{statusLabel(r.status)}</span></div><div className="grid gap-2 text-sm sm:grid-cols-2"><p>Phone: {r.phone}</p><p>Email: {r.email||"—"}</p>{r.table==="property_enquiries"?<><p>Builder: {r.builder_name||"—"}</p><p>Configuration: {r.configuration||"—"}</p><p>Budget: {r.budget||"—"}</p><p>Message: {r.message||"—"}</p></>:<><p>Requested visit: {r.visit_date||"—"} {r.visit_time}</p><p>Message: {r.message||"—"}</p></>}<p>Received (IST): {r.created_at?new Date(r.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"—"}</p><p>Follow-up: {r.follow_up_date||"—"}</p></div>{r.admin_notes&&<p className="whitespace-pre-wrap break-words text-sm">Notes: {r.admin_notes}</p>}

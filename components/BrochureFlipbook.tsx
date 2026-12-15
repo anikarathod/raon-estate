@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 
 const HTMLFlipBook = dynamic(
   () => import("react-pageflip"),
@@ -39,7 +40,9 @@ const BookPage = forwardRef<HTMLDivElement, PageProps>(
         ref={ref}
         className="relative h-full w-full overflow-hidden bg-white shadow-inner"
       >
-        <img
+        <Image
+          fill
+          unoptimized
           src={image}
           alt={`Brochure page ${pageNumber}`}
           draggable={false}

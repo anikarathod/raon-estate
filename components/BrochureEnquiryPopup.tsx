@@ -20,6 +20,7 @@ export default function BrochureEnquiryPopup({
   onUnlock,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const submittingRef = useRef(false);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -34,22 +35,41 @@ export default function BrochureEnquiryPopup({
     const dialog = dialogRef.current;
     const previousOverflow = document.body.style.overflow;
 
-    dialog?.showModal();
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+
+    const viewport = window.visualViewport;
+    function resizeDialog() {
+      if (!dialog) return;
+      if (!dialog) return;
+      const height = viewport?.height ?? window.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      dialog.style.setProperty("--popup-height", `${height}px`);
+      dialog.style.setProperty("--popup-compact-height", `${height * 0.78}px`);
+      dialog.style.setProperty("--popup-center", `${top + height / 2}px`);
+    }
+    resizeDialog();
+    viewport?.addEventListener("resize", resizeDialog);
+    viewport?.addEventListener("scroll", resizeDialog);
+    window.addEventListener("resize", resizeDialog);
     document.body.style.overflow = "hidden";
 
     return () => {
-      dialog?.close();
+      viewport?.removeEventListener("resize", resizeDialog);
+      viewport?.removeEventListener("scroll", resizeDialog);
+      window.removeEventListener("resize", resizeDialog);
+      if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
     };
   }, []);
 
   const inputClass =
-    "w-full rounded-xl border border-[#E5DFD3] bg-white px-4 py-3 text-sm text-[#1D1945] outline-none transition focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
+    "w-full min-w-0 min-h-12 rounded-xl border border-[#E5DFD3] bg-white px-3 py-3 text-base sm:px-4 sm:text-sm text-[#1D1945] outline-none transition focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (loading) return;
+    if (submittingRef.current) return;
 
     setError("");
 
@@ -74,6 +94,7 @@ export default function BrochureEnquiryPopup({
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
 
     try {
@@ -100,7 +121,7 @@ export default function BrochureEnquiryPopup({
         typeof data.brochureUrl !== "string"
       ) {
         setError(
-          data.error ||
+          (typeof data.error === "string" && data.error) ||
             "Unable to unlock the brochure. Please try again."
         );
         return;
@@ -112,6 +133,7 @@ export default function BrochureEnquiryPopup({
         "Unable to connect. Please check your internet connection."
       );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -122,25 +144,29 @@ export default function BrochureEnquiryPopup({
       aria-labelledby="brochure-popup-title"
       onCancel={(e) => {
         e.preventDefault();
-        if (!loading) onClose();
+        if (!submittingRef.current) onClose();
       }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[94%] max-w-[480px] overflow-y-auto rounded-2xl border-0 bg-[#F7F4ED] p-0 text-[#1D1945] shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-auto top-[var(--popup-center,50dvh)] mx-auto my-0 -translate-y-1/2 max-h-[min(72dvh,var(--popup-compact-height,78dvh))] md:max-h-[calc(var(--popup-height,100dvh)_-_40px)] w-[calc(100%_-_40px)] max-w-[380px] md:max-w-[480px] overflow-y-auto overscroll-contain rounded-2xl border-0 bg-[#F7F4ED] p-0 text-[#1D1945] shadow-2xl backdrop:bg-black/45"
     >
-      {/* Header */}
-
-      <div className="relative bg-[#1D1945] px-6 pb-7 pt-8 text-white sm:px-8">
-
+      {/* Sticky close control stays visible during form scrolling. */}
+      <div className="sticky top-0 z-20 flex h-0 justify-end px-2">
         <button
           type="button"
           aria-label="Close brochure enquiry"
           disabled={loading}
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xl hover:bg-white/20 disabled:opacity-50"
+          className="mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-2xl text-[#1D1945] shadow-md disabled:opacity-50"
         >
           ×
         </button>
+      </div>
+      {/* Header */}
 
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-[#F2D927]">
+      <div className="relative bg-[#1D1945] px-4 pb-4 pt-4 text-white sm:px-8 sm:pb-7 sm:pt-8">
+
+
+
+        <div className="mb-3 flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-white/10 text-[#F2D927]">
 
           <svg
             width="28"
@@ -166,12 +192,12 @@ export default function BrochureEnquiryPopup({
 
         <h2
           id="brochure-popup-title"
-          className="font-serif text-3xl"
+          className="pr-8 font-serif text-2xl leading-tight [overflow-wrap:anywhere] sm:text-3xl"
         >
           Unlock Project Brochure
         </h2>
 
-        <p className="mt-3 text-sm leading-relaxed text-white/75">
+        <p className="mt-2 text-sm leading-relaxed text-white/75 [overflow-wrap:anywhere]">
           Enter your details to explore the complete brochure
           for {propertyName}.
         </p>
@@ -190,11 +216,11 @@ export default function BrochureEnquiryPopup({
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-4 p-6 sm:p-8"
+        className="space-y-3 p-4 sm:p-8"
       >
         <fieldset
           disabled={loading}
-          className="space-y-4"
+          className="min-w-0 space-y-3"
         >
 
           <div>
@@ -297,7 +323,7 @@ export default function BrochureEnquiryPopup({
                 setConsent(e.target.checked)
               }
               required
-              className="mt-1 h-4 w-4 shrink-0 accent-[#087D23]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
             />
 
             <span className="text-xs leading-relaxed text-[#41465A]">
@@ -321,11 +347,11 @@ export default function BrochureEnquiryPopup({
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#087D23] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#06651C] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#087D23] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#06651C] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? (
             <>
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span className="h-5 w-5 shrink-0 motion-safe:animate-spin rounded-full border-2 border-white/40 border-t-white" />
               Unlocking Brochure...
             </>
           ) : (

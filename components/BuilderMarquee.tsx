@@ -2,16 +2,50 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, MouseEvent } from "react";
 
-type BuilderMarqueeProps = {
-  builders: string[];
+export type MarqueeBuilder = {
+  name: string;
+  logo_url?: string | null;
 };
+
+type BuilderMarqueeProps = {
+  builders: (string | MarqueeBuilder)[];
+};
+
+function safeLogo(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function BuilderLogo({ name, url }: { name: string; url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative mb-3 flex h-16 w-full max-w-[180px] items-center justify-center rounded-lg bg-white sm:h-20">
+      {url && !failed ? (
+        <Image src={url} alt={`${name} logo`} fill unoptimized
+          sizes="(max-width: 639px) 150px, 180px" draggable={false}
+          className="pointer-events-none object-contain p-2"
+          onError={() => setFailed(true)} />
+      ) : (
+        <span aria-hidden="true" className="font-serif text-3xl font-semibold text-[#1D1945]">{name.charAt(0).toUpperCase()}</span>
+      )}
+    </div>
+  );
+}
 
 export default function BuilderMarquee({
   builders,
 }: BuilderMarqueeProps) {
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -26,11 +60,10 @@ export default function BuilderMarquee({
   const pauseUntil = useRef(0);
 
   const uniqueBuilders = Array.from(
-    new Set(
-      builders
-        .map((builder) => builder.trim())
-        .filter(Boolean)
-    )
+    new Map(builders.map((builder) => {
+      const name = (typeof builder === "string" ? builder : builder.name).trim();
+      return [name, { name, logo_url: safeLogo(typeof builder === "string" ? null : builder.logo_url) }] as const;
+    }).filter(([name]) => Boolean(name))).values()
   );
 
   const builderKey = JSON.stringify(uniqueBuilders);
@@ -69,12 +102,14 @@ export default function BuilderMarquee({
       lastTime = time;
 
       const canScroll =
+        !pausedRef.current &&
         !isDragging.current &&
         !isHovering.current &&
         !isTouching.current &&
         !isFocused.current &&
         !reducedMotion.matches &&
-        time > pauseUntil.current;
+        time > pauseUntil.current &&
+        !document.hidden;
 
       if (canScroll && width > 0) {
         if (
@@ -86,7 +121,7 @@ export default function BuilderMarquee({
         }
 
         // Automatic right-to-left scrolling speed
-        position += delta * 0.035;
+        position += delta * (window.innerWidth < 640 ? 0.022 : 0.035);
 
         if (position >= width * 2) {
           position -= width;
@@ -247,59 +282,31 @@ export default function BuilderMarquee({
       (builder, index) => (
 
         <li
-          key={`${copy}-${index}-${builder}`}
-          className="w-[190px] shrink-0 sm:w-[220px] lg:w-[250px]"
+          key={`${copy}-${index}-${builder.name}`}
+          className="w-[clamp(148px,46vw,190px)] shrink-0 sm:w-[220px] lg:w-[250px]"
         >
 
           <Link
-            href={`/properties?builder=${encodeURIComponent(builder)}`}
+            href={`/properties?builder=${encodeURIComponent(builder.name)}`}
             tabIndex={copy === 1 ? 0 : -1}
             draggable={false}
-            className="group relative flex h-[185px] w-full cursor-grab select-none flex-col items-center justify-center overflow-hidden rounded-2xl border border-border-main bg-card px-5 py-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-champagne hover:shadow-lg active:cursor-grabbing sm:h-[210px]"
+            className="group relative flex min-h-[165px] w-full cursor-grab select-none flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#E5DFD3] bg-white px-3 py-4 text-center sm:px-5 sm:py-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg active:cursor-grabbing sm:min-h-[210px]"
           >
 
             {/* Decorative top line */}
 
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[2px] origin-center scale-x-0 bg-champagne transition-transform duration-300 group-hover:scale-x-100"
+              className="absolute inset-x-0 top-0 h-[2px] origin-center scale-x-0 bg-[#087D23] transition-transform duration-300 group-hover:scale-x-100"
             />
 
-            {/* Builder Icon */}
-
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-champagne/20 bg-champagne/10 text-champagne transition-all duration-300 group-hover:bg-champagne group-hover:text-white sm:h-14 sm:w-14">
-
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect
-                  x="3"
-                  y="3"
-                  width="12"
-                  height="19"
-                  rx="1"
-                />
-
-                <path d="M15 9h5a1 1 0 0 1 1 1v12H3" />
-                <path d="M7 7h4M7 11h4M7 15h4M7 22v-3h4v3M18 13h.01M18 17h.01" />
-              </svg>
-
-            </div>
+            <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} />
 
             {/* Builder Name */}
 
-            <h3 className="flex min-h-[44px] items-center justify-center break-words font-serif text-lg font-semibold leading-tight text-foreground transition-colors group-hover:text-champagne sm:text-xl">
+            <h3 className="flex min-h-[44px] w-full items-center justify-center [overflow-wrap:anywhere] font-serif text-base font-semibold leading-tight text-[#1D1945] transition-colors group-hover:text-[#087D23] sm:text-xl">
 
-              {builder}
+              {builder.name}
 
             </h3>
 
@@ -307,12 +314,12 @@ export default function BuilderMarquee({
 
             <span
               aria-hidden="true"
-              className="my-3 h-px w-8 bg-champagne transition-all duration-300 group-hover:w-14"
+              className="my-2 h-px w-8 bg-champagne transition-all duration-300 group-hover:w-14"
             />
 
             {/* Explore Projects */}
 
-            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-champagne">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#087D23]">
 
               Explore Projects
 
@@ -327,13 +334,13 @@ export default function BuilderMarquee({
   }
 
   return (
-    <section className="relative w-full overflow-hidden bg-background py-14 sm:py-20">
+    <section className="relative w-full overflow-hidden bg-background py-10 sm:py-20">
 
       {/* ========================================
           SECTION HEADING
       ======================================== */}
 
-      <div className="mx-auto mb-10 max-w-7xl px-5 text-center">
+      <div className="mx-auto mb-6 max-w-7xl px-4 sm:mb-10 sm:px-5 text-center">
 
         {/* Decorative Heading */}
 
@@ -353,7 +360,7 @@ export default function BuilderMarquee({
 
         </p>
 
-        <h2 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl lg:text-5xl">
+        <h2 className="font-serif text-[clamp(1.65rem,5vw,1.875rem)] leading-tight text-foreground sm:text-4xl lg:text-5xl">
 
           Leading Builders & Developers
 
@@ -379,7 +386,7 @@ export default function BuilderMarquee({
           className="w-full cursor-grab select-none overflow-x-auto overflow-y-hidden py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{
             scrollBehavior: "auto",
-            touchAction: "pan-x pan-y",
+            touchAction: "pan-x pan-y pinch-zoom",
           }}
 
           onPointerDown={handlePointerDown}
@@ -436,6 +443,12 @@ export default function BuilderMarquee({
               performance.now() + 2500;
           }}
 
+          onScroll={() => {
+            if (isTouching.current || performance.now() < pauseUntil.current) {
+              pauseUntil.current = performance.now() + 2500;
+            }
+          }}
+
           onWheel={() => {
             pauseUntil.current =
               performance.now() + 1500;
@@ -453,7 +466,7 @@ export default function BuilderMarquee({
           <div className="flex w-max">
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
               aria-hidden="true"
             >
               {renderBuilders(0)}
@@ -461,13 +474,13 @@ export default function BuilderMarquee({
 
             <ul
               ref={listRef}
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
             >
               {renderBuilders(1)}
             </ul>
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
               aria-hidden="true"
             >
               {renderBuilders(2)}
@@ -481,12 +494,12 @@ export default function BuilderMarquee({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-background to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-3 bg-gradient-to-r from-background to-transparent sm:w-16"
         />
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-background to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-3 bg-gradient-to-l from-background to-transparent sm:w-16"
         />
 
       </div>
@@ -533,15 +546,24 @@ export default function BuilderMarquee({
 
       </div>
 
+      <div className="mt-3 text-center">
+        <button type="button" aria-pressed={paused} onClick={() => {
+          pausedRef.current = !pausedRef.current;
+          setPaused(pausedRef.current);
+        }} className="min-h-11 rounded-lg px-4 text-xs font-semibold text-champagne">
+          {paused ? "Resume automatic scrolling" : "Pause automatic scrolling"}
+        </button>
+      </div>
+
       {/* ========================================
           VIEW ALL BUILDERS BUTTON
       ======================================== */}
 
-      <div className="mt-9 text-center">
+      <div className="mt-6 px-4 text-center sm:mt-9">
 
         <Link
           href="/builders"
-          className="inline-flex min-h-12 items-center justify-center rounded-lg border border-charcoal bg-charcoal px-9 py-3.5 text-sm font-medium tracking-wide text-warm-white shadow-sm transition-all duration-300 hover:border-brand-yellow hover:bg-brand-yellow hover:text-brand-navy"
+          className="inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-lg sm:w-auto border border-charcoal bg-charcoal px-9 py-3.5 text-sm font-medium tracking-wide text-warm-white shadow-sm transition-all duration-300 hover:border-brand-yellow hover:bg-brand-yellow hover:text-brand-navy"
         >
 
           View All Builders

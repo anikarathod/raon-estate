@@ -1,7 +1,8 @@
 
 import { supabase } from "@/lib/supabase";
 
-// Default brand content
+// DEFAULT BRAND CONTENT
+
 const defaultQuote = {
   heading: "Every dream deserves an address.",
   description:
@@ -9,7 +10,8 @@ const defaultQuote = {
   background: "/quote-background.webp",
 };
 
-// Validate background image URL
+// VALIDATE BACKGROUND IMAGE
+
 function isValidBackground(value: unknown): value is string {
   if (typeof value !== "string" || !value.trim()) {
     return false;
@@ -36,7 +38,8 @@ function isValidBackground(value: unknown): value is string {
   }
 }
 
-// Fetch brand quote from Supabase
+// FETCH BRAND QUOTE FROM SUPABASE
+
 async function getBrandQuote() {
   try {
     const { data, error } = await supabase
@@ -69,71 +72,134 @@ async function getBrandQuote() {
   }
 }
 
+// BRAND QUOTE COMPONENT
+
 export default async function BrandQuote() {
   const quote = await getBrandQuote();
 
   return (
     <section
       aria-label="RAON ESTATE philosophy"
-      className="raon-parallax relative isolate flex min-h-[650px] items-center justify-center px-5 py-28 sm:px-8 lg:min-h-[850px] lg:py-40"
+      className="
+        relative isolate flex w-full min-w-0
+        min-h-[420px] items-center justify-center
+        overflow-hidden bg-[#1D1945]
+        bg-cover bg-center bg-no-repeat bg-scroll
+        px-4 py-14
+        sm:min-h-[520px] sm:px-8 sm:py-20
+        lg:min-h-[700px] lg:px-12 lg:py-28
+        [@media(min-width:1024px)_and_(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:bg-fixed
+      "
       style={{
         backgroundImage: `url("${quote.background}")`,
       }}
     >
-
-      {/* BACKGROUND OVERLAY */}
+      {/* LIGHT BACKGROUND OVERLAY */}
 
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[#101020]/50"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[#101020]/25"
       />
 
-      {/* SCROLLING GLASS QUOTE CARD */}
+      {/* RESPONSIVE GLASS QUOTE CARD */}
 
-      <div className="relative mx-auto w-full max-w-5xl rounded-[30px] border border-white/30 bg-[#1D1945]/35 px-6 py-14 text-center shadow-2xl backdrop-blur-xl sm:px-12 sm:py-20 lg:px-20 lg:py-24">
-
+      <div
+        className="
+          relative mx-auto w-full min-w-0 max-w-5xl
+          rounded-2xl border border-white/30
+          bg-[#1D1945]/65
+          px-5 py-12 text-center
+          shadow-2xl backdrop-blur-[2px]
+          sm:rounded-3xl sm:px-10 sm:py-16
+          lg:bg-[#1D1945]/55 lg:px-20 lg:py-24
+        "
+      >
         {/* OPENING QUOTATION MARK */}
 
         <span
           aria-hidden="true"
-          className="absolute left-5 top-3 font-serif text-8xl leading-none text-[#F2D927]/70 sm:left-8 sm:top-5 sm:text-9xl"
+          className="
+            pointer-events-none absolute
+            left-3 top-1
+            font-serif text-6xl leading-none
+            text-[#F2D927]/70
+            sm:left-6 sm:top-3 sm:text-8xl
+            lg:text-9xl
+          "
         >
           &ldquo;
         </span>
 
         {/* BRAND QUOTE */}
 
-        <blockquote className="relative">
-
-          <p className="whitespace-pre-line break-words font-serif text-3xl font-bold leading-tight text-white drop-shadow-lg sm:text-5xl lg:text-6xl">
+        <blockquote className="relative min-w-0">
+          <p
+            className="
+              whitespace-pre-line
+              [overflow-wrap:anywhere]
+              font-serif
+              text-[clamp(1.65rem,5vw,3.75rem)]
+              font-bold leading-tight
+              text-white drop-shadow-lg
+            "
+          >
             {quote.heading}
           </p>
 
-          <p className="mx-auto mt-8 max-w-3xl whitespace-pre-line break-words text-base font-medium leading-relaxed text-white/95 sm:text-xl lg:text-2xl">
+          <p
+            className="
+              mx-auto mt-5 max-w-3xl
+              whitespace-pre-line
+              [overflow-wrap:anywhere]
+              text-sm font-medium leading-relaxed
+              text-white
+              sm:mt-7 sm:text-lg
+              lg:text-xl
+            "
+          >
             {quote.description}
           </p>
-
         </blockquote>
 
         {/* BRAND COLOUR DIVIDER */}
 
-        <div className="mx-auto mb-7 mt-10 flex h-1 w-24 overflow-hidden rounded-full">
-
+        <div
+          aria-hidden="true"
+          className="
+            mx-auto mb-5 mt-7 flex h-1 w-20
+            overflow-hidden rounded-full
+            sm:mb-7 sm:mt-10 sm:w-24
+          "
+        >
           <span className="w-1/4 bg-[#FF0808]" />
 
           <span className="w-2/4 bg-[#12B51C]" />
 
           <span className="w-1/4 bg-[#F2D927]" />
-
         </div>
 
         {/* BRAND NAME */}
 
-        <p className="text-sm font-bold tracking-[0.25em] text-[#F2D927] sm:text-base">
+        <p
+          className="
+            text-xs font-bold tracking-[0.22em]
+            text-[#F2D927]
+            sm:text-sm lg:text-base
+          "
+        >
           RAON ESTATE
         </p>
 
-        <p className="mt-3 text-[10px] font-medium tracking-widest text-white/85 sm:text-xs">
+        {/* BRAND TAGLINE */}
+
+        <p
+          className="
+            mx-auto mt-3 max-w-full
+            text-[10px] font-medium
+            leading-relaxed tracking-widest
+            text-white/90 sm:text-xs
+          "
+        >
           A DREAM HOME WITH US FOR YOU
         </p>
 
@@ -141,13 +207,18 @@ export default async function BrandQuote() {
 
         <span
           aria-hidden="true"
-          className="absolute bottom-0 right-5 font-serif text-8xl leading-none text-[#F2D927]/70 sm:right-8 sm:text-9xl"
+          className="
+            pointer-events-none absolute
+            bottom-0 right-3
+            font-serif text-6xl leading-none
+            text-[#F2D927]/70
+            sm:right-6 sm:text-8xl
+            lg:text-9xl
+          "
         >
           &rdquo;
         </span>
-
       </div>
-
     </section>
   );
 }

@@ -25,7 +25,7 @@ const timeSlots = [
 ];
 
 const inputClass =
-  "w-full rounded-xl border border-[#E5DFD3] bg-white px-4 py-3 text-sm text-[#1D1945] outline-none transition placeholder:text-[#9296A0] focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
+  "block min-h-12 w-full min-w-0 max-w-full rounded-xl border border-[#E5DFD3] bg-white px-3 py-3 text-base text-[#1D1945] sm:px-4 sm:text-sm outline-none transition placeholder:text-[#9296A0] focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
 
 const labelClass =
   "mb-2 block text-sm font-semibold text-[#1D1945]";
@@ -193,24 +193,24 @@ export default function SiteVisitForm({
   return (
     <section
       id="site-visit"
-      className="scroll-mt-32 overflow-hidden rounded-2xl border border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
+      className="scroll-mt-24 w-full min-w-0 overflow-hidden sm:scroll-mt-32 rounded-2xl border border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
     >
 
       {/* HEADER */}
 
-      <div className="bg-[#1D1945] p-7 text-white sm:p-9">
+      <div className="bg-[#1D1945] p-4 text-white sm:p-7 lg:p-9">
 
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#F2D927]">
           Experience It Yourself
         </p>
 
-        <h2 className="mb-4 font-serif text-3xl text-white sm:text-4xl">
+        <h2 className="mb-3 font-serif text-2xl text-white sm:text-4xl">
           Book a Site Visit
         </h2>
 
         <p className="text-sm leading-relaxed text-white/75">
           Schedule a personalised visit to{" "}
-          <span className="font-medium text-white">
+          <span className="font-medium text-white [overflow-wrap:anywhere]">
             {propertyName}
           </span>{" "}
           with our real estate specialists.
@@ -231,7 +231,7 @@ export default function SiteVisitForm({
 
       {/* FORM CONTAINER */}
 
-      <div className="bg-[#F7F4ED] p-5 sm:p-9">
+      <div className="min-w-0 bg-[#F7F4ED] p-4 sm:p-6 lg:p-9">
 
         {success ? (
 
@@ -239,14 +239,14 @@ export default function SiteVisitForm({
 
           <div
             role="status"
-            className="py-10 text-center"
+            className="py-6 text-center sm:py-10"
           >
 
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#087D23]/10 text-3xl text-[#087D23]">
               ✓
             </div>
 
-            <h3 className="mb-4 font-serif text-3xl text-[#1D1945]">
+            <h3 className="mb-4 font-serif text-2xl text-[#1D1945] sm:text-3xl">
               Thank You! Request Received!
             </h3>
 
@@ -255,13 +255,13 @@ export default function SiteVisitForm({
               your preferred site visit date and time.
             </p>
 
-            <div className="mt-6 rounded-xl border border-[#E5DFD3] bg-white p-4">
+            <div className="mt-6 rounded-xl border border-[#E5DFD3] bg-white p-3 sm:p-4">
 
               <p className="text-xs font-semibold uppercase tracking-wider text-[#087D23]">
                 Your Preferred Visit
               </p>
 
-              <p className="mt-2 font-semibold text-[#1D1945]">
+              <p className="mt-2 font-semibold text-[#1D1945] [overflow-wrap:anywhere]">
                 {propertyName}
               </p>
 
@@ -279,19 +279,19 @@ export default function SiteVisitForm({
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-5"
+            className="min-w-0 space-y-4 sm:space-y-5"
           >
 
             <fieldset
               disabled={loading}
-              className="min-w-0 space-y-5"
+              className="min-w-0 space-y-4 sm:space-y-5"
             >
 
               {/* NAME AND MOBILE NUMBER */}
 
-              <div className="grid items-start gap-5 sm:grid-cols-2">
+              <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
 
-                <label className="block">
+                <label className="block min-w-0">
 
                   <span className={labelClass}>
                     Full Name *
@@ -341,7 +341,7 @@ export default function SiteVisitForm({
 
               {/* EMAIL ADDRESS */}
 
-              <label className="block">
+              <label className="block min-w-0">
 
                 <span className={labelClass}>
                   Email Address{" "}
@@ -366,7 +366,7 @@ export default function SiteVisitForm({
 
               {/* VISIT DATE AND TIME */}
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid min-w-0 gap-4 lg:grid-cols-2">
 
                 <label className="block min-w-0">
 
@@ -382,7 +382,7 @@ export default function SiteVisitForm({
                       setVisitDate(e.target.value)
                     }
                     required
-                    className={`${inputClass} min-w-0`}
+                    className={`${inputClass} appearance-none min-w-0`}
                     style={{ colorScheme: "light" }}
                   />
 
@@ -424,7 +424,7 @@ export default function SiteVisitForm({
 
               {/* ADDITIONAL REQUIREMENTS */}
 
-              <label className="block">
+              <label className="block min-w-0">
 
                 <span className={labelClass}>
                   Additional Requirements
@@ -449,7 +449,7 @@ export default function SiteVisitForm({
 
               {/* CUSTOMER CONSENT */}
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5DFD3] bg-white p-4">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5DFD3] bg-white p-3 sm:p-4">
 
                 <input
                   type="checkbox"
@@ -458,7 +458,7 @@ export default function SiteVisitForm({
                     setConsent(e.target.checked)
                   }
                   required
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#087D23]"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
                 />
 
                 <span className="text-xs leading-relaxed text-[#687085]">
@@ -491,7 +491,7 @@ export default function SiteVisitForm({
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#087D23] px-6 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#087D23] px-3 py-3 sm:px-6 sm:py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] disabled:cursor-not-allowed disabled:opacity-60"
             >
 
               {loading ? (

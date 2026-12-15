@@ -146,7 +146,7 @@ async function FeaturedProperties() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
 
       {properties.map((property) => (
         <PropertyCard
@@ -191,9 +191,9 @@ async function HomepageTrendingProperties() {
     );
 
     return (
-      <section className="bg-background px-5 py-16 text-center">
+      <section className="bg-background px-4 py-10 text-center sm:px-8 sm:py-16">
 
-        <h2 className="mb-4 font-serif text-4xl font-bold text-[#1D1945]">
+        <h2 className="mb-4 font-serif text-3xl font-bold text-[#1D1945] sm:text-4xl">
           Trending Properties
         </h2>
 
@@ -230,22 +230,22 @@ async function HomepageTrendingProperties() {
 async function HomepageBuilders() {
   const { data, error } = await supabase
     .from("builders")
-    .select("name")
+    .select("name, logo_url")
     .eq("is_active", true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
-  if (error || !data || data.length === 0) {
+  if (error) {
+    console.error("Homepage builders:", error.message);
     return null;
   }
 
-  const builders = Array.from(
-    new Set(
-      data
-        .map(({ name }) => name.trim())
-        .filter(Boolean)
-    )
-  );
+  const builders = (data ?? [])
+    .map(({ name, logo_url }) => ({
+      name: name.trim(),
+      logo_url: typeof logo_url === "string" ? safeImage(logo_url.trim()) || null : null,
+    }))
+    .filter((builder) => Boolean(builder.name));
 
   if (builders.length === 0) {
     return null;
@@ -319,7 +319,7 @@ export default async function Home() {
     city.value === "Goa" ? hero.show_goa : hero.show_bangalore
   );
   return (
-    <main className="flex min-h-screen flex-col bg-background font-sans text-[#1D1945]">
+    <main className="flex min-h-dvh min-w-0 flex-col bg-background font-sans text-[#1D1945]">
 
       <Suspense fallback={null}><AnnouncementBar /></Suspense>
 
@@ -327,7 +327,7 @@ export default async function Home() {
           1. HERO SECTION
       ======================================== */}
 
-      <section className="relative isolate flex min-h-[calc(100svh_-_100px)] items-center overflow-hidden bg-[#1D1945] px-5 py-16 sm:px-8 sm:py-24">
+      <section className="relative isolate flex min-h-[min(580px,calc(100svh_-_80px))] items-center overflow-hidden bg-[#1D1945] px-4 py-10 sm:min-h-[calc(100svh_-_106px)] sm:px-8 sm:py-24">
 
         {/* AUTOMATIC BACKGROUND SLIDESHOW */}
 
@@ -339,22 +339,22 @@ export default async function Home() {
 
           {/* MAIN HEADING */}
 
-          <h1 className="mx-auto max-w-5xl font-serif text-4xl font-bold leading-tight drop-shadow-xl sm:text-6xl lg:text-7xl">
+          <h1 className="mx-auto max-w-5xl font-serif text-[clamp(1.75rem,5.5vw,4.5rem)] font-bold leading-tight drop-shadow-xl">
 
             {hero.hero_heading === "Discover Your Dream Home. Invest in Your Future." ? (
               <>
                 Discover Your Dream Home.
-                <span className="mt-3 block text-white">Invest in Your Future.</span>
+                <span className="mt-2 block text-white sm:mt-3">Invest in Your Future.</span>
               </>
             ) : (
-              <span className="whitespace-pre-line">{hero.hero_heading}</span>
+              <span className="whitespace-pre-line [overflow-wrap:anywhere]">{hero.hero_heading}</span>
             )}
 
           </h1>
 
           {/* HERO DESCRIPTION */}
 
-          <p className="mx-auto mt-7 max-w-2xl text-base font-medium leading-relaxed text-white/95 drop-shadow-md sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-sm sm:mt-7 font-medium leading-relaxed text-white/95 drop-shadow-md sm:text-lg">
 
             {hero.hero_description}
 
@@ -363,16 +363,16 @@ export default async function Home() {
           {/* CITY BUTTONS */}
 
           {visibleCities.length > 0 && (
-          <div className="mx-auto mt-12 w-full max-w-3xl">
+          <div className="mx-auto mt-7 w-full max-w-3xl sm:mt-12">
 
-            <div className={`grid grid-cols-1 gap-4 ${visibleCities.length === 3 ? "sm:grid-cols-3" : visibleCities.length === 2 ? "sm:grid-cols-2" : "mx-auto max-w-xs"}`}>
+            <div className={`grid grid-cols-1 gap-2 sm:gap-4 ${visibleCities.length === 3 ? "sm:grid-cols-3" : visibleCities.length === 2 ? "sm:grid-cols-2" : "mx-auto max-w-xs"}`}>
 
               {visibleCities.map((city) => (
 
                 <Link
                   key={city.value}
                   href={`/properties?city=${encodeURIComponent(city.value)}`}
-                  className="group flex min-h-[62px] items-center justify-center gap-3 rounded-lg border border-[#087D23] bg-[#087D23] px-6 py-4 text-base font-bold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-white hover:bg-white hover:text-[#1D1945] hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  className="group flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-lg border border-[#087D23] bg-[#087D23] px-3 py-3 text-sm sm:min-h-[62px] sm:gap-3 sm:px-6 sm:py-4 sm:text-base font-bold text-white shadow-xl transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-white hover:bg-white hover:text-[#1D1945] hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
 
                   {/* LOCATION ICON */}
@@ -457,9 +457,9 @@ export default async function Home() {
       {hero.show_trending && (
       <Suspense
         fallback={
-          <section className="bg-background px-5 py-20 text-center">
+          <section className="bg-background px-4 py-10 text-center sm:px-8 sm:py-20">
 
-            <h2 className="mb-4 font-serif text-4xl font-bold text-[#1D1945]">
+            <h2 className="mb-4 font-serif text-3xl font-bold text-[#1D1945] sm:text-4xl">
               Trending Properties
             </h2>
 
@@ -483,12 +483,12 @@ export default async function Home() {
       {hero.show_featured && (
       <section
         id="featured-properties"
-        className="bg-background px-5 py-20 sm:px-8 lg:py-24"
+        className="bg-background px-4 py-10 sm:px-8 sm:py-16 lg:py-24"
       >
 
         <div className="mx-auto max-w-7xl">
 
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-border-main pb-6">
+          <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border-main pb-5 sm:mb-10 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6 sm:pb-6">
 
             <div>
 
@@ -496,7 +496,7 @@ export default async function Home() {
                 Handpicked for You
               </p>
 
-              <h2 className="font-serif text-4xl font-bold text-[#1D1945] sm:text-5xl">
+              <h2 className="font-serif text-3xl font-bold text-[#1D1945] sm:text-5xl">
                 Featured Properties
               </h2>
 
@@ -509,7 +509,7 @@ export default async function Home() {
 
             <Link
               href="/properties"
-              className="inline-flex items-center gap-3 rounded-lg border border-[#1D1945] px-5 py-3 text-sm font-semibold text-[#1D1945] transition-colors hover:bg-[#1D1945] hover:text-white"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#1D1945] sm:w-auto px-5 py-3 text-sm font-semibold text-[#1D1945] transition-colors hover:bg-[#1D1945] hover:text-white"
             >
               View All Properties
               <span aria-hidden="true">→</span>
@@ -539,17 +539,17 @@ export default async function Home() {
       ======================================== */}
 
       {hero.show_why_choose_us && (
-      <section className="border-y border-border-main bg-cream-dark px-5 py-20 sm:px-8">
+      <section className="border-y border-border-main bg-cream-dark px-4 py-10 sm:px-8 sm:py-20">
 
         <div className="mx-auto max-w-7xl">
 
-          <div className="mb-12 text-center">
+          <div className="mb-7 text-center sm:mb-12">
 
             <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#087D23]">
               The RAON ESTATE Advantage
             </p>
 
-            <h2 className="font-serif text-4xl font-bold text-[#1D1945] sm:text-5xl">
+            <h2 className="font-serif text-3xl font-bold text-[#1D1945] sm:text-5xl">
               Why Choose Us?
             </h2>
 
@@ -567,16 +567,16 @@ export default async function Home() {
 
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
 
             {benefits.map((benefit) => (
 
               <article
                 key={benefit.number}
-                className="group rounded-2xl border border-border-main bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg"
+                className="group min-w-0 rounded-2xl border border-border-main bg-white p-5 sm:p-7 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg"
               >
 
-                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#E3F6E7] font-serif text-xl font-bold text-[#087D23]">
+                <div className="mb-4 flex h-12 w-12 sm:mb-6 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-[#E3F6E7] font-serif text-xl font-bold text-[#087D23]">
                   {benefit.number}
                 </div>
 
@@ -604,13 +604,13 @@ export default async function Home() {
       ======================================== */}
 
       {hero.show_about && (
-      <section className="bg-background px-5 py-20 sm:px-8 lg:py-24">
+      <section className="bg-background px-4 py-10 sm:px-8 sm:py-16 lg:py-24">
 
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16">
+        <div className="mx-auto flex max-w-7xl min-w-0 flex-col items-center gap-6 sm:gap-12 lg:flex-row lg:gap-16">
 
           {/* ABOUT IMAGE */}
 
-          <div className="relative h-[350px] w-full overflow-hidden rounded-2xl shadow-xl lg:h-[500px] lg:w-1/2">
+          <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-2xl shadow-xl sm:aspect-[16/10] lg:aspect-auto lg:h-[500px] lg:w-1/2">
 
             <Image
               src={safeImage(hero.about_image) || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"}
@@ -625,13 +625,13 @@ export default async function Home() {
 
           {/* ABOUT CONTENT */}
 
-          <div className="w-full lg:w-1/2">
+          <div className="w-full min-w-0 lg:w-1/2">
 
             <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[#087D23]">
               About RAON ESTATE
             </p>
 
-            <h2 className="mb-6 font-serif text-4xl font-bold leading-tight text-[#1D1945] sm:text-5xl">
+            <h2 className="mb-4 font-serif text-3xl font-bold leading-tight sm:mb-6 text-[#1D1945] sm:text-5xl">
 
               {hero.about_heading && hero.about_heading !== "About RAON ESTATE" ? hero.about_heading : "A Legacy of Excellence in Real Estate"}
 
@@ -644,7 +644,7 @@ export default async function Home() {
             </div>
 
             {hero.about_description ? (
-              <p className="mb-8 whitespace-pre-line leading-relaxed text-[#687085]">{hero.about_description}</p>
+              <p className="mb-8 whitespace-pre-line [overflow-wrap:anywhere] leading-relaxed text-[#687085]">{hero.about_description}</p>
             ) : (
               <>
             <p className="mb-6 leading-relaxed text-[#687085]">
@@ -672,7 +672,7 @@ export default async function Home() {
 
             <Link
               href="/about"
-              className="inline-flex items-center gap-3 rounded-lg bg-[#1D1945] px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-lg bg-[#1D1945] sm:w-auto px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
             >
               Discover Our Story
               <span aria-hidden="true">→</span>
