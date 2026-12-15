@@ -81,27 +81,29 @@ export default async function BrandQuote() {
     <section
       aria-label="RAON ESTATE philosophy"
       className="
+        raon-parallax
         relative isolate flex w-full min-w-0
         min-h-[420px] items-center justify-center
-        overflow-hidden bg-[#1D1945]
-        bg-cover bg-center bg-no-repeat bg-scroll
+        overflow-hidden
         px-4 py-14
         sm:min-h-[520px] sm:px-8 sm:py-20
         lg:min-h-[700px] lg:px-12 lg:py-28
-        [@media(min-width:1024px)_and_(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:bg-fixed
       "
       style={{
         backgroundImage: `url("${quote.background}")`,
       }}
     >
-      {/* LIGHT BACKGROUND OVERLAY */}
+      {/* BACKGROUND OVERLAY */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[#101020]/25"
+        className="
+          pointer-events-none absolute inset-0
+          -z-10 bg-[#101020]/25
+        "
       />
 
-      {/* RESPONSIVE GLASS QUOTE CARD */}
+      {/* GLASS QUOTE CARD */}
 
       <div
         className="
@@ -172,9 +174,7 @@ export default async function BrandQuote() {
           "
         >
           <span className="w-1/4 bg-[#FF0808]" />
-
           <span className="w-2/4 bg-[#12B51C]" />
-
           <span className="w-1/4 bg-[#F2D927]" />
         </div>
 
