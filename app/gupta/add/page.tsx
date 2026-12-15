@@ -365,7 +365,7 @@ export default function AddProperty() {
       } = await supabase.auth.getSession();
 
       if (sessionError || !session) {
-        router.push("/admin/login");
+        router.push("/gupta/login");
         return;
       }
 
@@ -580,7 +580,7 @@ export default function AddProperty() {
         "Property saved successfully!"
       );
 
-      router.push("/admin");
+      router.push("/gupta");
       router.refresh();
 
     } catch (err: unknown) {
@@ -678,7 +678,7 @@ export default function AddProperty() {
 
           {!loading && (
             <Link
-              href="/admin"
+              href="/gupta"
               className="rounded-md border border-border-main px-4 py-2 text-sm hover:border-champagne hover:text-champagne"
             >
               Cancel

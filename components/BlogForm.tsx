@@ -77,13 +77,13 @@ export default function BlogForm({ id }: { id?: string }) {
       const query = id ? supabase.from("blogs").update(payload).eq("id", id) : supabase.from("blogs").insert(payload);
       const { data, error } = await query.select("id").single();
       if (error || !data) throw new Error(error?.code === "23505" ? "This URL slug already exists. Choose another." : error?.message ?? "Save failed.");
-      router.push("/admin/blog"); router.refresh();
+      router.push("/gupta/blog"); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Save failed."); }
     finally { lock.current = false; setBusy(false); }
   }
   const cover = safeImage(form.cover_image);
   return <main className="min-h-dvh bg-[#F7F4ED] px-4 py-8 text-[#1D1945] sm:px-8"><div className="mx-auto max-w-5xl space-y-5">
-    <Link href="/admin/blog" className="inline-flex min-h-11 items-center font-semibold text-[#087D23]">← Blog Management</Link>
+    <Link href="/gupta/blog" className="inline-flex min-h-11 items-center font-semibold text-[#087D23]">← Blog Management</Link>
     <h1 className="font-serif text-3xl sm:text-4xl">{id ? "Edit Article" : "Create Article"}</h1>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">{error}</p>}
     {loading ? <p role="status">Loading…</p> : !authorized ? <p>Unable to open article editor. Check your admin access and reload.</p> : <form onSubmit={save} className="space-y-5"><fieldset disabled={busy || editorUploading} className="min-w-0 space-y-5 disabled:opacity-70">

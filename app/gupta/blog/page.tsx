@@ -75,10 +75,10 @@ export default function BlogManagement() {
   return (
     <main className="min-h-dvh bg-[#F7F4ED] px-4 py-6 text-[#1D1945] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-7xl space-y-6">
-        <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#087D23]">← Back to Dashboard</Link>
+        <Link href="/gupta" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#087D23]">← Back to Dashboard</Link>
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-xs font-semibold uppercase tracking-widest text-[#087D23]">RAON ESTATE · Admin</p><h1 className="mt-2 font-serif text-3xl sm:text-4xl">Blog Management</h1><p className="mt-2 text-sm text-slate-600">Manage articles, market insights and property guides.</p></div>
-          {authorized && !loading && <Link href="/admin/blog/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#087D23] px-5 font-semibold text-white sm:w-auto">+ Create Article</Link>}
+          {authorized && !loading && <Link href="/gupta/blog/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#087D23] px-5 font-semibold text-white sm:w-auto">+ Create Article</Link>}
         </header>
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <button type="button" disabled={busy || loading} onClick={reload} className="ml-2 underline">Retry</button></div>}
         {loading ? <p role="status" className="rounded-xl bg-white p-6">Loading articles…</p> : authorized ? <>
@@ -95,7 +95,7 @@ export default function BlogManagement() {
             return <li key={blog.id} className="flex flex-col gap-4 rounded-xl border border-[#E5DFD3] bg-white p-4 lg:flex-row lg:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-4"><div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-[#F7F4ED] sm:h-24 sm:w-36">{image ? <Image src={image} alt="" fill unoptimized sizes="144px" className="object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-500">No image</div>}</div><div className="min-w-0"><p className="text-xs font-semibold text-[#087D23]">{cityLabel(blog.city)} · {blog.category}</p><h2 className="mt-1 break-words font-serif text-lg font-semibold">{blog.title}</h2><p className="mt-1 text-xs text-slate-600">{blog.author}</p><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className={`rounded-full px-2 py-1 ${blog.status === "published" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-700"}`}>{blog.status}</span>{blog.is_featured && <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-900">Featured</span>}</div></div></div>
               <div className="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
-                <Link href={`/admin/blog/${blog.id}/edit`} className={button}>Edit</Link>
+                <Link href={`/gupta/blog/${blog.id}/edit`} className={button}>Edit</Link>
                 {blog.status === "published" && <Link href={`/blog/${encodeURIComponent(blog.slug)}`} target="_blank" rel="noopener noreferrer" className={button}>View</Link>}
                 <button type="button" disabled={busy} className={button} onClick={() => void update(blog, blog.status === "published" ? {status: "draft", published_at: null} : {status: "published", published_at: new Date().toISOString()})}>{blog.status === "published" ? "Unpublish" : "Publish"}</button>
                 <button type="button" disabled={busy} className={button} onClick={() => void update(blog, {is_featured: !blog.is_featured})}>{blog.is_featured ? "Unfeature" : "Feature"}</button>

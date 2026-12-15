@@ -103,7 +103,7 @@ export default function AdminDashboard() {
         if (cancelled) return;
 
         if (error || !session) {
-          router.replace("/admin/login");
+          router.replace("/gupta/login");
           return;
         }
 
@@ -160,7 +160,7 @@ export default function AdminDashboard() {
 
       if (error) throw error;
 
-      router.replace("/admin/login");
+      router.replace("/gupta/login");
 
     } catch {
       setActionError(
@@ -369,7 +369,7 @@ export default function AdminDashboard() {
           <div className="mb-6 flex items-center justify-between"><h2 className="font-serif text-xl">Management</h2><button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="h-11 w-11 text-2xl">×</button></div>
           <nav className="grid gap-2">
             {tabs.map(({id,label}) => <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => {setActiveTab(id); setActionError(""); setMenuOpen(false);}} className="min-h-12 rounded-lg bg-background px-4 text-left text-sm">{label}</button>)}
-            {[["/admin/blog","Blog Management"],["/admin/social-media","Social Media Management"],["/admin/enquiries","Enquiries & Site Visits"],["/admin/analytics","Analytics"],["/admin/hero","Hero Management"],["/","View Website"]].map(([href,label]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-lg px-4 text-sm hover:bg-background">{label}</Link>)}
+            {[["/gupta/blog","Blog Management"],["/gupta/social-media","Social Media Management"],["/gupta/enquiries","Enquiries & Site Visits"],["/gupta/analytics","Analytics"],["/gupta/hero","Hero Management"],["/","View Website"]].map(([href,label]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-lg px-4 text-sm hover:bg-background">{label}</Link>)}
             <button type="button" disabled={signingOut || savingId !== null || deletingId !== null} onClick={handleLogout} className="mt-4 min-h-12 rounded-lg bg-brand-yellow text-brand-navy">{signingOut ? "Signing out..." : "Sign out"}</button>
           </nav>
         </aside>
@@ -398,7 +398,7 @@ export default function AdminDashboard() {
           {activeTab === "properties" && (
 
             <Link
-              href="/admin/add"
+              href="/gupta/add"
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-charcoal px-5 py-3 text-sm font-medium sm:w-auto text-warm-white transition-colors hover:bg-brand-green-dark hover:text-white"
             >
               + Add Property
@@ -437,34 +437,34 @@ export default function AdminDashboard() {
           ))}
 
           <Link
-            href="/admin/blog"
+            href="/gupta/blog"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Blog Management
           </Link>
 
           <Link
-            href="/admin/social-media"
+            href="/gupta/social-media"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Social Media Management
           </Link>
 
           <Link
-            href="/admin/enquiries"
+            href="/gupta/enquiries"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Enquiries &amp; Site Visits
           </Link>
 
           <Link
-            href="/admin/analytics"
+            href="/gupta/analytics"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Analytics
           </Link>
           <Link
-            href="/admin/hero"
+            href="/gupta/hero"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border-b-2 border-transparent px-2 py-3 text-sm text-foreground/60 transition-colors hover:border-champagne hover:text-champagne"
           >
             Hero Management
@@ -590,7 +590,7 @@ export default function AdminDashboard() {
                   {properties.length === 0 ? (
 
                     <Link
-                      href="/admin/add"
+                      href="/gupta/add"
                       className="mt-5 inline-block rounded-md bg-charcoal px-5 py-3 text-sm text-warm-white hover:bg-brand-green-dark hover:text-white"
                     >
                       + Add Property
@@ -642,7 +642,7 @@ export default function AdminDashboard() {
                         </div>
                         {savingId === property.id && <p role="status" className="text-xs">Saving...</p>}
                         <div className="mt-2 grid grid-cols-2 gap-2">
-                          <Link href={`/admin/edit/${encodeURIComponent(String(property.id))}`} aria-label={`Edit ${property.title}`} className="flex min-h-11 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-2 text-sm font-medium text-blue-700">Edit</Link>
+                          <Link href={`/gupta/edit/${encodeURIComponent(String(property.id))}`} aria-label={`Edit ${property.title}`} className="flex min-h-11 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-2 text-sm font-medium text-blue-700">Edit</Link>
                           <button type="button" aria-label={`Delete ${property.title}`} disabled={deletingId !== null || savingId !== null || signingOut} onClick={() => void handleDeleteProperty(property)} className="min-h-11 rounded-lg border border-red-200 bg-red-50 px-2 text-sm font-medium text-red-700 disabled:opacity-50">{deletingId === property.id ? "Deleting..." : "Delete"}</button>
                         </div>
                         </>}
@@ -792,7 +792,7 @@ export default function AdminDashboard() {
                             {/* Edit Property */}
 
                             <Link
-                              href={`/admin/edit/${encodeURIComponent(String(property.id))}`}
+                              href={`/gupta/edit/${encodeURIComponent(String(property.id))}`}
                               aria-label={`Edit ${property.title}`}
                               className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-700 transition-colors hover:border-blue-600 hover:bg-blue-600 hover:text-white"
                             >

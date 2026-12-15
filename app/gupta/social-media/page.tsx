@@ -114,7 +114,7 @@ export default function SocialMediaAdmin() {
         } = await supabase.auth.getUser();
 
         if (authError || !user) {
-          router.replace("/admin");
+          router.replace("/gupta");
           return;
         }
 
@@ -321,7 +321,7 @@ export default function SocialMediaAdmin() {
         </p>
 
         <Link
-          href="/admin"
+          href="/gupta"
           className="mt-6 inline-block rounded-lg bg-[#1D1945] px-6 py-3 text-white"
         >
           Back to Admin
@@ -338,7 +338,7 @@ export default function SocialMediaAdmin() {
         {/* BACK BUTTON */}
 
         <Link
-          href="/admin"
+          href="/gupta"
           className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#087D23] hover:underline"
         >
           ← Back to Dashboard

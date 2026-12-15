@@ -25,7 +25,7 @@ export default function LoginPage() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/admin");
+      router.push("/gupta");
       router.refresh();
     }
   };

@@ -308,7 +308,7 @@ export default function EditProperty() {
         if (cancelled) return;
 
         if (authError || !session) {
-          router.replace("/admin/login");
+          router.replace("/gupta/login");
           return;
         }
 
@@ -955,7 +955,7 @@ export default function EditProperty() {
       } = await supabase.auth.getSession();
 
       if (authError || !session) {
-        router.replace("/admin/login");
+        router.replace("/gupta/login");
         return;
       }
 
@@ -1344,7 +1344,7 @@ export default function EditProperty() {
         "Property updated successfully!"
       );
 
-      router.push("/admin");
+      router.push("/gupta");
       router.refresh();
 
     } catch (err: unknown) {
@@ -1456,7 +1456,7 @@ export default function EditProperty() {
           </p>
 
           <Link
-            href="/admin"
+            href="/gupta"
             className="btn-primary"
           >
             ← Back to Dashboard
@@ -1506,7 +1506,7 @@ export default function EditProperty() {
 
             {!saving && (
               <Link
-                href="/admin"
+                href="/gupta"
                 className="mb-6 inline-flex items-center gap-2 text-sm text-muted hover:text-brand-green-dark"
               >
                 ← Back to Dashboard
@@ -3089,7 +3089,7 @@ export default function EditProperty() {
             {!saving && (
 
               <Link
-                href="/admin"
+                href="/gupta"
                 className="rounded-lg border border-border-main px-8 py-4 text-center text-sm font-medium hover:border-brand-green-dark hover:text-brand-green-dark"
               >
                 Cancel

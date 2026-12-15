@@ -44,7 +44,7 @@ export default function AnalyticsPage() {
       try {
         const {data:{user},error:authError} = await supabase.auth.getUser();
         if(cancelled) return;
-        if(authError || !user){router.replace("/admin/login");return;}
+        if(authError || !user){router.replace("/gupta/login");return;}
         if(user.id!==ADMIN_UID) throw new Error("Access denied. Administrator account required.");
         const [p,b,e,v] = await Promise.all([
           readAll<Property>("properties","id,location_city,is_featured,is_trending",true),
@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
         <p className="text-xs font-semibold tracking-widest text-brand-yellow">RAON ESTATE ADMIN</p>
         <h1 className="mt-3 font-serif text-3xl sm:text-4xl">Business Analytics</h1>
         <p className="mt-2 text-sm text-white/80">Property inventory, customer demand and follow-up performance.</p>
-        <div className="mt-5 flex flex-wrap gap-3"><Link href="/admin" className="rounded-lg border border-white/40 px-4 py-2 text-sm">Back to Dashboard</Link><Link href="/admin/enquiries" className="rounded-lg bg-brand-yellow px-4 py-2 text-sm font-semibold text-brand-navy">Manage Enquiries</Link></div>
+        <div className="mt-5 flex flex-wrap gap-3"><Link href="/gupta" className="rounded-lg border border-white/40 px-4 py-2 text-sm">Back to Dashboard</Link><Link href="/gupta/enquiries" className="rounded-lg bg-brand-yellow px-4 py-2 text-sm font-semibold text-brand-navy">Manage Enquiries</Link></div>
       </header>
       {loading?<p role="status" className={panel}>Loading analytics...</p>:error?<div role="alert" className={panel}><p className="text-red-700">{error}</p><button onClick={()=>refreshAnalytics()} className="btn-primary mt-4">Retry</button></div>:<>
         <section className={`${panel} flex flex-wrap items-end gap-4`}>
@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
           <section className={panel}><h2 className="font-serif text-2xl">Monthly Enquiries</h2><p className="mt-1 text-xs text-muted">Last six calendar months, including current month</p><div className="mt-6 flex h-56 items-end gap-2 sm:gap-4">{months.map(m=><div key={m.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-sm font-semibold">{m.count}</span><div className="w-full rounded-t-md bg-brand-green-dark" style={{height:`${m.count/maxMonth*75}%`,minHeight:m.count?4:0}}/><span className="whitespace-nowrap text-xs">{m.name}</span></div>)}</div></section>
           <section className={panel}><h2 className="font-serif text-2xl">City-wise Properties</h2><div className="mt-6 space-y-5">{distribution.map(m=><div key={m.name}><div className="mb-2 flex justify-between text-sm"><span>{m.name}</span><strong>{m.count}</strong></div><div className="h-3 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-brand-navy" style={{width:`${p.length?m.count/p.length*100:0}%`}}/></div></div>)}</div></section>
           <section className={panel}><h2 className="font-serif text-2xl">Enquiry Status Breakdown</h2><p className="mt-1 text-xs text-muted">Current status, not historical funnel stages</p><div className="mt-6 space-y-4">{statusCounts.map(m=><div key={m.name}><div className="mb-1 flex justify-between text-sm"><span>{m.name}</span><strong>{m.count}</strong></div><div className="h-2 rounded-full bg-background"><div className="h-full rounded-full bg-brand-green-dark" style={{width:`${e.length?m.count/e.length*100:0}%`}}/></div></div>)}</div></section>
-          <section className={panel}><h2 className="font-serif text-2xl">Upcoming Site Visit Requests</h2><p className="mt-2 text-sm text-muted">Requested dates, not confirmed appointments.</p><div className="mt-4 divide-y divide-border-main">{upcoming.length?upcoming.slice(0,10).map(r=><div key={r.id} className="flex justify-between gap-3 py-3 text-sm"><div><strong>{r.city||"Unspecified city"}</strong><p className="text-muted">{label(r.status||"new")}</p></div><span>{r.visit_date}</span></div>):<p className="py-4 text-sm text-muted">No upcoming visit requests.</p>}</div><Link href="/admin/enquiries" className="mt-4 inline-block text-sm font-semibold text-brand-green-dark underline">View all requests and follow-ups</Link></section>
+          <section className={panel}><h2 className="font-serif text-2xl">Upcoming Site Visit Requests</h2><p className="mt-2 text-sm text-muted">Requested dates, not confirmed appointments.</p><div className="mt-4 divide-y divide-border-main">{upcoming.length?upcoming.slice(0,10).map(r=><div key={r.id} className="flex justify-between gap-3 py-3 text-sm"><div><strong>{r.city||"Unspecified city"}</strong><p className="text-muted">{label(r.status||"new")}</p></div><span>{r.visit_date}</span></div>):<p className="py-4 text-sm text-muted">No upcoming visit requests.</p>}</div><Link href="/gupta/enquiries" className="mt-4 inline-block text-sm font-semibold text-brand-green-dark underline">View all requests and follow-ups</Link></section>
         </div>
         <p className="text-xs text-muted">Booking conversion is the share of property enquiry records currently marked booking_confirmed. It is not a count of verified transactions or unique customers. Follow-up totals count request records, not unique people.</p>
       </>}

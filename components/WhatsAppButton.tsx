@@ -9,8 +9,8 @@ export default function WhatsAppButton() {
   // HIDE ON ADMIN PAGES
 
   if (
-    pathname === "/admin" ||
-    pathname?.startsWith("/admin/")
+    pathname === "/gupta" ||
+    pathname?.startsWith("/gupta/")
   ) {
     return null;
   }

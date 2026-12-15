@@ -96,7 +96,7 @@ export default function HomepageManagement() {
       <button type="button" className={button} onClick={() => apply("")}>Remove image</button></div>;
   }
   return <main className="mx-auto max-w-6xl space-y-6 px-5 py-12 text-[#1D1945]">
-    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold tracking-widest text-[#087D23]">RAON ESTATE ADMIN</p><h1 className="mt-2 font-serif text-4xl">Homepage Management</h1><p className="mt-2 text-sm text-slate-600">Manage homepage content independently of Hero Management.</p></div><Link href="/admin" className={button} onClick={e => {if ((dirty || busy) && !window.confirm("Leave with unsaved changes or an upload in progress?")) e.preventDefault();}}>Back to Admin</Link></header>
+    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold tracking-widest text-[#087D23]">RAON ESTATE ADMIN</p><h1 className="mt-2 font-serif text-4xl">Homepage Management</h1><p className="mt-2 text-sm text-slate-600">Manage homepage content independently of Hero Management.</p></div><Link href="/gupta" className={button} onClick={e => {if ((dirty || busy) && !window.confirm("Leave with unsaved changes or an upload in progress?")) e.preventDefault();}}>Back to Admin</Link></header>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
     {success && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{success}</p>}
     {loading && <p>Loading settings...</p>}

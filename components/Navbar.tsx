@@ -22,7 +22,7 @@ export default function Navbar() {
 function NavbarContent({ pathname }: { pathname: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdmin = pathname === "/gupta" || pathname.startsWith("/gupta/");
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -114,8 +114,8 @@ function NavbarContent({ pathname }: { pathname: string }) {
   ======================================== */
 
   if (
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/")
+    pathname === "/gupta" ||
+    pathname.startsWith("/gupta/")
   ) {
     return null;
   }

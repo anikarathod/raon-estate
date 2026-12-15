@@ -35,7 +35,7 @@ export default function HeroManagement() {
     async function load() {
       try {
         const {data:{user}, error} = await supabase.auth.getUser();
-        if (error || !user) { router.replace("/admin/login"); return; }
+        if (error || !user) { router.replace("/gupta/login"); return; }
         if (user.id !== ADMIN_UID) throw new Error("Admin access required.");
         const result = await supabase.from("homepage_settings").select(fields).eq("id",1).single();
         if (result.error) throw result.error;
@@ -99,7 +99,7 @@ export default function HeroManagement() {
   }
   const toggles = [["hero_autoplay","Automatic slideshow"],["hero_show_indicators","Show slide indicators"],["show_hyderabad","Show Hyderabad button"],["show_goa","Show Goa button"],["show_bangalore","Show Bangalore button"]] as const;
   return <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-10 text-foreground sm:px-8">
-    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-semibold tracking-widest text-brand-green-dark">RAON ESTATE ADMIN</p><h1 className="mt-2 font-serif text-4xl">Hero Management</h1><p className="mt-2 text-sm text-muted">Manage homepage content, images and videos.</p></div><Link href="/admin" onClick={e=>{if(busy || (dirty&&!window.confirm("Leave without publishing changes?")))e.preventDefault();}} className={button}>Back to Dashboard</Link></header>
+    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-semibold tracking-widest text-brand-green-dark">RAON ESTATE ADMIN</p><h1 className="mt-2 font-serif text-4xl">Hero Management</h1><p className="mt-2 text-sm text-muted">Manage homepage content, images and videos.</p></div><Link href="/gupta" onClick={e=>{if(busy || (dirty&&!window.confirm("Leave without publishing changes?")))e.preventDefault();}} className={button}>Back to Dashboard</Link></header>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
     {success&&<p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{success}</p>}
     {loading?<p role="status">Loading hero settings...</p>:!settings?<button className={button} onClick={()=>window.location.reload()}>Retry</button>:<form onSubmit={save} className="space-y-6">
