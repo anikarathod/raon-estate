@@ -1,565 +1,301 @@
-
+import Image from "next/image";
 import Link from "next/link";
-import PropertyCard from "@/components/PropertyCard";
+import PropertyCard, {
+  type Property,
+} from "@/components/PropertyCard";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-type PropertiesPageProps = {
+type Props = {
   searchParams: Promise<{
-    city?: string | string[];
-    category?: string | string[];
-    search?: string | string[];
-    minPrice?: string | string[];
-    maxPrice?: string | string[];
-    possession?: string | string[];
     builder?: string | string[];
+    city?: string | string[];
   }>;
 };
 
-const cities = ["Hyderabad", "Bengaluru", "Goa"] as const;
+type Builder = {
+  id: string;
+  name: string;
+  logo_url: string | null;
+};
 
-const categories = [
-  { value: "apartment", label: "Apartment" },
-  { value: "villa", label: "Luxury Villa" },
-  { value: "independent_house", label: "Independent House" },
-  { value: "plot", label: "Residential Plot" },
-  { value: "commercial", label: "Commercial" },
-  { value: "new_project", label: "New Project" },
-];
-
-const possessionOptions = [
-  { value: "ready_to_move", label: "Ready to Move" },
-  { value: "under_construction", label: "Under Construction" },
-  { value: "new_launch", label: "New Launch" },
-];
-
-const minimumBudgets = [
-  { value: 2500000, label: "₹25 Lakh" },
-  { value: 5000000, label: "₹50 Lakh" },
-  { value: 7500000, label: "₹75 Lakh" },
-  { value: 10000000, label: "₹1 Cr" },
-  { value: 20000000, label: "₹2 Cr" },
-  { value: 30000000, label: "₹3 Cr" },
-  { value: 50000000, label: "₹5 Cr" },
-  { value: 50000001, label: "Above ₹5 Cr" },
-  { value: 100000000, label: "₹10 Cr" },
-];
-
-const maximumBudgets = [
-  { value: 5000000, label: "₹50 Lakh" },
-  { value: 7500000, label: "₹75 Lakh" },
-  { value: 9999999, label: "Under ₹1 Cr" },
-  { value: 10000000, label: "₹1 Cr" },
-  { value: 15000000, label: "₹1.5 Cr" },
-  { value: 20000000, label: "₹2 Cr" },
-  { value: 30000000, label: "₹3 Cr" },
-  { value: 50000000, label: "₹5 Cr" },
-  { value: 100000000, label: "₹10 Cr" },
-  { value: 200000000, label: "₹20 Cr" },
-];
-
-const inputClass =
-  "w-full min-w-0 rounded-lg border border-border-main bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:border-champagne focus:ring-1 focus:ring-champagne";
-
-const labelClass =
-  "mb-2 block text-xs font-medium uppercase tracking-wider text-foreground/60";
+type BuilderGroup = {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  projects: Property[];
+};
 
 // ========================================
-// HELPER FUNCTIONS
+// SAFE BUILDER LOGO
 // ========================================
 
-function getParam(value?: string | string[]) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function getPrice(value: string) {
+function safeLogo(value: string | null) {
   if (!value) return null;
 
-  const number = Number(value);
+  try {
+    const url = new URL(value);
 
-  return Number.isFinite(number) && number >= 0
-    ? number
-    : null;
-}
-
-function displayCity(city: string) {
-  return city === "Bengaluru" ? "Bangalore" : city;
-}
-
-function parsePrice(value: unknown): number | null {
-  if (typeof value === "number") {
-    return Number.isFinite(value) && value >= 0
-      ? value
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password
+      ? url.href
       : null;
-  }
-
-  if (typeof value !== "string") return null;
-
-  const text = value
-    .toLowerCase()
-    .replace(/,/g, "")
-    .trim();
-
-  // Ignore per-square-foot prices
-
-  if (/per\s*(sq|sft)|\/\s*(sq|sft)|psf/.test(text)) {
+  } catch {
     return null;
   }
-
-  const match = text.match(
-    /(\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|lac|l|million|thousand|k)?\b/
-  );
-
-  if (!match) return null;
-
-  const amount = Number(match[1]);
-  const unit = match[2] || "";
-
-  if (unit === "cr" || unit.startsWith("crore")) {
-    return amount * 10000000;
-  }
-
-  if (
-    unit === "l" ||
-    unit.startsWith("lakh") ||
-    unit.startsWith("lac")
-  ) {
-    return amount * 100000;
-  }
-
-  if (unit === "million") {
-    return amount * 1000000;
-  }
-
-  if (unit === "thousand" || unit === "k") {
-    return amount * 1000;
-  }
-
-  return amount;
-}
-
-function normalizeStatus(value: unknown) {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
 }
 
 // ========================================
-// SEARCH ICON
+// BUILDER LOGO COMPONENT
 // ========================================
 
-function SearchIcon({
-  size = 18,
-}: {
-  size?: number;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-4-4" />
-    </svg>
-  );
-}
-
-// ========================================
-// FILTER ICON
-// ========================================
-
-function FilterIcon({
-  size = 20,
-}: {
-  size?: number;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 6h16" />
-      <path d="M4 12h16" />
-      <path d="M4 18h16" />
-      <circle cx="8" cy="6" r="2" fill="currentColor" />
-      <circle cx="16" cy="12" r="2" fill="currentColor" />
-      <circle cx="10" cy="18" r="2" fill="currentColor" />
-    </svg>
-  );
-}
-
-// ========================================
-// BUDGET FILTER COMPONENT
-// ========================================
-
-function BudgetFilter({
+function BuilderLogo({
   name,
-  label,
-  emptyLabel,
-  value,
-  options,
+  logo,
+  large = false,
 }: {
   name: string;
-  label: string;
-  emptyLabel: string;
-  value: number | null;
-  options: {
-    value: number;
-    label: string;
-  }[];
+  logo: string | null;
+  large?: boolean;
 }) {
+  const src = safeLogo(logo);
+
   return (
-    <div>
-      <label htmlFor={name} className={labelClass}>
-        {label}
-      </label>
-
-      <select
-        id={name}
-        name={name}
-        defaultValue={value === null ? "" : String(value)}
-        className={inputClass}
-      >
-        <option value="">
-          {emptyLabel}
-        </option>
-
-        {options.map((budget) => (
-          <option
-            key={budget.value}
-            value={budget.value}
-          >
-            {budget.label}
-          </option>
-        ))}
-
-        {value !== null &&
-          !options.some(
-            (budget) => budget.value === value
-          ) && (
-            <option value={value}>
-              ₹{value.toLocaleString("en-IN")}
-            </option>
-          )}
-      </select>
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-main bg-white ${
+        large
+          ? "h-16 w-24 sm:h-24 sm:w-36"
+          : "h-14 w-full sm:h-16"
+      }`}
+    >
+      {src ? (
+        <Image
+          src={src}
+          alt={`${name} logo`}
+          fill
+          unoptimized
+          draggable={false}
+          sizes={large ? "144px" : "150px"}
+          className="object-contain p-2"
+        />
+      ) : (
+        <span className="font-serif text-2xl font-bold text-brand-navy">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
     </div>
   );
 }
 
 // ========================================
-// MAIN PROPERTIES PAGE
+// PROPERTIES PAGE
 // ========================================
 
 export default async function PropertiesPage({
   searchParams,
-}: PropertiesPageProps) {
+}: Props) {
   const params = await searchParams;
 
-  const builder = getParam(params.builder);
-  // Builder pages always show projects across all cities.
-  const city = builder ? "" : getParam(params.city);
-  const category = getParam(params.category);
-  const search = getParam(params.search);
-  const possession = getParam(params.possession);
+  const selectedName =
+    typeof params.builder === "string"
+      ? params.builder.trim()
+      : "";
 
-  const minPrice = getPrice(
-    getParam(params.minPrice)
-  );
+  const city =
+    !selectedName &&
+    typeof params.city === "string"
+      ? params.city.trim()
+      : "";
 
-  const maxPrice = getPrice(
-    getParam(params.maxPrice)
-  );
-
-  const isNewProjects =
-    category === "new_project";
-
-  const invalidBudget =
-    minPrice !== null &&
-    maxPrice !== null &&
-    minPrice > maxPrice;
-
-  const activeFilterCount = [
-    Boolean(city),
-    Boolean(category),
-    Boolean(search),
-    Boolean(possession),
-    minPrice !== null,
-    maxPrice !== null,
-  ].filter(Boolean).length;
+  const displayCity =
+    city === "Bengaluru" ? "Bangalore" : city;
 
   // ========================================
-  // FIND SELECTED BUILDER
+  // FETCH ACTIVE BUILDERS
   // ========================================
 
-  let selectedBuilder: {
-    id: string;
-    name: string;
-  } | null = null;
+  const {
+    data: builderData,
+    error: builderError,
+  } = await supabase
+    .from("builders")
+    .select("id, name, logo_url")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
 
-  let builderError = false;
-  let builderNotFound = false;
+  const builders: Builder[] = builderData ?? [];
 
-  if (builder) {
-    const {
-      data: builderData,
-      error: fetchBuilderError,
-    } = await supabase
-      .from("builders")
-      .select("id, name")
-      .eq("name", builder)
-      .eq("is_active", true)
-      .maybeSingle();
+  const selectedBuilder = builders.find(
+    (builder) => builder.name === selectedName
+  );
 
-    if (fetchBuilderError) {
-      console.error(
-        "Error fetching builder:",
-        fetchBuilderError.message
+  const unavailable = Boolean(
+    selectedName && !selectedBuilder
+  );
+
+  const properties: Property[] = [];
+
+  let loadError = Boolean(builderError);
+
+  if (builderError) {
+    console.error(
+      "Unable to load builders:",
+      builderError.message
+    );
+  }
+
+  // ========================================
+  // FETCH PROPERTIES
+  // ========================================
+
+  if (!loadError && !unavailable) {
+    const batchSize = 500;
+
+    for (
+      let offset = 0;
+      ;
+      offset += batchSize
+    ) {
+      let query = supabase
+        .from("properties")
+        .select("*")
+        .eq("listing_type", "buy");
+
+      if (selectedBuilder) {
+        query = query.eq(
+          "builder_id",
+          selectedBuilder.id
+        );
+      }
+
+      if (city) {
+        query = query.eq("location_city", city);
+      }
+
+      const { data, error } = await query
+        .order("created_at", {
+          ascending: false,
+        })
+        .order("id", {
+          ascending: false,
+        })
+        .range(
+          offset,
+          offset + batchSize - 1
+        );
+
+      if (error) {
+        console.error(
+          "Unable to load properties:",
+          error.message
+        );
+
+        loadError = true;
+        break;
+      }
+
+      const rows = data ?? [];
+
+      properties.push(
+        ...rows.map((property) => ({
+          ...property,
+
+          id: String(property.id),
+
+          location_city:
+            property.location_city ?? "",
+
+          location_area:
+            property.location_area ?? "",
+
+          price_label:
+            property.price_label ?? "",
+
+          bedrooms: property.bedrooms ?? 0,
+
+          bathrooms: property.bathrooms ?? 0,
+
+          area_sqft: property.area_sqft ?? 0,
+
+          images: property.images ?? [],
+
+          builder_name:
+            builders.find(
+              (builder) =>
+                builder.id === property.builder_id
+            )?.name ?? null,
+        }))
       );
 
-      builderError = true;
-    } else if (!builderData) {
-      builderNotFound = true;
-    } else {
-      selectedBuilder = builderData;
+      if (rows.length < batchSize) break;
     }
   }
 
   // ========================================
-  // FETCH PROPERTIES FROM SUPABASE
+  // GROUP PROPERTIES BY BUILDER
   // ========================================
 
-  let query = supabase
-    .from("properties")
-    .select("*")
-    .eq("listing_type", "buy")
-    .order("created_at", {
-      ascending: false,
-    })
-    .order("id", {
-      ascending: false,
+  const visibleBuilders = selectedName
+    ? builders.filter(
+        (builder) =>
+          builder.id === selectedBuilder?.id
+      )
+    : builders;
+
+  const groups: BuilderGroup[] =
+    visibleBuilders.map((builder) => ({
+      id: `builder-${builder.id}`,
+
+      name: builder.name,
+
+      logo_url: builder.logo_url,
+
+      projects: properties.filter(
+        (property) =>
+          property.builder_id === builder.id
+      ),
+    }));
+
+  const otherProjects = properties.filter(
+    (property) =>
+      !builders.some(
+        (builder) =>
+          builder.id === property.builder_id
+      )
+  );
+
+  if (!selectedName && otherProjects.length) {
+    groups.push({
+      id: "other-properties",
+      name: "Other Properties",
+      logo_url: null,
+      projects: otherProjects,
     });
-
-  if (selectedBuilder) {
-    query = query.eq(
-      "builder_id",
-      selectedBuilder.id
-    );
   }
 
-  if (city) {
-    query = query.eq(
-      "location_city",
-      city
-    );
-  }
-
-  if (category) {
-    query = query.eq(
-      "category",
-      category
-    );
-  }
-
-  const { data, error } =
-    builderNotFound || builderError
-      ? { data: [], error: null }
-      : await query;
-
-  if (error) {
-    console.error(
-      "Error fetching properties:",
-      error.message
-    );
-  }
-
-  // Fetch active builder names for the property cards.
-  const builderIds = [...new Set<string>(
-    (data ?? []).map((property) => property.builder_id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0)
-  )];
-  const builderNames = new Map<string, string>();
-
-  if (builderIds.length > 0) {
-    const { data: cardBuilders, error: cardBuilderError } = await supabase
-      .from("builders")
-      .select("id, name")
-      .eq("is_active", true)
-      .in("id", builderIds);
-
-    if (cardBuilderError) {
-      console.error("Error fetching card builders:", cardBuilderError.message);
-    } else {
-      for (const item of cardBuilders ?? []) {
-        builderNames.set(item.id, item.name);
-      }
-    }
-  }
-
-  // ========================================
-  // APPLY ADDITIONAL FILTERS
-  // ========================================
-
-  const properties = invalidBudget
-    ? []
-    : (data ?? []).filter((property) => {
-
-        // Search by project name or locality
-
-        if (search) {
-          const keyword = search.toLowerCase();
-
-          const searchableText = [
-            property.title,
-            property.location_area,
-            property.location_city,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          if (!searchableText.includes(keyword)) {
-            return false;
-          }
-        }
-
-        // Budget filtering
-
-        if (
-          minPrice !== null ||
-          maxPrice !== null
-        ) {
-          const price =
-            parsePrice(property.price) ??
-            parsePrice(property.price_label);
-
-          if (price === null) {
-            return false;
-          }
-
-          if (
-            minPrice !== null &&
-            price < minPrice
-          ) {
-            return false;
-          }
-
-          if (
-            maxPrice !== null &&
-            price > maxPrice
-          ) {
-            return false;
-          }
-        }
-
-        // Possession filtering
-
-        if (possession) {
-          const propertyPossession =
-            normalizeStatus(
-              property.possession_status ??
-              property.possession ??
-              property.status
-            );
-
-          if (
-            propertyPossession !==
-            normalizeStatus(possession)
-          ) {
-            return false;
-          }
-        }
-
-        return true;
-      });
-
-  // ========================================
-  // DYNAMIC PAGE TITLE
-  // ========================================
-
-  const builderName =
-    selectedBuilder?.name || builder;
-
-  const title = builder
-    ? city
-      ? `${builderName} Projects in ${displayCity(city)}`
-      : `${builderName} Projects`
-    : isNewProjects
-      ? city
-        ? `New Projects in ${displayCity(city)}`
-        : "New Projects"
-      : city
-        ? `Properties for Sale in ${displayCity(city)}`
-        : "Explore Our Properties";
-
-  const preservedFilters = {
-    ...(builder ? { builder } : {}),
-    ...(category ? { category } : {}),
-    ...(search ? { search } : {}),
-    ...(possession ? { possession } : {}),
-
-    ...(minPrice !== null
-      ? { minPrice: String(minPrice) }
-      : {}),
-
-    ...(maxPrice !== null
-      ? { maxPrice: String(maxPrice) }
-      : {}),
-  };
-
-  const clearFiltersHref = builder
-    ? `/properties?builder=${encodeURIComponent(builder)}`
-    : "/properties";
-
-  const projectMode = Boolean(
-    builder || isNewProjects
-  );
-
-  const resultLabel = projectMode
-    ? properties.length === 1
-      ? "project"
-      : "projects"
-    : properties.length === 1
-      ? "property"
-      : "properties";
-
-  const hasError = Boolean(
-    error || builderError
-  );
-
-  // ========================================
-  // PAGE DESIGN
-  // ========================================
+  const title = selectedName
+    ? `${selectedName} Projects`
+    : city
+      ? `Properties for Sale in ${displayCity}`
+      : "Explore Our Properties";
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <main className="min-h-dvh min-w-0 bg-background font-sans text-foreground">
 
-      {/* Global Navbar is already in app/layout.tsx */}
-
-      <main className={`mx-auto max-w-7xl px-5 pb-20 sm:px-8 ${builder ? "pt-6 sm:pt-8" : "pt-10 sm:pt-14"}`}>
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
 
         {/* BREADCRUMB */}
 
-        <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-foreground/60">
-
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-5 flex flex-wrap gap-2 text-xs text-foreground/60 sm:text-sm"
+        >
           <Link
             href="/"
-            className="transition-colors hover:text-champagne"
+            className="hover:text-brand-green-dark"
           >
             Home
           </Link>
@@ -568,849 +304,381 @@ export default async function PropertiesPage({
 
           <Link
             href="/properties"
-            className="transition-colors hover:text-champagne"
+            className="hover:text-brand-green-dark"
           >
             Properties
           </Link>
 
-          {builder && (
+          {selectedName && (
             <>
               <span>/</span>
 
-              <Link
-                href={`/properties?builder=${encodeURIComponent(builder)}`}
-                className="text-champagne hover:underline"
+              <span
+                aria-current="page"
+                className="[overflow-wrap:anywhere]"
               >
-                {builderName}
-              </Link>
-            </>
-          )}
-
-          {city && (
-            <>
-              <span>/</span>
-
-              <span className="text-foreground">
-                {displayCity(city)}
+                {selectedName}
               </span>
             </>
           )}
-
-        </div>
+        </nav>
 
         {/* PAGE HEADER */}
 
-        <header className={`border-b border-border-main ${builder ? "pb-5" : "pb-8"}`}>
+        <header className="border-b border-border-main pb-6">
 
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.25em] text-champagne">
-
-            {builder
-              ? "Explore Our Developers"
-              : "Discover Your Next Address"}
-
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-brand-green-dark">
+            Discover Your Next Address
           </p>
 
-          <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
 
-            {title}
+            {selectedBuilder && (
+              <BuilderLogo
+                name={selectedBuilder.name}
+                logo={selectedBuilder.logo_url}
+                large
+              />
+            )}
 
-          </h1>
+            <h1 className="min-w-0 font-serif text-3xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
+              {title}
+            </h1>
 
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/60 sm:text-lg">
+          </div>
 
-            {builder
-              ? `Discover available properties by ${builderName}. Explore projects, locations and opportunities with Raon Estate.`
-              : "Explore exceptional properties for sale across Hyderabad, Bangalore and Goa. Find your perfect property with Raon Estate."}
-
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/60 sm:text-base">
+            Explore premium properties from our
+            trusted developers across Hyderabad,
+            Bangalore and Goa.
           </p>
-
-          {/* SELECTED BUILDER */}
-
-          {builder && (
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-
-              <div className="inline-flex items-center gap-3 rounded-lg border border-champagne/40 bg-card px-4 py-3">
-
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-champagne"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="4"
-                    y="3"
-                    width="16"
-                    height="18"
-                    rx="1"
-                  />
-
-                  <path d="M9 21v-4h6v4" />
-
-                  <path d="M9 7h.01M15 7h.01M9 12h.01M15 12h.01" />
-
-                </svg>
-
-                <div>
-
-                  <p className="text-[10px] uppercase tracking-widest text-foreground/50">
-                    Selected Builder
-                  </p>
-
-                  <p className="mt-1 text-sm font-semibold">
-                    {builderName}
-                  </p>
-
-                </div>
-
-                <Link
-                  href={{
-                    pathname: "/properties",
-                    query: {
-                      ...(city ? { city } : {}),
-                      ...(category ? { category } : {}),
-                      ...(search ? { search } : {}),
-                      ...(possession ? { possession } : {}),
-
-                      ...(minPrice !== null
-                        ? { minPrice: String(minPrice) }
-                        : {}),
-
-                      ...(maxPrice !== null
-                        ? { maxPrice: String(maxPrice) }
-                        : {}),
-                    },
-                  }}
-                  aria-label="Remove builder filter"
-                  className="ml-3 flex h-7 w-7 items-center justify-center rounded-full border border-border-main text-lg transition-colors hover:border-champagne hover:text-champagne"
-                >
-                  ×
-                </Link>
-
-              </div>
-
-              <Link
-                href="/builders"
-                className="text-sm text-champagne underline underline-offset-4"
-              >
-                Explore Other Builders
-              </Link>
-
-            </div>
-
-          )}
-
-          {/* QUICK CITY FILTERS */}
-
-          {!builder && (
-            <nav
-              aria-label="Filter properties by location"
-              className="mt-6 flex flex-wrap gap-2"
-            >
-
-              {["", ...cities].map((name) => {
-
-                const selected = city === name;
-
-                return (
-
-                  <Link
-                    key={name || "all"}
-                    href={{
-                      pathname: "/properties",
-                      query: {
-                        ...preservedFilters,
-                        ...(name ? { city: name } : {}),
-                      },
-                    }}
-                    aria-current={
-                      selected ? "page" : undefined
-                    }
-                    className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm transition-all ${
-                      selected
-                        ? "border-charcoal bg-charcoal text-warm-white"
-                        : "border-border-main hover:border-champagne hover:bg-card"
-                    }`}
-                  >
-
-                    {name
-                      ? displayCity(name)
-                      : "All Locations"}
-
-                  </Link>
-
-                );
-
-              })}
-
-            </nav>
-          )}
 
         </header>
 
         {/* ========================================
-            COLLAPSIBLE PROPERTY FILTERS
+            EXPLORE BUILDERS
         ======================================== */}
 
-        <details
-          key={JSON.stringify(params)}
-          className="group mt-6"
-        >
-
-          {/* FILTER BUTTON */}
-
-          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 rounded-xl border border-border-main bg-card px-4 py-4 shadow-sm sm:px-6 [&::-webkit-details-marker]:hidden">
-
-            <div className="flex items-center gap-3">
-
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-main bg-background text-champagne">
-
-                <FilterIcon size={21} />
-
-              </div>
-
-              <div>
-
-                <h2 className="font-serif text-lg sm:text-xl">
-                  Refine Your Search
-                </h2>
-
-                <p className="mt-1 hidden text-xs text-foreground/50 sm:block">
-                  Find properties that match your preferences
-                </p>
-
-              </div>
-
-            </div>
-
-            <span className="inline-flex items-center justify-center gap-2 rounded-lg bg-charcoal px-5 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal">
-
-              <span className="group-open:hidden">
-                Filters
-              </span>
-
-              <span className="hidden group-open:inline">
-                Hide Filters
-              </span>
-
-              {activeFilterCount > 0 && (
-
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-champagne px-1 text-xs font-semibold text-charcoal">
-
-                  {activeFilterCount}
-
-                </span>
-
-              )}
-
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="transition-transform duration-300 group-open:rotate-180"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-
-            </span>
-
-          </summary>
-
-          {/* EXPANDED FILTER PANEL */}
-
-          <div className="mt-3 rounded-xl border border-border-main bg-card p-5 shadow-sm sm:p-6">
-
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-
-              <div>
-
-                <h3 className="font-serif text-xl sm:text-2xl">
-
-                  {builder
-                    ? "Filter Builder Projects"
-                    : "Find Your Ideal Property"}
-
-                </h3>
-
-                <p className="mt-1 text-sm text-foreground/50">
-                  {builder
-                    ? "Select your preferred budget and property type."
-                    : "Select your preferred location, budget and property type."}
-                </p>
-
-              </div>
-
-              {activeFilterCount > 0 && (
-
-                <Link
-                  href={clearFiltersHref}
-                  className="inline-flex items-center gap-2 text-sm text-foreground/60 transition-colors hover:text-champagne"
-                >
-
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 12a9 9 0 1 0 9-9 9.7 9.7 0 0 0-6.7 2.7L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
-
-                  Reset Filters
-
-                </Link>
-
-              )}
-
-            </div>
-
-            {/* FILTER FORM */}
-
-            <form
-              action="/properties"
-              method="GET"
-              className="space-y-5"
-            >
-
-              {builder && (
-
-                <input
-                  type="hidden"
-                  name="builder"
-                  value={builder}
-                />
-
-              )}
-
-              {/* LOCATION AND SEARCH */}
-
-              <div className={`grid grid-cols-1 gap-4 ${builder ? "" : "md:grid-cols-[1fr_2fr]"}`}>
-
-                {!builder && (
-                  <div>
-
-                    <label
-                      htmlFor="filter-city"
-                      className={labelClass}
-                    >
-                      Location
-                    </label>
-
-                    <select
-                      id="filter-city"
-                      name="city"
-                      defaultValue={city}
-                      className={inputClass}
-                    >
-
-                      <option value="">
-                        All Locations
-                      </option>
-
-                      {cities.map((name) => (
-
-                        <option
-                          key={name}
-                          value={name}
-                        >
-                          {displayCity(name)}
-                        </option>
-
-                      ))}
-
-                    </select>
-
-                  </div>
-                )}
-
-                <div>
-
-                  <label
-                    htmlFor="filter-search"
-                    className={labelClass}
-                  >
-                    Search Property
-                  </label>
-
-                  <div className="relative">
-
-                    <div className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-champagne">
-
-                      <SearchIcon size={18} />
-
-                    </div>
-
-                    <input
-                      id="filter-search"
-                      type="search"
-                      name="search"
-                      defaultValue={search}
-                      placeholder="Search locality or project name"
-                      className={`${inputClass} pl-12`}
-                    />
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              {/* ADVANCED FILTER OPTIONS */}
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
-                <BudgetFilter
-                  name="minPrice"
-                  label="Minimum Budget"
-                  emptyLabel="No Minimum"
-                  value={minPrice}
-                  options={minimumBudgets}
-                />
-
-                <BudgetFilter
-                  name="maxPrice"
-                  label="Maximum Budget"
-                  emptyLabel="No Maximum"
-                  value={maxPrice}
-                  options={maximumBudgets}
-                />
-
-                <div>
-
-                  <label
-                    htmlFor="category"
-                    className={labelClass}
-                  >
-                    Property Type
-                  </label>
-
-                  <select
-                    id="category"
-                    name="category"
-                    defaultValue={category}
-                    className={inputClass}
-                  >
-
-                    <option value="">
-                      All Property Types
-                    </option>
-
-                    {categories.map((item) => (
-
-                      <option
-                        key={item.value}
-                        value={item.value}
-                      >
-                        {item.label}
-                      </option>
-
-                    ))}
-
-                  </select>
-
-                </div>
-
-                <div>
-
-                  <label
-                    htmlFor="possession"
-                    className={labelClass}
-                  >
-                    Possession Status
-                  </label>
-
-                  <select
-                    id="possession"
-                    name="possession"
-                    defaultValue={possession}
-                    className={inputClass}
-                  >
-
-                    <option value="">
-                      All Possession Statuses
-                    </option>
-
-                    {possessionOptions.map((item) => (
-
-                      <option
-                        key={item.value}
-                        value={item.value}
-                      >
-                        {item.label}
-                      </option>
-
-                    ))}
-
-                  </select>
-
-                </div>
-
-              </div>
-
-              {/* APPLY FILTERS */}
-
-              <div className="flex flex-col items-center justify-between gap-4 border-t border-border-main pt-5 sm:flex-row">
-
-                <p className="text-xs text-foreground/50">
-
-                  {builder
-                    ? `Searching projects by ${builderName}`
-                    : "Discover properties across Goa, Hyderabad and Bangalore."}
-
-                </p>
-
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-champagne px-8 py-3.5 text-sm font-semibold text-charcoal transition-all duration-300 hover:bg-charcoal hover:text-warm-white sm:w-auto"
-                >
-
-                  <SearchIcon size={18} />
-
-                  Apply Filters
-
-                </button>
-
-              </div>
-
-            </form>
-
-          </div>
-
-        </details>
-
-        {/* ACTIVE FILTER SUMMARY */}
-
-        {activeFilterCount > 0 && (
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-
-            <span className="mr-2 text-xs font-medium uppercase tracking-wider text-foreground/50">
-              Active Filters
-            </span>
-
-            {city && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-                {displayCity(city)}
-              </span>
-            )}
-
-            {search && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-                Search: {search}
-              </span>
-            )}
-
-            {minPrice !== null && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-                Min: ₹{minPrice.toLocaleString("en-IN")}
-              </span>
-            )}
-
-            {maxPrice !== null && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-                Max: ₹{maxPrice.toLocaleString("en-IN")}
-              </span>
-            )}
-
-            {category && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-
-                {categories.find(
-                  (item) => item.value === category
-                )?.label || category}
-
-              </span>
-            )}
-
-            {possession && (
-              <span className="rounded-full border border-border-main bg-card px-3 py-2 text-xs">
-
-                {possessionOptions.find(
-                  (item) => item.value === possession
-                )?.label || possession}
-
-              </span>
-            )}
-
-            <Link
-              href={clearFiltersHref}
-              className="ml-2 text-xs font-medium text-champagne underline underline-offset-4"
-            >
-              Clear All
-            </Link>
-
-          </div>
-
-        )}
-
-        {/* INVALID BUDGET WARNING */}
-
-        {invalidBudget && (
-
-          <p
-            role="alert"
-            className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        {builders.length > 0 && (
+          <nav
+            aria-label="Explore builders"
+            className="mt-6 rounded-2xl border border-border-main bg-card p-4 sm:p-6"
           >
 
-            Minimum budget cannot be greater than maximum
-            budget. Please adjust your filters.
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
-          </p>
+              <h2 className="font-serif text-xl font-semibold text-brand-navy sm:text-2xl">
+                Explore Builders
+              </h2>
 
+              <Link
+                href="/builders"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-green-dark sm:text-sm"
+              >
+                View All Builders →
+              </Link>
+
+            </div>
+
+            {(selectedName || city) && (
+              <Link
+                href="/properties"
+                className="mb-4 inline-flex min-h-11 items-center rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white"
+              >
+                All Builders &amp; Projects
+              </Link>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+
+              {builders.map((builder) => {
+                const selected =
+                  selectedBuilder?.id === builder.id;
+
+                const className = `
+                  group flex min-w-0 flex-col
+                  items-center gap-3 rounded-xl
+                  border bg-white p-3 text-center
+                  shadow-sm transition-all
+                  duration-300
+                  hover:border-brand-green-dark
+                  hover:shadow-md
+                  ${
+                    selected
+                      ? "border-brand-green-dark ring-1 ring-brand-green-dark"
+                      : "border-border-main"
+                  }
+                `;
+
+                const content = (
+                  <>
+                    <BuilderLogo
+                      name={builder.name}
+                      logo={builder.logo_url}
+                    />
+
+                    <span className="flex min-h-8 w-full items-center justify-center text-xs font-semibold leading-snug text-brand-navy [overflow-wrap:anywhere] group-hover:text-brand-green-dark">
+
+                      {builder.name}
+
+                    </span>
+
+                    {selected && (
+                      <span className="text-[10px] font-semibold text-brand-green-dark">
+                        Selected
+                      </span>
+                    )}
+                  </>
+                );
+
+                return selectedName || loadError ? (
+                  <Link
+                    key={builder.id}
+                    href={`/properties?builder=${encodeURIComponent(
+                      builder.name
+                    )}`}
+                    aria-current={
+                      selected ? "page" : undefined
+                    }
+                    className={className}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <a
+                    key={builder.id}
+                    href={`#builder-${builder.id}`}
+                    className={className}
+                  >
+                    {content}
+                  </a>
+                );
+              })}
+
+            </div>
+
+          </nav>
         )}
 
         {/* ========================================
-            PROPERTY RESULTS
+            AVAILABLE PROPERTIES
         ======================================== */}
 
-        {hasError ? (
+        <section
+          className="mt-8 sm:mt-12"
+          aria-labelledby="available-properties"
+        >
 
-          <div
-            role="alert"
-            className="mt-8 rounded-xl border border-border-main bg-card p-8"
+          <h2
+            id="available-properties"
+            className="font-serif text-2xl font-semibold text-brand-navy sm:text-4xl"
           >
+            Available Properties
+          </h2>
 
-            <h2 className="font-serif text-2xl">
-
-              Listings are temporarily unavailable
-
-            </h2>
-
-            <p className="mt-3 text-foreground/60">
-
-              Refresh the page to try again or contact our
-              team about available properties.
-
+          {!loadError && !unavailable && (
+            <p className="mt-2 text-sm text-foreground/60">
+              {properties.length}{" "}
+              {properties.length === 1
+                ? "property"
+                : "properties"}{" "}
+              {displayCity
+                ? `in ${displayCity}`
+                : "across our locations"}
             </p>
+          )}
 
-            <Link
-              href="/contact"
-              className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-charcoal px-5 text-sm font-medium text-warm-white"
+          {/* ERROR STATE */}
+
+          {loadError || unavailable ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-border-main bg-card p-6"
             >
 
-              Contact Us
-
-            </Link>
-
-          </div>
-
-        ) : properties.length === 0 ? (
-
-          <div className="mt-10 rounded-xl border border-border-main bg-card px-6 py-16 text-center">
-
-            {/* NO MATCHING PROPERTIES */}
-
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-background text-champagne">
-
-              <SearchIcon size={30} />
-
-            </div>
-
-            <h2 className="font-serif text-3xl">
-
-              {builderNotFound
-                ? "Builder Not Available"
-                : builder
-                  ? `No Matching Projects by ${builderName}`
-                  : "No Matching Properties Found"}
-
-            </h2>
-
-            <p className="mx-auto mt-4 max-w-lg leading-relaxed text-foreground/60">
-
-              {builderNotFound
-                ? "This builder is currently unavailable. Explore our other developers and properties."
-                : builder
-                  ? `There are currently no projects by ${builderName} matching your selected filters. Contact our team for upcoming opportunities.`
-                  : "We couldn't find properties matching your selected filters. Try adjusting your budget or location."}
-
-            </p>
-
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-
-              {builder && !builderNotFound && (
-
-                <Link
-                  href={clearFiltersHref}
-                  className="rounded-lg bg-champagne px-6 py-3 text-sm font-medium text-charcoal transition-colors hover:bg-charcoal hover:text-white"
-                >
-
-                  View All {builderName} Projects
-
-                </Link>
-
-              )}
+              <h3 className="font-serif text-xl">
+                {loadError
+                  ? "Listings are temporarily unavailable"
+                  : "Builder not available"}
+              </h3>
 
               <Link
                 href="/properties"
-                className="rounded-lg bg-charcoal px-6 py-3 text-sm font-medium text-warm-white transition-colors hover:bg-champagne hover:text-charcoal"
+                className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-green-dark"
               >
-
-                View All Properties
-
-              </Link>
-
-              <Link
-                href="/contact"
-                className="rounded-lg border border-border-main px-6 py-3 text-sm font-medium transition-colors hover:border-champagne"
-              >
-
-                Talk to an Advisor
-
+                Explore all properties
               </Link>
 
             </div>
+          ) : (
 
-          </div>
+            /* BUILDER PROJECT GROUPS */
 
-        ) : (
+            <div className="mt-6 space-y-10 sm:space-y-14">
 
-          <section className={builder ? "mt-6" : "mt-10"}>
-
-            {/* MATCHING PROPERTY CARDS */}
-
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-
-              <div>
-
-                <h2 className="font-serif text-2xl sm:text-3xl">
-
-                  {builder
-                    ? `Projects by ${builderName}`
-                    : isNewProjects
-                      ? "Available Projects"
-                      : "Available Properties"}
-
-                </h2>
-
-                <p className="mt-2 text-sm text-foreground/60">
-
-                  Showing {properties.length}{" "}
-                  {resultLabel}
-
-                  {city
-                    ? ` in ${displayCity(city)}`
-                    : ""}
-
-                </p>
-
-              </div>
-
-              <span className="rounded-full bg-card px-4 py-2 text-xs font-medium text-foreground/60">
-
-                Newest Listings First
-
-              </span>
-
-            </div>
-
-            {/* PROPERTY GRID */}
-
-            <ul className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
-
-              {properties.map((property) => (
-
-                <li
-                  key={property.id}
-                  className="min-w-0"
+              {groups.map((group) => (
+                <section
+                  key={group.id}
+                  id={group.id}
+                  className="min-w-0 scroll-mt-32 border-t border-border-main pt-6 sm:pt-8"
                 >
 
-                  <PropertyCard
-                    property={{
-                      ...property,
-                      builder_name: builderNames.get(property.builder_id) ?? null,
-                    }}
-                  />
+                  {/* BUILDER HEADER */}
 
-                </li>
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-5">
 
+                    <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+
+                      {group.id !==
+                        "other-properties" && (
+                        <BuilderLogo
+                          name={group.name}
+                          logo={group.logo_url}
+                          large
+                        />
+                      )}
+
+                      <div className="min-w-0">
+
+                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-brand-green-dark sm:text-xs">
+                          {group.id ===
+                          "other-properties"
+                            ? "Discover More"
+                            : "Explore Developer"}
+                        </p>
+
+                        <h3 className="font-serif text-xl font-semibold leading-tight text-brand-navy [overflow-wrap:anywhere] sm:text-3xl">
+
+                          {group.name}
+
+                        </h3>
+
+                        <p className="mt-2 text-xs text-foreground/60 sm:text-sm">
+
+                          {group.projects.length}{" "}
+
+                          {group.projects.length === 1
+                            ? "project"
+                            : "projects"}
+
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    {group.id !==
+                      "other-properties" &&
+                      !selectedName && (
+                        <Link
+                          href={`/properties?builder=${encodeURIComponent(
+                            group.name
+                          )}`}
+                          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand-green-dark px-4 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:w-auto sm:text-sm"
+                        >
+                          View All Projects →
+                        </Link>
+                      )}
+
+                  </div>
+
+                  {/* PROPERTY CARDS */}
+
+                  {group.projects.length ? (
+                    <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+
+                      {group.projects.map(
+                        (property) => (
+                          <li
+                            key={property.id}
+                            className="min-w-0"
+                          >
+                            <PropertyCard
+                              property={property}
+                            />
+                          </li>
+                        )
+                      )}
+
+                    </ul>
+                  ) : (
+                    <p className="rounded-xl border border-border-main bg-card p-5 text-sm text-foreground/60">
+
+                      No projects currently listed
+
+                      {displayCity
+                        ? ` in ${displayCity}`
+                        : ""}
+
+                      . Contact our team for upcoming
+                      opportunities.
+
+                    </p>
+                  )}
+
+                </section>
               ))}
 
-            </ul>
+              {!groups.length && (
+                <p className="rounded-xl border border-border-main bg-card p-6 text-foreground/60">
+                  More properties coming soon.
+                </p>
+              )}
 
-          </section>
+            </div>
+          )}
 
-        )}
+        </section>
 
         {/* ========================================
-            CONTACT CALL TO ACTION
+            CONTACT SECTION
         ======================================== */}
 
-        <section className="mt-20 rounded-xl bg-charcoal px-6 py-12 text-center text-warm-white sm:px-12">
+        <section className="mt-12 rounded-2xl bg-brand-navy px-5 py-10 text-center text-white sm:mt-20 sm:px-12 sm:py-14">
 
-          <p className="mb-3 text-xs uppercase tracking-[0.25em] text-champagne">
-
+          <p className="mb-3 text-xs uppercase tracking-[0.2em] text-brand-yellow">
             Personalised Property Assistance
-
           </p>
 
-          <h2 className="font-serif text-3xl sm:text-4xl">
-
-            {builder
-              ? `Interested in ${builderName} Projects?`
-              : "Haven't Found Your Dream Property?"}
-
+          <h2 className="font-serif text-2xl sm:text-4xl">
+            Find Your Dream Property
           </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-
-            Our real estate specialists can help you discover
-            properties that match your requirements,
-            lifestyle and budget.
-
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/75">
+            Our real estate specialists can help
+            you discover properties that match
+            your requirements, lifestyle and
+            budget.
           </p>
 
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
 
             <Link
               href="/contact"
-              className="rounded-lg bg-champagne px-7 py-3.5 text-sm font-semibold text-charcoal transition-colors hover:bg-white"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-yellow px-6 py-3 text-sm font-semibold text-brand-navy"
             >
-
               Contact Our Team
-
             </Link>
 
             <a
               href={`https://wa.me/916305370324?text=${encodeURIComponent(
-                builder
-                  ? `Hi Raon Estate, I am interested in ${builderName} projects. Please share more details.`
+                selectedName
+                  ? `Hi Raon Estate, I am interested in ${selectedName} projects.`
                   : "Hi Raon Estate, I am interested in buying a property."
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-white/30 px-7 py-3.5 text-sm font-medium transition-colors hover:border-champagne hover:text-champagne"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/40 px-6 py-3 text-sm font-semibold transition-colors hover:border-brand-yellow hover:text-brand-yellow"
             >
-
               WhatsApp Us
-
             </a>
 
           </div>
 
         </section>
 
-      </main>
+      </div>
 
-    </div>
+    </main>
   );
 }
