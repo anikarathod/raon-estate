@@ -2,26 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
-// Server-side Supabase admin client (service role key never exposed)
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-interface EnquiryPayload {
-  name: string;
+async function sendWhatsAppNotification(enquiry: {
+  full_name: string;
   phone: string;
   email?: string;
-  property?: string;
+  property_name?: string;
+  builder_name?: string;
   city?: string;
   configuration?: string;
   budget?: string;
   message?: string;
   source?: string;
-  form_type?: string;
-}
-
-async function sendWhatsAppNotification(enquiry: EnquiryPayload) {
+}) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const recipient = process.env.WHATSAPP_RECIPIENT_NUMBER || "916305370324";
@@ -34,10 +31,11 @@ async function sendWhatsAppNotification(enquiry: EnquiryPayload) {
   const bodyText = [
     "NEW PROPERTY ENQUIRY – RAON ESTATE",
     "",
-    `Customer Name: ${enquiry.name}`,
+    `Customer Name: ${enquiry.full_name}`,
     `Phone: ${enquiry.phone}`,
     enquiry.email ? `Email: ${enquiry.email}` : null,
-    enquiry.property ? `Property: ${enquiry.property}` : null,
+    enquiry.property_name ? `Property: ${enquiry.property_name}` : null,
+    enquiry.builder_name ? `Builder: ${enquiry.builder_name}` : null,
     enquiry.city ? `City: ${enquiry.city}` : null,
     enquiry.configuration ? `Configuration: ${enquiry.configuration}` : null,
     enquiry.budget ? `Budget: ${enquiry.budget}` : null,
@@ -85,21 +83,24 @@ async function sendWhatsAppNotification(enquiry: EnquiryPayload) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+
     const {
-      name,
+      property_id,
+      property_name,
+      builder_name,
+      city,
+      full_name,
       phone,
       email,
-      property,
-      city,
       configuration,
       budget,
       message,
+      consent = true,
       source = "RAON ESTATE Website",
-      form_type = "contact",
     } = body;
 
-    // 1. Validate name
-    if (!name || typeof name !== "string" || name.trim().length < 2) {
+    // 1. Validate full_name
+    if (!full_name || typeof full_name !== "string" || full_name.trim().length < 2) {
       return NextResponse.json(
         { error: "Please enter your full name." },
         { status: 400 }
@@ -131,21 +132,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Save to Supabase FIRST (never lose enquiry if WhatsApp fails)
+    // 4. Insert into property_enquiries FIRST
     const { data: inserted, error: dbError } = await supabaseAdmin
-      .from("inquiries")
+      .from("property_enquiries")
       .insert([
         {
-          name: name.trim(),
+          property_id: property_id || null,
+          property_name: property_name || null,
+          builder_name: builder_name || null,
+          city: city || null,
+          full_name: full_name.trim(),
           phone: e164Phone,
           email: email?.trim() || null,
-          property_name: property || null,
-          city: city || null,
           configuration: configuration || null,
           budget: budget || null,
           message: message?.trim() || null,
+          consent: Boolean(consent),
           source,
-          form_type,
           status: "New",
           whatsapp_status: "pending",
         },
@@ -163,10 +166,11 @@ export async function POST(req: NextRequest) {
 
     // 5. Send WhatsApp notification
     const waResult = await sendWhatsAppNotification({
-      name: name.trim(),
+      full_name: full_name.trim(),
       phone: e164Phone,
       email: email?.trim() || undefined,
-      property: property || undefined,
+      property_name: property_name || undefined,
+      builder_name: builder_name || undefined,
       city: city || undefined,
       configuration: configuration || undefined,
       budget: budget || undefined,
@@ -174,16 +178,16 @@ export async function POST(req: NextRequest) {
       source,
     });
 
-    // 6. Record WhatsApp delivery status
+    // 6. Update WhatsApp status
     await supabaseAdmin
-      .from("inquiries")
+      .from("property_enquiries")
       .update({
         whatsapp_status: waResult.success ? "sent" : "failed",
         whatsapp_error: waResult.success ? null : waResult.error,
       })
       .eq("id", inserted.id);
 
-    // 7. Return success message to customer
+    // 7. Return success response
     return NextResponse.json({
       success: true,
       message:

@@ -271,11 +271,12 @@ export default async function PropertiesPage({
 }: PropertiesPageProps) {
   const params = await searchParams;
 
-  const city = getParam(params.city);
+  const builder = getParam(params.builder);
+  // Builder pages always show projects across all cities.
+  const city = builder ? "" : getParam(params.city);
   const category = getParam(params.category);
   const search = getParam(params.search);
   const possession = getParam(params.possession);
-  const builder = getParam(params.builder);
 
   const minPrice = getPrice(
     getParam(params.minPrice)
@@ -550,7 +551,7 @@ export default async function PropertiesPage({
 
       {/* Global Navbar is already in app/layout.tsx */}
 
-      <main className="mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
+      <main className={`mx-auto max-w-7xl px-5 pb-20 sm:px-8 ${builder ? "pt-6 sm:pt-8" : "pt-10 sm:pt-14"}`}>
 
         {/* BREADCRUMB */}
 
@@ -599,7 +600,7 @@ export default async function PropertiesPage({
 
         {/* PAGE HEADER */}
 
-        <header className="border-b border-border-main pb-8">
+        <header className={`border-b border-border-main ${builder ? "pb-5" : "pb-8"}`}>
 
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.25em] text-champagne">
 
@@ -708,47 +709,49 @@ export default async function PropertiesPage({
 
           {/* QUICK CITY FILTERS */}
 
-          <nav
-            aria-label="Filter properties by location"
-            className="mt-6 flex flex-wrap gap-2"
-          >
+          {!builder && (
+            <nav
+              aria-label="Filter properties by location"
+              className="mt-6 flex flex-wrap gap-2"
+            >
 
-            {["", ...cities].map((name) => {
+              {["", ...cities].map((name) => {
 
-              const selected = city === name;
+                const selected = city === name;
 
-              return (
+                return (
 
-                <Link
-                  key={name || "all"}
-                  href={{
-                    pathname: "/properties",
-                    query: {
-                      ...preservedFilters,
-                      ...(name ? { city: name } : {}),
-                    },
-                  }}
-                  aria-current={
-                    selected ? "page" : undefined
-                  }
-                  className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm transition-all ${
-                    selected
-                      ? "border-charcoal bg-charcoal text-warm-white"
-                      : "border-border-main hover:border-champagne hover:bg-card"
-                  }`}
-                >
+                  <Link
+                    key={name || "all"}
+                    href={{
+                      pathname: "/properties",
+                      query: {
+                        ...preservedFilters,
+                        ...(name ? { city: name } : {}),
+                      },
+                    }}
+                    aria-current={
+                      selected ? "page" : undefined
+                    }
+                    className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm transition-all ${
+                      selected
+                        ? "border-charcoal bg-charcoal text-warm-white"
+                        : "border-border-main hover:border-champagne hover:bg-card"
+                    }`}
+                  >
 
-                  {name
-                    ? displayCity(name)
-                    : "All Locations"}
+                    {name
+                      ? displayCity(name)
+                      : "All Locations"}
 
-                </Link>
+                  </Link>
 
-              );
+                );
 
-            })}
+              })}
 
-          </nav>
+            </nav>
+          )}
 
         </header>
 
@@ -843,7 +846,9 @@ export default async function PropertiesPage({
                 </h3>
 
                 <p className="mt-1 text-sm text-foreground/50">
-                  Select your preferred location, budget and property type.
+                  {builder
+                    ? "Select your preferred budget and property type."
+                    : "Select your preferred location, budget and property type."}
                 </p>
 
               </div>
@@ -898,42 +903,44 @@ export default async function PropertiesPage({
 
               {/* LOCATION AND SEARCH */}
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr]">
+              <div className={`grid grid-cols-1 gap-4 ${builder ? "" : "md:grid-cols-[1fr_2fr]"}`}>
 
-                <div>
+                {!builder && (
+                  <div>
 
-                  <label
-                    htmlFor="filter-city"
-                    className={labelClass}
-                  >
-                    Location
-                  </label>
+                    <label
+                      htmlFor="filter-city"
+                      className={labelClass}
+                    >
+                      Location
+                    </label>
 
-                  <select
-                    id="filter-city"
-                    name="city"
-                    defaultValue={city}
-                    className={inputClass}
-                  >
+                    <select
+                      id="filter-city"
+                      name="city"
+                      defaultValue={city}
+                      className={inputClass}
+                    >
 
-                    <option value="">
-                      All Locations
-                    </option>
-
-                    {cities.map((name) => (
-
-                      <option
-                        key={name}
-                        value={name}
-                      >
-                        {displayCity(name)}
+                      <option value="">
+                        All Locations
                       </option>
 
-                    ))}
+                      {cities.map((name) => (
 
-                  </select>
+                        <option
+                          key={name}
+                          value={name}
+                        >
+                          {displayCity(name)}
+                        </option>
 
-                </div>
+                      ))}
+
+                    </select>
+
+                  </div>
+                )}
 
                 <div>
 
@@ -1277,7 +1284,7 @@ export default async function PropertiesPage({
 
         ) : (
 
-          <section className="mt-10">
+          <section className={builder ? "mt-6" : "mt-10"}>
 
             {/* MATCHING PROPERTY CARDS */}
 
