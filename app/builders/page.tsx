@@ -157,15 +157,6 @@ export default async function BuildersPage({
             our network of real estate developers
             across Hyderabad, Goa and Bangalore.
           </p>
-
-          {!error && (
-            <p className="mt-5 text-sm font-semibold text-[#087D23]">
-              {builders.length}{" "}
-              {builders.length === 1
-                ? "Developer"
-                : "Developers"}
-            </p>
-          )}
         </header>
 
         {/* SEARCH BAR */}
@@ -215,11 +206,6 @@ export default async function BuildersPage({
 
             {search && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-[#687085]">
-                <span>
-                  Showing {filteredBuilders.length} of{" "}
-                  {builders.length} developers
-                </span>
-
                 <Link
                   href="/builders"
                   className="font-semibold text-[#087D23] underline underline-offset-4"
@@ -307,7 +293,12 @@ export default async function BuildersPage({
               );
 
               const scale = builder.logo_scale ?? 100;
-              const size = `${(Number.isFinite(scale) ? Math.max(50, Math.min(200, scale)) : 100) / 2}%`;
+
+              const size = `${
+                (Number.isFinite(scale)
+                  ? Math.max(50, Math.min(200, scale))
+                  : 100) / 2
+              }%`;
 
               const count =
                 projectCounts.get(builder.id) ??
@@ -334,7 +325,13 @@ export default async function BuildersPage({
                   <div className="relative mb-4 flex h-[104px] w-full max-w-[216px] items-center justify-center rounded-xl bg-white sm:mb-6 sm:h-[120px]">
 
                     {logo ? (
-                      <div className="relative motion-safe:transition-transform motion-safe:group-hover:scale-105" style={{ width: size, height: size }}>
+                      <div
+                        className="relative motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                        style={{
+                          width: size,
+                          height: size,
+                        }}
+                      >
                         <Image
                           src={logo}
                           alt=""
@@ -343,7 +340,10 @@ export default async function BuildersPage({
                           draggable={false}
                           sizes="(max-width: 640px) 45vw, 216px"
                           className="object-contain"
-                          style={{ filter: "none", opacity: 1 }}
+                          style={{
+                            filter: "none",
+                            opacity: 1,
+                          }}
                         />
                       </div>
                     ) : (
