@@ -28,14 +28,14 @@ function safeLogo(value?: string | null) {
 function BuilderLogo({ name, url }: { name: string; url: string | null }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="relative mb-3 flex h-16 w-full max-w-[180px] items-center justify-center rounded-lg bg-white sm:h-20">
+    <div className="relative flex h-[76px] w-full max-w-[180px] items-center justify-center sm:h-[96px] sm:max-w-[200px]">
       {url && !failed ? (
         <Image src={url} alt={`${name} logo`} fill unoptimized
-          sizes="(max-width: 639px) 150px, 180px" draggable={false}
-          className="pointer-events-none object-contain p-2"
+          sizes="(max-width: 639px) 180px, 200px" draggable={false}
+          className="pointer-events-none object-contain p-1"
           onError={() => setFailed(true)} />
       ) : (
-        <span aria-hidden="true" className="font-serif text-3xl font-semibold text-[#1D1945]">{name.charAt(0).toUpperCase()}</span>
+        <span className="text-center font-serif text-lg font-semibold text-[#1D1945]">{name}</span>
       )}
     </div>
   );
@@ -217,7 +217,7 @@ export default function BuilderMarquee({
       }
     }
 
-    if (hasDragged.current) {
+    if (hasDragged.current && e.detail !== 0) {
       e.preventDefault();
 
       viewport.scrollLeft -=
@@ -261,7 +261,7 @@ export default function BuilderMarquee({
   ) {
     // Prevent navigation after dragging.
 
-    if (hasDragged.current) {
+    if (hasDragged.current && e.detail !== 0) {
       e.preventDefault();
       e.stopPropagation();
 
@@ -274,110 +274,36 @@ export default function BuilderMarquee({
   }
 
   // ========================================
-  // PREMIUM BUILDER CARDS
+  // BORDERLESS BUILDER LOGOS
   // ========================================
 
   function renderBuilders(copy: number) {
-    return uniqueBuilders.map(
-      (builder, index) => (
-
-        <li
-          key={`${copy}-${index}-${builder.name}`}
-          className="w-[clamp(148px,46vw,190px)] shrink-0 sm:w-[220px] lg:w-[250px]"
+    return uniqueBuilders.map((builder, index) => (
+      <li key={`${copy}-${index}-${builder.name}`}
+        className="w-[160px] shrink-0 sm:w-[210px] lg:w-[240px]">
+        <Link
+          href={`/properties?builder=${encodeURIComponent(builder.name)}`}
+          aria-label={`Explore projects by ${builder.name}`}
+          title={builder.name}
+          tabIndex={copy === 1 ? 0 : -1}
+          draggable={false}
+          className="group flex h-[112px] w-full cursor-grab select-none items-center justify-center px-3 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing sm:h-[132px]"
         >
-
-          <Link
-            href={`/properties?builder=${encodeURIComponent(builder.name)}`}
-            tabIndex={copy === 1 ? 0 : -1}
-            draggable={false}
-            className="group relative flex min-h-[165px] w-full cursor-grab select-none flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#E5DFD3] bg-white px-3 py-4 text-center sm:px-5 sm:py-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#087D23] hover:shadow-lg active:cursor-grabbing sm:min-h-[210px]"
-          >
-
-            {/* Decorative top line */}
-
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[2px] origin-center scale-x-0 bg-[#087D23] transition-transform duration-300 group-hover:scale-x-100"
-            />
-
+          <div className="flex w-full items-center justify-center opacity-65 grayscale transition-[filter,opacity,transform] duration-500 group-hover:scale-[1.08] group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
             <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} />
-
-            {/* Builder Name */}
-
-            <h3 className="flex min-h-[44px] w-full items-center justify-center [overflow-wrap:anywhere] font-serif text-base font-semibold leading-tight text-[#1D1945] transition-colors group-hover:text-[#087D23] sm:text-xl">
-
-              {builder.name}
-
-            </h3>
-
-            {/* Gold Divider */}
-
-            <span
-              aria-hidden="true"
-              className="my-2 h-px w-8 bg-champagne transition-all duration-300 group-hover:w-14"
-            />
-
-            {/* Explore Projects */}
-
-            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#087D23]">
-
-              Explore Projects
-
-            </span>
-
-          </Link>
-
-        </li>
-
-      )
-    );
+          </div>
+        </Link>
+      </li>
+    ));
   }
 
   return (
-    <section className="relative w-full overflow-hidden bg-background py-10 sm:py-20">
-
-      {/* ========================================
-          SECTION HEADING
-      ======================================== */}
-
-      <div className="mx-auto mb-6 max-w-7xl px-4 sm:mb-10 sm:px-5 text-center">
-
-        {/* Decorative Heading */}
-
-        <div className="mb-5 flex items-center justify-center gap-3">
-
-          <span className="h-px w-10 bg-champagne/60" />
-
-          <span className="h-2 w-2 rotate-45 bg-champagne" />
-
-          <span className="h-px w-10 bg-champagne/60" />
-
-        </div>
-
-        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-champagne">
-
-          Our Trusted Partners
-
-        </p>
-
-        <h2 className="font-serif text-[clamp(1.65rem,5vw,1.875rem)] leading-tight text-foreground sm:text-4xl lg:text-5xl">
-
-          Leading Builders & Developers
-
+    <section aria-label="Leading builders and developers" className="relative w-full overflow-hidden bg-white py-9 sm:py-12">
+      <div className="mx-auto mb-5 max-w-7xl px-4 text-center sm:mb-7">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#657184] sm:text-sm">
+          Our Developer Network
         </h2>
-
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-foreground/60 sm:text-base">
-
-          Discover exceptional properties from
-          renowned developers across our locations.
-
-        </p>
-
       </div>
-
-      {/* ========================================
-          DRAGGABLE BUILDER SLIDER
-      ======================================== */}
 
       <div className="relative">
 
@@ -466,7 +392,7 @@ export default function BuilderMarquee({
           <div className="flex w-max">
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(0)}
@@ -474,13 +400,13 @@ export default function BuilderMarquee({
 
             <ul
               ref={listRef}
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
             >
               {renderBuilders(1)}
             </ul>
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-3 pr-3 sm:gap-6 sm:pr-6"
+              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(2)}
@@ -494,93 +420,29 @@ export default function BuilderMarquee({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-3 bg-gradient-to-r from-background to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-3 bg-gradient-to-r from-white to-transparent sm:w-24"
         />
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-3 bg-gradient-to-l from-background to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-3 bg-gradient-to-l from-white to-transparent sm:w-24"
         />
 
       </div>
 
-      {/* ========================================
-          DRAG INSTRUCTION
-      ======================================== */}
-
-      <div className="mt-5 flex items-center justify-center gap-2 text-foreground/40">
-
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect
-            x="6"
-            y="2"
-            width="12"
-            height="20"
-            rx="6"
-          />
-
-          <path d="M12 6v4" />
-        </svg>
-
-        <p className="hidden text-xs tracking-wide sm:block">
-
-          Click and drag to explore more builders
-
-        </p>
-
-        <p className="text-xs tracking-wide sm:hidden">
-
-          Swipe to explore more builders
-
-        </p>
-
-      </div>
-
-      <div className="mt-3 text-center">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 text-center">
+        <p className="hidden text-xs text-[#657184] sm:block">Drag to explore</p>
+        <p className="text-xs text-[#657184] sm:hidden">Swipe to explore</p>
         <button type="button" aria-pressed={paused} onClick={() => {
           pausedRef.current = !pausedRef.current;
           setPaused(pausedRef.current);
-        }} className="min-h-11 rounded-lg px-4 text-xs font-semibold text-champagne">
-          {paused ? "Resume automatic scrolling" : "Pause automatic scrolling"}
+        }} className="min-h-11 px-2 text-xs text-[#657184] hover:text-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]">
+          {paused ? "Resume scrolling" : "Pause scrolling"}
         </button>
-      </div>
-
-      {/* ========================================
-          VIEW ALL BUILDERS BUTTON
-      ======================================== */}
-
-      <div className="mt-6 px-4 text-center sm:mt-9">
-
-        <Link
-          href="/builders"
-          className="inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-lg sm:w-auto border border-charcoal bg-charcoal px-9 py-3.5 text-sm font-medium tracking-wide text-warm-white shadow-sm transition-all duration-300 hover:border-brand-yellow hover:bg-brand-yellow hover:text-brand-navy"
-        >
-
-          View All Builders
-
+        <Link href="/builders" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#087D23] hover:underline focus-visible:outline-2 focus-visible:outline-[#087D23]">
+          View All Developers <span aria-hidden="true">→</span>
         </Link>
-
-        <p className="mt-4 text-xs text-foreground/50">
-
-          Explore our network of {uniqueBuilders.length}{" "}
-          {uniqueBuilders.length === 1
-            ? "developer"
-            : "developers"}
-
-        </p>
-
       </div>
-
     </section>
   );
 }

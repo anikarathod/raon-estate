@@ -276,6 +276,25 @@ export default async function PropertiesPage({
     });
   }
 
+  const builderCities = [...new Set(
+    properties
+      .map((property) => property.location_city.trim())
+      .filter(Boolean)
+      .map((location) => location === "Bengaluru" ? "Bangalore" : location)
+  )].sort();
+
+  const locationLabel = selectedName
+    ? (!loadError && !unavailable
+        ? new Intl.ListFormat("en-IN", { style: "long", type: "conjunction" }).format(builderCities)
+        : "")
+    : displayCity;
+
+  const description = selectedName
+    ? `Explore premium properties by ${selectedName}${locationLabel ? ` in ${locationLabel}` : ""}.`
+    : displayCity
+      ? `Explore premium properties from our trusted developers in ${displayCity}.`
+      : "Explore premium properties from our trusted developers across Hyderabad, Bangalore and Goa.";
+
   const title = selectedName
     ? `${selectedName} Projects`
     : city
@@ -348,9 +367,7 @@ export default async function PropertiesPage({
           </div>
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/60 sm:text-base">
-            Explore premium properties from our
-            trusted developers across Hyderabad,
-            Bangalore and Goa.
+            {description}
           </p>
 
         </header>
@@ -482,9 +499,9 @@ export default async function PropertiesPage({
               {properties.length === 1
                 ? "property"
                 : "properties"}{" "}
-              {displayCity
-                ? `in ${displayCity}`
-                : "across our locations"}
+              {locationLabel
+                ? `in ${locationLabel}`
+                : selectedName ? "listed" : "across our locations"}
             </p>
           )}
 
