@@ -33,6 +33,7 @@ function BuilderLogo({ name, url }: { name: string; url: string | null }) {
         <Image src={url} alt={`${name} logo`} fill unoptimized
           sizes="(max-width: 639px) 180px, 200px" draggable={false}
           className="pointer-events-none object-contain p-1"
+          style={{ filter: "none", opacity: 1 }}
           onError={() => setFailed(true)} />
       ) : (
         <span className="text-center font-serif text-lg font-semibold text-[#1D1945]">{name}</span>
@@ -44,8 +45,6 @@ function BuilderLogo({ name, url }: { name: string; url: string | null }) {
 export default function BuilderMarquee({
   builders,
 }: BuilderMarqueeProps) {
-  const [paused, setPaused] = useState(false);
-  const pausedRef = useRef(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -102,7 +101,6 @@ export default function BuilderMarquee({
       lastTime = time;
 
       const canScroll =
-        !pausedRef.current &&
         !isDragging.current &&
         !isHovering.current &&
         !isTouching.current &&
@@ -289,7 +287,7 @@ export default function BuilderMarquee({
           draggable={false}
           className="group flex h-[112px] w-full cursor-grab select-none items-center justify-center px-3 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing sm:h-[132px]"
         >
-          <div className="flex w-full items-center justify-center opacity-65 grayscale transition-[filter,opacity,transform] duration-500 group-hover:scale-[1.08] group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+          <div className="flex w-full items-center justify-center transition-transform duration-500 group-hover:scale-[1.08] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
             <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} />
           </div>
         </Link>
@@ -433,12 +431,6 @@ export default function BuilderMarquee({
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 text-center">
         <p className="hidden text-xs text-[#657184] sm:block">Drag to explore</p>
         <p className="text-xs text-[#657184] sm:hidden">Swipe to explore</p>
-        <button type="button" aria-pressed={paused} onClick={() => {
-          pausedRef.current = !pausedRef.current;
-          setPaused(pausedRef.current);
-        }} className="min-h-11 px-2 text-xs text-[#657184] hover:text-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]">
-          {paused ? "Resume scrolling" : "Pause scrolling"}
-        </button>
         <Link href="/builders" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#087D23] hover:underline focus-visible:outline-2 focus-visible:outline-[#087D23]">
           View All Developers <span aria-hidden="true">→</span>
         </Link>
