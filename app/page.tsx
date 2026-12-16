@@ -1,4 +1,3 @@
-
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -230,7 +229,7 @@ async function HomepageTrendingProperties() {
 async function HomepageBuilders() {
   const { data, error } = await supabase
     .from("builders")
-    .select("name, logo_url")
+    .select("name, logo_url, logo_scale")
     .eq("is_active", true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
@@ -241,8 +240,9 @@ async function HomepageBuilders() {
   }
 
   const builders = (data ?? [])
-    .map(({ name, logo_url }) => ({
+    .map(({ name, logo_url, logo_scale }) => ({
       name: name.trim(),
+      logo_scale: logo_scale ?? 100,
       logo_url: typeof logo_url === "string" ? safeImage(logo_url.trim()) || null : null,
     }))
     .filter((builder) => Boolean(builder.name));

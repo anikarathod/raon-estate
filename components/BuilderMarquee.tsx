@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -9,6 +8,7 @@ import type { PointerEvent, MouseEvent } from "react";
 export type MarqueeBuilder = {
   name: string;
   logo_url?: string | null;
+  logo_scale?: number | null;
 };
 
 type BuilderMarqueeProps = {
@@ -25,18 +25,25 @@ function safeLogo(value?: string | null) {
   }
 }
 
-function BuilderLogo({ name, url }: { name: string; url: string | null }) {
+function BuilderLogo({ name, url, scale }: { name: string; url: string | null; scale: number }) {
   const [failed, setFailed] = useState(false);
+  const size = `${scale / 2}%`;
+
   return (
-    <div className="relative flex h-[76px] w-full max-w-[180px] items-center justify-center sm:h-[96px] sm:max-w-[200px]">
+    <div className="flex h-[104px] w-full max-w-[216px] items-center justify-center sm:h-[120px]">
       {url && !failed ? (
-        <Image src={url} alt={`${name} logo`} fill unoptimized
-          sizes="(max-width: 639px) 180px, 200px" draggable={false}
-          className="pointer-events-none object-contain p-1"
-          style={{ filter: "none", opacity: 1 }}
-          onError={() => setFailed(true)} />
+        <div className="relative transition-transform duration-300 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
+          style={{ width: size, height: size }}>
+          <Image src={url} alt="" fill unoptimized
+            sizes="(max-width: 639px) 160px, 216px" draggable={false}
+            className="pointer-events-none object-contain"
+            style={{ filter: "none", opacity: 1 }}
+            onError={() => setFailed(true)} />
+        </div>
       ) : (
-        <span className="text-center font-serif text-lg font-semibold text-[#1D1945]">{name}</span>
+        <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F7F4ED] font-serif text-2xl font-semibold text-[#1D1945]">
+          {name.charAt(0).toUpperCase()}
+        </span>
       )}
     </div>
   );
@@ -61,7 +68,12 @@ export default function BuilderMarquee({
   const uniqueBuilders = Array.from(
     new Map(builders.map((builder) => {
       const name = (typeof builder === "string" ? builder : builder.name).trim();
-      return [name, { name, logo_url: safeLogo(typeof builder === "string" ? null : builder.logo_url) }] as const;
+      const scale = typeof builder === "string" ? 100 : builder.logo_scale ?? 100;
+      return [name, {
+        name,
+        logo_url: safeLogo(typeof builder === "string" ? null : builder.logo_url),
+        logo_scale: Number.isFinite(scale) ? Math.max(50, Math.min(200, scale)) : 100,
+      }] as const;
     }).filter(([name]) => Boolean(name))).values()
   );
 
@@ -215,7 +227,7 @@ export default function BuilderMarquee({
       }
     }
 
-    if (hasDragged.current && e.detail !== 0) {
+    if (hasDragged.current) {
       e.preventDefault();
 
       viewport.scrollLeft -=
@@ -248,7 +260,7 @@ export default function BuilderMarquee({
       }
     }
 
-    normalizeScroll();
+    if (hasDragged.current) normalizeScroll();
 
     pauseUntil.current =
       performance.now() + 2000;
@@ -278,17 +290,21 @@ export default function BuilderMarquee({
   function renderBuilders(copy: number) {
     return uniqueBuilders.map((builder, index) => (
       <li key={`${copy}-${index}-${builder.name}`}
-        className="w-[160px] shrink-0 sm:w-[210px] lg:w-[240px]">
+        className="w-[180px] shrink-0 sm:w-[240px]">
         <Link
           href={`/properties?builder=${encodeURIComponent(builder.name)}`}
           aria-label={`Explore projects by ${builder.name}`}
           title={builder.name}
           tabIndex={copy === 1 ? 0 : -1}
           draggable={false}
-          className="group flex h-[112px] w-full cursor-grab select-none items-center justify-center px-3 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing sm:h-[132px]"
+          className="group flex h-full w-full cursor-grab select-none flex-col items-center justify-start gap-2 px-3 py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing"
         >
-          <div className="flex w-full items-center justify-center transition-transform duration-500 group-hover:scale-[1.08] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-            <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} />
+          <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} scale={builder.logo_scale} />
+          <div className="flex min-h-[54px] w-full flex-col items-center justify-start gap-2">
+            <span className="w-full break-words text-sm font-semibold leading-snug text-[#1D1945] transition-colors group-hover:text-[#087D23] group-focus-visible:text-[#087D23] sm:text-base">
+              {builder.name}
+            </span>
+            <span aria-hidden="true" className="h-0.5 w-10 origin-center scale-x-0 rounded-full bg-[#087D23] transition-transform duration-300 group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none" />
           </div>
         </Link>
       </li>
@@ -390,7 +406,7 @@ export default function BuilderMarquee({
           <div className="flex w-max">
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(0)}
@@ -398,13 +414,13 @@ export default function BuilderMarquee({
 
             <ul
               ref={listRef}
-              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
             >
               {renderBuilders(1)}
             </ul>
 
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-center justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(2)}

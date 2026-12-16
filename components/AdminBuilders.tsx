@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -17,16 +16,18 @@ type Builder = {
   sort_order: number;
   is_active: boolean;
   logo_url: string | null;
+  logo_scale: number;
 };
 
 const builderColumns =
-  "id, name, sort_order, is_active, logo_url";
+  "id, name, sort_order, is_active, logo_url, logo_scale";
 
 const emptyForm = {
   name: "",
   sortOrder: "0",
   isActive: true,
   logoUrl: "",
+  logoScale: 100,
 };
 
 const inputClass =
@@ -161,6 +162,7 @@ export default function AdminBuilders() {
       sortOrder: String(builder.sort_order),
       isActive: builder.is_active,
       logoUrl: builder.logo_url ?? "",
+      logoScale: builder.logo_scale ?? 100,
     });
 
     setSaveError("");
@@ -220,6 +222,7 @@ export default function AdminBuilders() {
       sort_order: sortOrder,
       is_active: form.isActive,
       logo_url: form.logoUrl || null,
+      logo_scale: form.logoScale,
     };
 
     const wasEditing = Boolean(editingId);
@@ -577,8 +580,13 @@ export default function AdminBuilders() {
               }}
             >
               {(logoPreview || form.logoUrl) && (
-                <div className="relative mx-auto mb-4 h-28 w-full max-w-56">
-                  <Image src={logoPreview || form.logoUrl} alt="Builder logo preview" fill unoptimized sizes="224px" className="object-contain" />
+                <div className="mx-auto mb-4 flex w-full max-w-[240px] flex-col items-center gap-2 px-3 py-2">
+                  <div className="flex h-[120px] w-full items-center justify-center">
+                    <div className="relative" style={{ width: `${form.logoScale / 2}%`, height: `${form.logoScale / 2}%` }}>
+                      <Image src={logoPreview || form.logoUrl} alt="Builder logo preview" fill unoptimized sizes="216px" className="object-contain" style={{ filter: "none", opacity: 1 }} />
+                    </div>
+                  </div>
+                  <p className="break-words text-base font-semibold text-[#1D1945]">{form.name.trim() || "Builder Name"}</p>
                 </div>
               )}
               <label className="inline-block cursor-pointer rounded-lg bg-charcoal px-5 py-3 text-sm text-warm-white focus-within:ring-2 focus-within:ring-champagne">
@@ -595,6 +603,32 @@ export default function AdminBuilders() {
                 }}>Remove Logo</button>
               )}
             </div>
+          </div>
+
+          {/* INDIVIDUAL LOGO SIZE */}
+          <div className="space-y-3 rounded-xl border border-charcoal/10 bg-white p-4 sm:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="builder-logo-scale" className="text-sm font-semibold text-charcoal">Logo Size</label>
+              <span className="rounded-md bg-[#F7F4ED] px-3 py-1 text-sm font-semibold tabular-nums text-[#1D1945]">{form.logoScale}%</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button type="button" aria-label="Decrease logo size" disabled={form.logoScale <= 50}
+                onClick={() => setForm((current) => ({ ...current, logoScale: Math.max(50, current.logoScale - 5) }))}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-charcoal/20 text-xl disabled:opacity-40">−</button>
+              <input id="builder-logo-scale" type="range" min={50} max={200} step={5}
+                value={form.logoScale} aria-valuetext={`${form.logoScale}%`}
+                onChange={(event) => setForm((current) => ({ ...current, logoScale: Number(event.target.value) }))}
+                className="min-w-0 flex-1 cursor-pointer accent-[#087D23]" />
+              <button type="button" aria-label="Increase logo size" disabled={form.logoScale >= 200}
+                onClick={() => setForm((current) => ({ ...current, logoScale: Math.min(200, current.logoScale + 5) }))}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-charcoal/20 text-xl disabled:opacity-40">+</button>
+            </div>
+            <div className="flex items-center justify-between text-xs text-charcoal-light">
+              <span>50%</span>
+              <button type="button" className="font-semibold text-[#087D23] underline" onClick={() => setForm((current) => ({ ...current, logoScale: 100 }))}>Reset to 100%</button>
+              <span>200%</span>
+            </div>
+            <p className="text-xs text-charcoal-light">Adjust the logo using the preview above, then save the builder. The size applies to the homepage and builders directory without changing the original image.</p>
           </div>
 
           {/* VISIBILITY */}
@@ -779,7 +813,7 @@ export default function AdminBuilders() {
                       <div className="mt-2 flex flex-wrap items-center gap-2">
 
                         <span className="text-xs text-charcoal-light">
-                          Order: {builder.sort_order}
+                          Order: {builder.sort_order} · Logo: {builder.logo_scale ?? 100}%
                         </span>
 
                         <span

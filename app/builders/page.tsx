@@ -15,6 +15,7 @@ type Builder = {
   id: string;
   name: string;
   logo_url: string | null;
+  logo_scale: number | null;
 };
 
 type PageProps = {
@@ -53,7 +54,7 @@ export default async function BuildersPage({
 
   const { data, error } = await supabase
     .from("builders")
-    .select("id, name, logo_url")
+    .select("id, name, logo_url, logo_scale")
     .eq("is_active", true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
@@ -305,6 +306,9 @@ export default async function BuildersPage({
                 builder.logo_url
               );
 
+              const scale = builder.logo_scale ?? 100;
+              const size = `${(Number.isFinite(scale) ? Math.max(50, Math.min(200, scale)) : 100) / 2}%`;
+
               const count =
                 projectCounts.get(builder.id) ??
                 null;
@@ -327,18 +331,21 @@ export default async function BuildersPage({
 
                   {/* ORIGINAL BUILDER LOGO */}
 
-                  <div className="relative mb-4 flex h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-white sm:mb-6 sm:h-28">
+                  <div className="relative mb-4 flex h-[104px] w-full max-w-[216px] items-center justify-center rounded-xl bg-white sm:mb-6 sm:h-[120px]">
 
                     {logo ? (
-                      <Image
-                        src={logo}
-                        alt={`${builder.name} logo`}
-                        fill
-                        unoptimized
-                        draggable={false}
-                        sizes="(max-width: 640px) 45vw, 240px"
-                        className="object-contain p-2 sm:p-3"
-                      />
+                      <div className="relative motion-safe:transition-transform motion-safe:group-hover:scale-105" style={{ width: size, height: size }}>
+                        <Image
+                          src={logo}
+                          alt=""
+                          fill
+                          unoptimized
+                          draggable={false}
+                          sizes="(max-width: 640px) 45vw, 216px"
+                          className="object-contain"
+                          style={{ filter: "none", opacity: 1 }}
+                        />
+                      </div>
                     ) : (
                       <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#F7F4ED] font-serif text-3xl font-bold text-[#1D1945]">
                         {builder.name
