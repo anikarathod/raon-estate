@@ -64,7 +64,6 @@ export default function TrendingProperties({ properties }: Props) {
 
   const [activeCity, setActiveCity] = useState(initialCity);
 
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -100,7 +99,7 @@ export default function TrendingProperties({ properties }: Props) {
 
   // Automatic gallery scrolling.
   useEffect(() => {
-    if (paused || hovered || focused || filteredProperties.length < 2) {
+    if (hovered || focused || filteredProperties.length < 2) {
       return;
     }
 
@@ -131,19 +130,7 @@ export default function TrendingProperties({ properties }: Props) {
     }, 6000);
 
     return () => window.clearInterval(interval);
-  }, [paused, hovered, focused, activeCity, filteredProperties.length]);
-
-  function scrollGallery(direction: number) {
-    const gallery = galleryRef.current;
-
-    if (!gallery) return;
-
-    lastInteraction.current = Date.now();
-    gallery.scrollBy({
-      left: direction * cardStep(gallery),
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }
+  }, [hovered, focused, activeCity, filteredProperties.length]);
 
   return (
     <section
@@ -284,39 +271,7 @@ export default function TrendingProperties({ properties }: Props) {
 
               <p className="mt-1 text-center text-xs text-muted sm:hidden">Swipe to explore more properties</p>
 
-              {/* GALLERY CONTROLS */}
-              <div className="mt-4 flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => scrollGallery(-1)}
-                  aria-label="Previous properties"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border-main bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
-                >
-                  ←
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => setPaused((value) => !value)}
-                  aria-label={
-                    paused
-                      ? "Resume automatic scrolling"
-                      : "Pause automatic scrolling"
-                  }
-                  className="min-h-11 rounded-full border border-border-main bg-card px-4 py-3 text-xs font-semibold text-foreground"
-                >
-                  {paused ? "Play" : "Pause"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scrollGallery(1)}
-                  aria-label="Next properties"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border-main bg-white text-xl text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
-                >
-                  →
-                </button>
-              </div>
             </div>
           </>
         ) : (
