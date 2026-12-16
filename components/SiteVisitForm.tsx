@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState, useId } from "react";
@@ -60,7 +59,6 @@ export default function SiteVisitForm({
   const [visitDate, setVisitDate] = useState("");
   const [visitTime, setVisitTime] = useState("");
   const [message, setMessage] = useState("");
-  const [consent, setConsent] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -137,13 +135,6 @@ export default function SiteVisitForm({
       return;
     }
 
-    // Validate consent
-
-    if (!consent) {
-      setError("Please provide contact consent.");
-      return;
-    }
-
     submittingRef.current = true;
     setLoading(true);
 
@@ -160,7 +151,8 @@ export default function SiteVisitForm({
           visitDate,
           visitTime,
           message: message.trim(),
-          consent,
+          // The submit action agrees to contact for this specific booking.
+          consent: true,
         }),
       });
       const result = await response.json();
@@ -447,30 +439,6 @@ export default function SiteVisitForm({
 
               </label>
 
-              {/* CUSTOMER CONSENT */}
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5DFD3] bg-white p-3 sm:p-4">
-
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) =>
-                    setConsent(e.target.checked)
-                  }
-                  required
-                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
-                />
-
-                <span className="text-xs leading-relaxed text-[#687085]">
-                  I agree to be contacted by{" "}
-                  <strong className="text-[#1D1945]">
-                    RAON ESTATE
-                  </strong>{" "}
-                  regarding my property site visit request.
-                </span>
-
-              </label>
-
             </fieldset>
 
             {/* ERROR MESSAGE */}
@@ -485,6 +453,11 @@ export default function SiteVisitForm({
               </p>
 
             )}
+
+            {/* BOOKING CONTACT NOTICE */}
+            <p className="text-center text-xs leading-relaxed text-[#687085]">
+              By requesting a site visit, you agree to be contacted by RAON ESTATE about this request.
+            </p>
 
             {/* SUBMIT BUTTON */}
 
