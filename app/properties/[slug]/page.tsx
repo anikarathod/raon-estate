@@ -68,6 +68,42 @@ function getText(value: unknown): string {
   return "";
 }
 
+function validBrochurePath(path: string): boolean {
+  return (
+    path.length > 0 &&
+    path.length <= 500 &&
+    /^[a-zA-Z0-9_./-]+\.pdf$/i.test(path) &&
+    !path.startsWith("/") &&
+    !path.split("/").some(
+      (part) =>
+        part === "" ||
+        part === "." ||
+        part === ".."
+    )
+  );
+}
+
+function getBrochureSummaries(value: unknown, legacy: unknown) {
+  const documents: { id: string; name: string }[] = [];
+  const seenPaths = new Set<string>();
+  const seenIds = new Set<string>();
+  const clean = (item: unknown) => typeof item === "string" ? item.trim() : "";
+  for (const entry of Array.isArray(value) ? value : []) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    const path = clean(item.path);
+    const id = clean(item.id);
+    if (!validBrochurePath(path) || !id || seenPaths.has(path) || seenIds.has(id)) continue;
+    seenPaths.add(path);
+    seenIds.add(id);
+    documents.push({ id, name: clean(item.name).slice(0, 150) || "Project Brochure" });
+  }
+  if (!documents.length && validBrochurePath(clean(legacy))) {
+    documents.push({ id: "legacy", name: "Project Brochure" });
+  }
+  return documents;
+}
+
 function getCoordinate(value: unknown): number | null {
   if (value === null || value === undefined || value === "") {
     return null;
@@ -266,7 +302,7 @@ export default async function PropertyDetailPage({
     property.nearby_places
   );
 
-  const brochureUrl = getText(property.brochure_url);
+  const brochures = getBrochureSummaries(property.brochures, property.brochure_url);
 
   const reraNumber = getText(property.rera_number);
 
@@ -365,7 +401,7 @@ export default async function PropertyDetailPage({
       show: hasLocation,
     },
     {
-      label: "Brochure",
+      label: brochures.length > 1 ? "Brochures" : "Brochure",
       id: "brochure",
       show: true,
     },
@@ -760,7 +796,8 @@ export default async function PropertyDetailPage({
               key={propertyId}
               propertyId={propertyId}
               propertyName={propertyName}
-              hasBrochure={Boolean(brochureUrl)}
+              hasBrochure={brochures.length > 0}
+              brochures={brochures}
             />
 
             {/* SITE VISIT FORM */}

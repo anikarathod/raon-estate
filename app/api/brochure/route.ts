@@ -297,7 +297,7 @@ export async function POST(request: NextRequest) {
     } = await supabase
       .from("properties")
       .select(
-        "id, title, location_city, builder_id, brochure_url"
+        "id, title, location_city, builder_id, brochure_url, brochures"
       )
       .eq("id", propertyId)
       .eq("listing_type", "buy")
@@ -318,26 +318,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!property || !property.brochure_url) {
-      return response(
-        {
-          success: false,
-          error: "Brochure is currently unavailable.",
-        },
-        404
-      );
+    if (!property) {
+      return response({ success: false, error: "Brochure is currently unavailable." }, 404);
     }
 
-    const brochurePath = clean(property.brochure_url);
-
-    if (!validBrochurePath(brochurePath)) {
-      return response(
-        {
-          success: false,
-          error: "Brochure is not configured correctly.",
-        },
-        422
-      );
+    // Only sign paths retrieved from this property's database record.
+    const documents: { id: string; name: string; path: string }[] = [];
+    const seenPaths = new Set<string>();
+    const seenIds = new Set<string>();
+    const entries: unknown[] = Array.isArray(property.brochures)
+      ? property.brochures : [];
+    for (const entry of entries) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      const path = clean(item.path);
+      const id = clean(item.id);
+      if (!validBrochurePath(path) || !id || seenPaths.has(path) || seenIds.has(id)) continue;
+      seenPaths.add(path);
+      seenIds.add(id);
+      documents.push({ id, name: clean(item.name).slice(0, 150) || "Project Brochure", path });
+    }
+    if (documents.length === 0) {
+      const path = clean(property.brochure_url);
+      if (validBrochurePath(path)) {
+        documents.push({ id: "legacy", name: "Project Brochure", path });
+      }
+    }
+    if (documents.length === 0) {
+      return response({ success: false, error: "Brochure is currently unavailable." }, 404);
     }
 
     // ==========================================
@@ -368,27 +376,25 @@ export async function POST(request: NextRequest) {
     // PREPARE PRIVATE PDF ACCESS
     // ==========================================
 
-    const {
-      data: signedData,
-      error: signedError,
-    } = await supabase.storage
+    const { data: signedData, error: signedError } = await supabase.storage
       .from("property-brochures")
-      .createSignedUrl(
-        brochurePath,
-        SIGNED_URL_EXPIRY
-      );
+      .createSignedUrls(documents.map(document => document.path), SIGNED_URL_EXPIRY);
 
-    if (signedError || !signedData?.signedUrl) {
+    const urls = new Map<string, string>();
+    for (const item of signedData ?? []) {
+      if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+    }
+    const unlockedBrochures = documents.flatMap(document => {
+      const url = urls.get(document.path);
+      return url ? [{ id: document.id, name: document.name, url }] : [];
+    });
+    // Fail the request if any configured document could not be signed.
+    if (signedError || unlockedBrochures.length !== documents.length) {
       console.error("Brochure signing failed.");
-
-      return response(
-        {
-          success: false,
-          error:
-            "The brochure is temporarily unavailable. Please try again later.",
-        },
-        503
-      );
+      return response({
+        success: false,
+        error: "The brochure is temporarily unavailable. Please try again later.",
+      }, 503);
     }
 
     // ==========================================
@@ -472,7 +478,8 @@ export async function POST(request: NextRequest) {
 
     return response({
       success: true,
-      brochureUrl: signedData.signedUrl,
+      brochureUrl: unlockedBrochures[0].url,
+      brochures: unlockedBrochures,
       propertyName: property.title,
       expiresIn: SIGNED_URL_EXPIRY,
     });

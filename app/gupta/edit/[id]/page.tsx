@@ -280,13 +280,10 @@ export default function EditProperty() {
 
   const [sellingPoints, setSellingPoints] = useState("");
 
-  const [brochureUrl, setBrochureUrl] = useState("");
+  const [brochures, setBrochures] = useState<{id:string; name:string; path:string; file?:File}[]>([]);
   const [brochureDragging, setBrochureDragging] = useState(false);
   const [previewingBrochure, setPreviewingBrochure] = useState(false);
   const [brochureError, setBrochureError] = useState("");
-
-  const [brochureFile, setBrochureFile] =
-    useState<File | null>(null);
 
   // ==========================================
   // LOAD EXISTING PROPERTY
@@ -431,11 +428,11 @@ export default function EditProperty() {
 
         // Load existing brochure
 
-        setBrochureUrl(
-          str(property.brochure_url)
-        );
-
-        setBrochureFile(null);
+        const saved = records(property.brochures).filter(b => str(b.path).trim()).map(b => ({
+          id: str(b.id) || crypto.randomUUID(), name: str(b.name) || "Project Brochure", path: str(b.path)
+        }));
+        const legacy = str(property.brochure_url).trim();
+        setBrochures(saved.length ? saved : legacy ? [{id:crypto.randomUUID(), name:"Project Brochure", path:legacy}] : []);
 
         // Load existing floor plans
         // Supports both title and configuration
@@ -811,50 +808,32 @@ export default function EditProperty() {
       file.size > 0 && file.size <= 25 * 1024 * 1024;
   }
 
-  function selectBrochure(file?: File) {
-    if (!file || savingRef.current) return;
-    if (!validBrochure(file)) {
-      setBrochureError("Select a non-empty PDF up to 25 MB.");
-      return;
-    }
+  function addBrochures(files: FileList | File[]) {
+    if (savingRef.current) return;
+    const selected = Array.from(files);
+    if (selected.some(file => !validBrochure(file))) { setBrochureError("Choose non-empty PDFs up to 25 MB each."); return; }
     setBrochureError("");
-    setBrochureFile(file);
+    setBrochures(old => [...old, ...selected.map(file => ({id:crypto.randomUUID(), name:file.name.replace(/\.pdf$/i, "").slice(0,150) || "Project Brochure", path:"", file}))]);
   }
 
-  function handleBrochureChange(e: React.ChangeEvent<HTMLInputElement>) {
-    selectBrochure(e.target.files?.[0]);
-    e.target.value = "";
+  function moveBrochure(index:number, offset:number) {
+    setBrochures(old => { const next = index + offset; if(next < 0 || next >= old.length) return old; const copy = [...old]; [copy[index],copy[next]] = [copy[next],copy[index]]; return copy; });
   }
 
-  async function previewBrochure() {
-    if (savingRef.current || previewingBrochure || !brochureUrl) return;
-    if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.pdf$/i.test(brochureUrl) ||
-        brochureUrl.split("/").some(part => part === "." || part === "..")) {
-      setBrochureError("Legacy brochure link detected. Replace it with a new PDF.");
-      return;
-    }
+  async function previewBrochure(b: typeof brochures[number]) {
+    if (savingRef.current || previewingBrochure) return;
     const tab = window.open("about:blank", "_blank");
     if (!tab) { setBrochureError("Allow popups to preview the PDF."); return; }
     tab.opener = null;
-    setPreviewingBrochure(true);
-    setBrochureError("");
+    setPreviewingBrochure(true); setBrochureError("");
     try {
-      const { data, error } = await supabase.storage.from("property-brochures").createSignedUrl(brochureUrl, 300);
-      if (error || !data?.signedUrl) throw error || new Error("Preview unavailable.");
+      if (b.file) { const url = URL.createObjectURL(b.file); tab.location.replace(url); window.setTimeout(() => URL.revokeObjectURL(url), 300000); return; }
+      if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.pdf$/i.test(b.path) || b.path.split("/").some(part => part === "." || part === "..")) throw new Error("Legacy brochure link detected. Replace it with a new PDF.");
+      const {data,error} = await supabase.storage.from("property-brochures").createSignedUrl(b.path,300);
+      if(error || !data?.signedUrl) throw error || new Error("Preview unavailable.");
       tab.location.replace(data.signedUrl);
-    } catch (err) {
-      tab.close();
-      setBrochureError(getErrorMessage(err));
-    } finally { setPreviewingBrochure(false); }
-  }
-
-  function removeBrochure() {
-    if (savingRef.current) return;
-    if (!window.confirm("Remove the brochure when property changes are saved?")) return;
-    setBrochureUrl("");
-    setBrochureFile(null);
-    setBrochureError("");
-    if (brochureRef.current) brochureRef.current.value = "";
+    } catch(err) { tab.close(); setBrochureError(getErrorMessage(err)); }
+    finally { setPreviewingBrochure(false); }
   }
 
   // ==========================================
@@ -1051,17 +1030,8 @@ export default function EditProperty() {
         }
       }
 
-      // Validate brochure
-
-      if (
-        brochureFile &&
-        (
-          !validBrochure(brochureFile)
-        )
-      ) {
-        throw new Error(
-          "The brochure must be a PDF up to 25 MB."
-        );
+      if (brochures.some(b => !b.name.trim() || b.name.trim().length > 150 || (b.file ? !validBrochure(b.file) : !b.path))) {
+        throw new Error("Each brochure needs a name and a valid PDF up to 25 MB.");
       }
 
       // Validate highlights
@@ -1097,7 +1067,7 @@ export default function EditProperty() {
       const totalFiles =
         images.filter((image) => image.file).length +
         floorPlans.filter((plan) => plan.file).length +
-        (brochureFile ? 1 : 0);
+        brochures.filter(b => b.file).length;
 
       let completedFiles = 0;
 
@@ -1159,7 +1129,7 @@ export default function EditProperty() {
         description: plan.description.trim(),
         image: plan.image,
       }));
-      let finalBrochureUrl = brochureUrl || null;
+      const finalBrochures = brochures.map(b => ({id:b.id, name:b.name.trim(), path:b.path}));
       const jobs: (() => Promise<void>)[] = [];
 
       images.forEach((image, index) => {
@@ -1181,12 +1151,10 @@ export default function EditProperty() {
           finalFloorPlans[index].image = await uploadFile("floor-plans", file, extension);
         });
       });
-      const selectedBrochure = brochureFile;
-      if (selectedBrochure) {
-        jobs.push(async () => {
-          finalBrochureUrl = await uploadFile("property-brochures", selectedBrochure, "pdf");
-        });
-      }
+      brochures.forEach((b,index) => {
+        const file = b.file;
+        if (file) jobs.push(async () => { finalBrochures[index].path = await uploadFile("property-brochures", file, "pdf"); });
+      });
       // Stop scheduling after a failure and wait for active uploads before cleanup.
       let nextJob = 0;
       let failed = false;
@@ -1272,8 +1240,8 @@ export default function EditProperty() {
           floor_plans:
             finalFloorPlans,
 
-          brochure_url:
-            finalBrochureUrl,
+          brochure_url: finalBrochures[0]?.path ?? null,
+          brochures: finalBrochures,
 
           highlights:
             highlights
@@ -2633,137 +2601,27 @@ export default function EditProperty() {
 
             <section className={sectionClass}>
 
-              <SectionHeading
-                number="09"
-                title="Property Brochure"
-                description="View, replace or remove the official project brochure."
-              />
-
-              <input
-                ref={brochureRef}
-                type="file"
-                accept="application/pdf"
-                onChange={handleBrochureChange}
-                className="hidden"
-                aria-label="Upload property brochure"
-              />
-
-              {brochureUrl && (
-
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-green-200 bg-green-50 p-5">
-
-                  <div className="flex items-center gap-4">
-
-                    <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-white text-xs font-bold text-red-600">
-                      PDF
-                    </span>
-
-                    <div>
-
-                      <p className="text-sm font-semibold">
-                        Existing Property Brochure
-                      </p>
-
-                      <p className="mt-1 text-xs text-brand-green-dark">
-                        Already uploaded
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                  <button type="button" onClick={previewBrochure}
-                    disabled={previewingBrochure} className={actionClass}>
-                    {previewingBrochure ? "Preparing preview..." : "Preview PDF"}
-                  </button>
-
-                </div>
-
-              )}
-
-              {brochureFile && (
-
-                <div className="mb-5 rounded-xl border border-border-main bg-background p-5">
-
-                  <p className="text-xs uppercase tracking-wider text-muted">
-                    New Brochure Selected
-                  </p>
-
-                  <p className="mt-2 break-all text-sm font-medium">
-                    {brochureFile.name}
-                  </p>
-
-                  <p className="mt-1 text-xs text-muted">
-                    {(brochureFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBrochureFile(null);
-
-                      if (brochureRef.current) {
-                        brochureRef.current.value = "";
-                      }
-                    }}
-                    className="mt-3 text-xs text-red-600 underline"
-                  >
-                    Cancel Replacement
-                  </button>
-
-                </div>
-
-              )}
-
-              <div
-                onDragOver={(e) => { e.preventDefault(); if (!saving) setBrochureDragging(true); }}
-                onDragLeave={() => setBrochureDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault(); setBrochureDragging(false);
-                  if (e.dataTransfer.files.length !== 1) { setBrochureError("Choose one PDF."); return; }
-                  selectBrochure(e.dataTransfer.files[0]);
-                }}
-                className={`mb-5 rounded-xl border-2 border-dashed p-8 text-center ${brochureDragging ? "border-brand-green-dark bg-green-50" : "border-border-main"}`}>
-                <button type="button" onClick={() => brochureRef.current?.click()} className="w-full">
-                  <span className="block font-semibold">Drag &amp; drop your brochure here</span>
-                  <span className="mt-2 block text-sm text-muted">PDF only · Maximum 25 MB</span>
-                  <span className="mt-4 inline-block rounded-lg bg-brand-green-dark px-5 py-3 text-sm text-white">Choose PDF Brochure</span>
-                </button>
+              <SectionHeading number="09" title="Property Brochures" description="Add, preview, rename, replace or reorder official project PDFs." />
+              <input ref={brochureRef} type="file" multiple accept="application/pdf,.pdf" className="hidden" aria-label="Choose PDF brochures" onChange={e=>{if(e.target.files) addBrochures(e.target.files); e.target.value="";}} />
+              <div onDragOver={e=>{e.preventDefault(); if(!saving) setBrochureDragging(true);}} onDragLeave={()=>setBrochureDragging(false)} onDrop={e=>{e.preventDefault();setBrochureDragging(false);addBrochures(e.dataTransfer.files);}} className={`mb-5 rounded-xl border-2 border-dashed p-8 text-center ${brochureDragging ? "border-brand-green-dark bg-green-50" : "border-border-main"}`}>
+                <button type="button" onClick={()=>brochureRef.current?.click()} className="w-full"><span className="block font-semibold">Drag &amp; drop your brochures here</span><span className="mt-2 block text-sm text-muted">PDF only · Maximum 25 MB per file</span><span className="mt-4 inline-block rounded-lg bg-brand-green-dark px-5 py-3 text-sm text-white">{brochures.length ? "+ Add Another Brochure" : "Choose PDF Brochures"}</span></button>
               </div>
               {brochureError && <p role="alert" className="mb-4 text-sm text-red-600">{brochureError}</p>}
-              <div className="flex flex-wrap gap-3">
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    brochureRef.current?.click()
-                  }
-                  className="rounded-lg bg-brand-navy px-5 py-3 text-sm font-semibold text-white hover:bg-brand-navy-light"
-                >
-
-                  {brochureUrl || brochureFile
-                    ? "Replace Brochure"
-                    : "+ Upload Brochure"}
-
-                </button>
-
-                {(brochureUrl || brochureFile) && (
-
-                  <button
-                    type="button"
-                    onClick={removeBrochure}
-                    className={removeClass}
-                  >
-                    Remove Brochure
-                  </button>
-
-                )}
-
+              <div className="space-y-4">
+                {brochures.map((b,i)=><div key={b.id} className="space-y-3 rounded-xl border border-border-main bg-background p-5">
+                  <div className="flex justify-between gap-3"><h3 className="font-semibold">Brochure {i+1}</h3><button type="button" className={removeClass} onClick={()=>{if(window.confirm("Remove this brochure when changes are saved?")) setBrochures(old=>old.filter(x=>x.id!==b.id));}}>Remove</button></div>
+                  <label className={labelClass}>Brochure Name<input className={`${inputClass} mt-2`} required maxLength={150} value={b.name} onChange={e=>setBrochures(old=>old.map(x=>x.id===b.id?{...x,name:e.target.value}:x))}/></label>
+                  <p className="break-all text-xs text-muted">{b.file ? `${b.file.name} · ${(b.file.size/1048576).toFixed(2)} MB · Pending upload` : "Already uploaded"}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" className={controlClass} disabled={previewingBrochure} onClick={()=>void previewBrochure(b)}>Preview PDF</button>
+                    <label className={`${controlClass} cursor-pointer`}>Replace PDF<input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;if(!validBrochure(file)){setBrochureError("Choose a PDF up to 25 MB.");return;}setBrochureError("");setBrochures(old=>old.map(x=>x.id===b.id?{...x,file}:x));}}/></label>
+                    {b.path && b.file && <button type="button" className={controlClass} onClick={()=>setBrochures(old=>old.map(x=>x.id===b.id?{...x,file:undefined}:x))}>Cancel Replacement</button>}
+                    <button type="button" className={controlClass} disabled={i===0} onClick={()=>moveBrochure(i,-1)}>Move up</button>
+                    <button type="button" className={controlClass} disabled={i===brochures.length-1} onClick={()=>moveBrochure(i,1)}>Move down</button>
+                  </div>
+                </div>)}
               </div>
-
-              <p className="mt-4 text-xs text-muted">
-                Protected access: customers must submit their contact details to unlock the brochure. Changes take effect after saving.
-              </p>
+              <p className="mt-4 text-xs text-muted">Protected access: customers must submit contact details to unlock the brochures. Changes take effect after saving.</p>
 
             </section>
 
@@ -3005,11 +2863,8 @@ export default function EditProperty() {
                   ).length,
                 },
                 {
-                  label: "Brochure",
-                  value:
-                    brochureUrl || brochureFile
-                      ? "Yes"
-                      : "No",
+                  label: "Brochures",
+                  value: brochures.length,
                 },
               ].map((item) => (
 

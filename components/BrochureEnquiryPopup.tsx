@@ -6,11 +6,13 @@ import type { FormEvent } from "react";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import InternationalPhoneInput from "@/components/InternationalPhoneInput";
 
+import type { UnlockedBrochure } from "@/components/PropertyBrochure";
+
 type Props = {
   propertyId: string;
   propertyName: string;
   onClose: () => void;
-  onUnlock: (brochureUrl: string) => void;
+  onUnlock: (brochures: UnlockedBrochure[], expiresIn: number) => void;
 };
 
 export default function BrochureEnquiryPopup({
@@ -104,20 +106,30 @@ export default function BrochureEnquiryPopup({
       });
 
       const data = await response.json();
-
-      if (
-        !response.ok ||
-        !data.success ||
-        typeof data.brochureUrl !== "string"
-      ) {
-        setError(
-          (typeof data.error === "string" && data.error) ||
-            "Unable to unlock the brochure. Please try again."
-        );
+      if (!response.ok || !data?.success) {
+        setError(typeof data?.error === "string" ? data.error : "Unable to unlock brochures. Please try again.");
         return;
       }
 
-      onUnlock(data.brochureUrl);
+      const validEntry = (item: unknown): item is UnlockedBrochure => {
+        if (!item || typeof item !== "object") return false;
+        const entry = item as Record<string, unknown>;
+        return typeof entry.id === "string" && Boolean(entry.id.trim()) &&
+          typeof entry.name === "string" && Boolean(entry.name.trim()) &&
+          typeof entry.url === "string" && /^https?:\/\//i.test(entry.url);
+      };
+      const brochures: UnlockedBrochure[] = Array.isArray(data.brochures)
+        ? data.brochures.filter(validEntry)
+        : typeof data.brochureUrl === "string" && /^https?:\/\//i.test(data.brochureUrl)
+          ? [{ id: "legacy", name: "Project Brochure", url: data.brochureUrl }]
+          : [];
+      if (!brochures.length || (Array.isArray(data.brochures) && brochures.length !== data.brochures.length)) {
+        setError("Brochure access is temporarily unavailable. Please try again later.");
+        return;
+      }
+      const expiresIn = typeof data.expiresIn === "number" && Number.isFinite(data.expiresIn) && data.expiresIn > 0
+        ? Math.min(data.expiresIn, 3600) : 3600;
+      onUnlock(brochures, expiresIn);
     } catch {
       setError(
         "Unable to connect. Please check your internet connection."
@@ -184,11 +196,11 @@ export default function BrochureEnquiryPopup({
           id="brochure-popup-title"
           className="pr-8 font-serif text-2xl leading-tight [overflow-wrap:anywhere] sm:text-3xl"
         >
-          Unlock Project Brochure
+          Unlock Project Brochures
         </h2>
 
         <p className="mt-2 text-sm leading-relaxed text-white/75 [overflow-wrap:anywhere]">
-          Enter your details to explore the complete brochure
+          Enter your details once to unlock all available brochures
           for {propertyName}.
         </p>
 
@@ -292,7 +304,7 @@ export default function BrochureEnquiryPopup({
           {loading ? (
             <>
               <span className="h-5 w-5 shrink-0 motion-safe:animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              Unlocking Brochure...
+              Unlocking Brochures...
             </>
           ) : (
             <>
@@ -311,7 +323,7 @@ export default function BrochureEnquiryPopup({
                 <path d="M7 11V7a5 5 0 0 1 9.9-1" />
               </svg>
 
-              Submit & Unlock Brochure
+              Submit & Unlock Brochures
             </>
           )}
         </button>
