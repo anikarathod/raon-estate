@@ -369,10 +369,7 @@ export default async function PropertyDetailPage({
     sellingPoints.length > 0 ||
     Boolean(reraNumber);
 
-  const hasLocation =
-    Boolean(address || location) ||
-    (latitude !== null && longitude !== null) ||
-    nearbyPlaces.length > 0;
+  const hasLocation = nearbyPlaces.length > 0;
 
   // ========================================
   // SECTION NAVIGATION
@@ -396,7 +393,7 @@ export default async function PropertyDetailPage({
       show: floorPlans.length > 0,
     },
     {
-      label: "Location",
+      label: "Nearby Landmarks",
       id: "location",
       show: hasLocation,
     },
