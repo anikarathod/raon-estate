@@ -125,14 +125,14 @@ function getFloorPlans(value: unknown) {
         !Array.isArray(item)
     )
     .map((item, index) => ({
-      id: getText(item.id) || `floor-plan-${index}`,
+      id: `floor-plan-${index}`,
       configuration:
         getText(item.configuration) ||
         getText(item.title) ||
         "Floor Plan",
       area: getText(item.area),
       price: getText(item.price),
-      image: getText(item.image),
+      hasImage: Boolean(getText(item.image)),
       description: getText(item.description),
     }));
 }
@@ -770,7 +770,12 @@ export default async function PropertyDetailPage({
             {/* FLOOR PLANS */}
 
             {floorPlans.length > 0 && (
-              <PropertyFloorPlans floorPlans={floorPlans} />
+              <PropertyFloorPlans
+                key={propertyId}
+                propertyId={propertyId}
+                propertyName={propertyName}
+                floorPlans={floorPlans}
+              />
             )}
 
             {/* LOCATION AND NEARBY LANDMARKS */}
