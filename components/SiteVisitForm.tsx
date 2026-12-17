@@ -454,11 +454,6 @@ export default function SiteVisitForm({
 
             )}
 
-            {/* BOOKING CONTACT NOTICE */}
-            <p className="text-center text-xs leading-relaxed text-[#687085]">
-              By requesting a site visit, you agree to be contacted by RAON ESTATE about this request.
-            </p>
-
             {/* SUBMIT BUTTON */}
 
             <button
