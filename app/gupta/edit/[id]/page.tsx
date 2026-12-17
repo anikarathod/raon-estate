@@ -157,6 +157,25 @@ function str(value: unknown): string {
   return "";
 }
 
+// Accept legacy public URLs and new private object paths.
+function floorPlanStoragePath(value: string): string | null {
+  let path = value.trim();
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (!origin || url.origin !== new URL(origin).origin) return null;
+      const prefix = "/storage/v1/object/public/floor-plans/";
+      if (!url.pathname.startsWith(prefix)) return null;
+      path = decodeURIComponent(url.pathname.slice(prefix.length));
+    } catch { return null; }
+  }
+  return path.length <= 500 &&
+    /^[a-zA-Z0-9_./-]+\.(jpg|jpeg|png|webp)$/i.test(path) &&
+    !path.split("/").some(part => !part || part === "." || part === "..")
+    ? path : null;
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter(
@@ -271,6 +290,8 @@ export default function EditProperty() {
 
   const [floorPlans, setFloorPlans] =
     useState<FloorPlan[]>([]);
+  const [previewingFloorPlan, setPreviewingFloorPlan] = useState<string | null>(null);
+  const [floorPlanPreviewError, setFloorPlanPreviewError] = useState("");
 
   const [highlights, setHighlights] =
     useState<Highlight[]>([]);
@@ -726,6 +747,33 @@ export default function EditProperty() {
   // FLOOR PLANS
   // ==========================================
 
+  async function previewFloorPlan(plan: FloorPlan) {
+    if (savingRef.current || previewingFloorPlan) return;
+    setFloorPlanPreviewError("");
+    const path = floorPlanStoragePath(plan.image);
+    if (!path) {
+      setFloorPlanPreviewError("This legacy image is outside the floor-plans bucket. Replace it with a floor plan image.");
+      return;
+    }
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      setFloorPlanPreviewError("Please allow popups to preview the floor plan.");
+      return;
+    }
+    tab.opener = null;
+    setPreviewingFloorPlan(plan.id);
+    try {
+      const { data, error } = await supabase.storage.from("floor-plans").createSignedUrl(path, 300);
+      if (error || !data?.signedUrl) throw error || new Error("Floor plan preview unavailable.");
+      tab.location.replace(data.signedUrl);
+    } catch (err) {
+      tab.close();
+      setFloorPlanPreviewError(getErrorMessage(err));
+    } finally {
+      setPreviewingFloorPlan(null);
+    }
+  }
+
   function addFloorPlan() {
     setFloorPlans((previous) => [
       ...previous,
@@ -805,7 +853,7 @@ export default function EditProperty() {
   function validBrochure(file: File) {
     return /\.pdf$/i.test(file.name) &&
       (file.type === "application/pdf" || file.type === "") &&
-      file.size > 0 && file.size <= 25 * 1024 * 1024;
+      file.size > 0 && file.size <= 50 * 1024 * 1024;
   }
 
   function addBrochures(files: FileList | File[]) {
@@ -1101,7 +1149,9 @@ export default function EditProperty() {
           path,
         });
 
-        const publicUrl = bucket === "property-brochures" ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+        const storedValue = bucket === "property-brochures" || bucket === "floor-plans"
+          ? path
+          : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
         completedFiles++;
         setUploadStatus(`Uploading files (${completedFiles}/${totalFiles} completed)...`);
@@ -1115,7 +1165,7 @@ export default function EditProperty() {
           )
         );
 
-        return bucket === "property-brochures" ? path : publicUrl;
+        return storedValue;
       }
 
       // Queue only new files; retain existing URLs and display order.
@@ -1127,7 +1177,7 @@ export default function EditProperty() {
         area: plan.area.trim(),
         price: plan.price.trim(),
         description: plan.description.trim(),
-        image: plan.image,
+        image: floorPlanStoragePath(plan.image) ?? plan.image,
       }));
       const finalBrochures = brochures.map(b => ({id:b.id, name:b.name.trim(), path:b.path}));
       const jobs: (() => Promise<void>)[] = [];
@@ -2384,6 +2434,12 @@ export default function EditProperty() {
 
               </div>
 
+              {floorPlanPreviewError && (
+                <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {floorPlanPreviewError}
+                </p>
+              )}
+
               <div className="space-y-5">
 
                 {floorPlans.map((plan, index) => (
@@ -2493,28 +2549,17 @@ export default function EditProperty() {
                     </label>
 
                     {plan.image && (
-
                       <div className="mt-5 rounded-lg border border-border-main bg-white p-4">
-
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={plan.image}
-                          alt={`${plan.configuration} floor plan`}
-                          loading="lazy"
-                          className="mx-auto max-h-64 w-full object-contain"
-                        />
-
-                        <a
-                          href={plan.image}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-3 block text-center text-sm text-brand-green-dark underline"
+                        <p className="mb-3 text-sm text-muted">Existing floor plan saved.</p>
+                        <button
+                          type="button"
+                          disabled={saving || previewingFloorPlan !== null}
+                          onClick={() => void previewFloorPlan(plan)}
+                          className={`${actionClass} w-full disabled:opacity-50`}
                         >
-                          View Existing Floor Plan
-                        </a>
-
+                          {previewingFloorPlan === plan.id ? "Opening floor plan..." : "View Existing Floor Plan"}
+                        </button>
                       </div>
-
                     )}
 
                     <label className="mt-5 block rounded-lg border-2 border-dashed border-border-main bg-white p-5">

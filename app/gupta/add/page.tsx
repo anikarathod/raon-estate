@@ -320,7 +320,7 @@ export default function AddProperty() {
   // ========================================
 
   function validPdf(file: File) {
-    return file.type === "application/pdf" && /\.pdf$/i.test(file.name) && file.size > 0 && file.size <= 25 * 1024 * 1024;
+    return file.type === "application/pdf" && /\.pdf$/i.test(file.name) && file.size > 0 && file.size <= 50 * 1024 * 1024;
   }
 
   function addBrochures(files: FileList | File[]) {
@@ -495,7 +495,9 @@ export default function AddProperty() {
         if (error) throw new Error(`${file.name}: ${error.message}`);
         extraUploads.push({ bucket, path });
         progress();
-        return bucket === 'property-brochures' ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+        return bucket === 'property-brochures' || bucket === 'floor-plans'
+          ? path
+          : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       }
 
       const floorPlans: { id: string; configuration: string; area: string; price: string; description: string; image: string }[] = [];
