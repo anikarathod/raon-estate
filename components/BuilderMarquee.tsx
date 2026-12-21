@@ -25,17 +25,46 @@ function safeLogo(value?: string | null) {
   }
 }
 
+// Only URLs matching the public Supabase remotePatterns in next.config.ts
+// go through Next.js optimisation. Other HTTPS logo sources keep their existing
+// direct-loading behaviour instead of triggering an invalid-host error.
+function canOptimiseLogo(value: string): boolean {
+  const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configured) return false;
+
+  try {
+    const source = new URL(value);
+    const supabase = new URL(configured);
+    return (
+      source.protocol === "https:" &&
+      source.host === supabase.host &&
+      source.port === "" &&
+      source.pathname.startsWith("/storage/v1/object/public/") &&
+      source.search === ""
+    );
+  } catch {
+    return false;
+  }
+}
+
 function BuilderLogo({ name, url, scale }: { name: string; url: string | null; scale: number }) {
   const [failed, setFailed] = useState(false);
   const size = `${scale / 2}%`;
+  const mobileWidth = Math.ceil(156 * scale / 200);
+  const desktopWidth = Math.ceil(216 * scale / 200);
+  const sizes = `(max-width: 639px) ${mobileWidth}px, ${desktopWidth}px`;
 
   return (
     <div className="flex h-[104px] w-full max-w-[216px] items-center justify-center sm:h-[120px]">
       {url && !failed ? (
         <div className="relative transition-transform duration-300 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
           style={{ width: size, height: size }}>
-          <Image src={url} alt="" fill unoptimized
-            sizes="(max-width: 639px) 160px, 216px" draggable={false}
+          <Image src={url} alt="" fill
+            unoptimized={!canOptimiseLogo(url)}
+            sizes={sizes}
+            quality={75}
+            loading="lazy"
+            draggable={false}
             className="pointer-events-none object-contain"
             style={{ filter: "none", opacity: 1 }}
             onError={() => setFailed(true)} />
@@ -94,6 +123,7 @@ export default function BuilderMarquee({
     );
 
     let animationFrame = 0;
+    let inView = false;
     let lastTime = 0;
     let position = list.offsetWidth;
     let lastWritten = 0;
@@ -102,7 +132,8 @@ export default function BuilderMarquee({
     lastWritten = viewport.scrollLeft;
 
     function animate(time: number) {
-      if (!viewport || !list) return;
+      animationFrame = 0;
+      if (!viewport || !list || !inView || document.hidden || reducedMotion.matches) return;
 
       const width = list.offsetWidth;
 
@@ -153,11 +184,36 @@ export default function BuilderMarquee({
         requestAnimationFrame(animate);
     }
 
-    animationFrame =
-      requestAnimationFrame(animate);
+    function syncAnimation() {
+      if (!inView || document.hidden || reducedMotion.matches) {
+        if (animationFrame) cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+        lastTime = 0;
+        return;
+      }
+
+      if (!animationFrame) {
+        lastTime = 0;
+        position = viewport!.scrollLeft;
+        lastWritten = position;
+        animationFrame = requestAnimationFrame(animate);
+      }
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncAnimation();
+    }, { threshold: 0 });
+
+    observer.observe(viewport);
+    document.addEventListener("visibilitychange", syncAnimation);
+    reducedMotion.addEventListener("change", syncAnimation);
 
     return () => {
-      cancelAnimationFrame(animationFrame);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncAnimation);
+      reducedMotion.removeEventListener("change", syncAnimation);
+      if (animationFrame) cancelAnimationFrame(animationFrame);
     };
   }, [builderKey]);
 
@@ -293,6 +349,7 @@ export default function BuilderMarquee({
         className="w-[180px] shrink-0 sm:w-[240px]">
         <Link
           href={`/properties?builder=${encodeURIComponent(builder.name)}`}
+          prefetch={false}
           aria-label={`Explore projects by ${builder.name}`}
           title={builder.name}
           tabIndex={copy === 1 ? 0 : -1}

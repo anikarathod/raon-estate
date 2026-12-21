@@ -1,4 +1,3 @@
-
 import Image from "next/image";
 import Link from "next/link";
 import PropertyCardEnquiry from "@/components/PropertyCardEnquiry";
@@ -61,6 +60,46 @@ function formatLabel(value: string) {
   return value
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+// Match the image sources explicitly allowed by next.config.ts.
+// Other sources retain their previous direct-loading behaviour.
+function canOptimiseCover(value: string): boolean {
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return true;
+  }
+
+  try {
+    const source = new URL(value);
+
+    if (
+      source.protocol !== "https:" ||
+      source.username ||
+      source.password ||
+      source.port !== ""
+    ) {
+      return false;
+    }
+
+    if (
+      source.hostname === "images.unsplash.com" &&
+      source.pathname.startsWith("/photo-")
+    ) {
+      return true;
+    }
+
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!configured) return false;
+
+    const supabase = new URL(configured);
+    return (
+      source.host === supabase.host &&
+      source.pathname.startsWith("/storage/v1/object/public/") &&
+      source.search === ""
+    );
+  } catch {
+    return false;
+  }
 }
 
 export default function PropertyCard({
@@ -179,6 +218,7 @@ export default function PropertyCard({
 
         <Link
           href={propertyHref}
+          prefetch={false}
           aria-label={`View ${property.title}`}
           className="absolute inset-0 block"
         >
@@ -187,8 +227,10 @@ export default function PropertyCard({
               src={imageUrl}
               alt={property.title}
               fill
-              unoptimized
+              unoptimized={!canOptimiseCover(imageUrl)}
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              quality={60}
+              loading="lazy"
               className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
             />
           ) : (
@@ -227,7 +269,7 @@ export default function PropertyCard({
 
         {/* PROPERTY TITLE */}
 
-        <Link href={propertyHref}>
+        <Link href={propertyHref} prefetch={false}>
 
           <h3 className="[overflow-wrap:anywhere] font-serif text-xl font-semibold leading-snug text-foreground transition-colors hover:text-brand-green-dark sm:text-2xl">
             {property.title}
@@ -285,6 +327,7 @@ export default function PropertyCard({
 
             <Link
               href={propertyHref}
+              prefetch={false}
               className="flex min-h-12 items-center justify-center rounded-lg border border-[#1D1945] bg-[#1D1945] px-2 py-3 text-center text-xs font-semibold text-white transition-colors hover:bg-[#34305b] sm:text-sm"
             >
               View Details

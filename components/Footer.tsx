@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
 
 const quickLinks = [
   { name: "Home", href: "/" },
@@ -79,12 +78,18 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [accountsRequested, setAccountsRequested] = useState(false);
   const [accountStatus, setAccountStatus] = useState<"loading" | "ready" | "error">("loading");
 
+  // Social handles are only needed when a visitor opens a city menu.
+  // Defer both the module import and database request until that interaction.
   useEffect(() => {
+    if (!accountsRequested) return;
     let cancelled = false;
     async function loadAccounts() {
       try {
+        const { supabase } = await import("@/lib/supabase");
+        if (cancelled) return;
         const { data, error } = await supabase
           .from("social_media_links")
           .select("city, platform, url")
@@ -105,7 +110,7 @@ export default function Footer() {
     }
     void loadAccounts();
     return () => { cancelled = true; };
-  }, []);
+  }, [accountsRequested]);
 
   const socialRef = useRef<HTMLDivElement>(null);
   const activeAccount = socialAccounts.find((item) => item.name === activeSocial);
@@ -154,9 +159,11 @@ export default function Footer() {
               <Image
                 src="/raon-logo.webp"
                 alt="RAON ESTATE Official Logo"
-                width={1078}
-                height={1071}
-                unoptimized
+                width={400}
+                height={397}
+                sizes="(max-width: 639px) 91px, 121px"
+                quality={85}
+                loading="lazy"
                 className="h-[90px] w-auto object-contain sm:h-[120px]"
               />
 
@@ -185,7 +192,10 @@ export default function Footer() {
                     title={social.name}
                     aria-expanded={activeSocial === social.name}
                     aria-controls={activeSocial === social.name ? "footer-social-cities" : undefined}
-                    onClick={() => setActiveSocial((current) => current === social.name ? null : social.name)}
+                    onClick={() => {
+                      setAccountsRequested(true);
+                      setActiveSocial((current) => current === social.name ? null : social.name);
+                    }}
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-[#087D23] ${activeSocial === social.name ? "border-[#087D23] bg-[#087D23] text-white" : "border-[#DCE1EB] text-[#1D1945] hover:bg-[#087D23] hover:text-white"}`}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{social.icon}</svg>
                   </button>
@@ -276,6 +286,7 @@ export default function Footer() {
 
                   <Link
                     href={link.href}
+                    prefetch={false}
                     className="group inline-flex min-h-10 items-center gap-1.5 sm:gap-2 text-sm text-[#41465A] transition-colors duration-300 hover:text-[#087D23]"
                   >
 
@@ -330,6 +341,7 @@ export default function Footer() {
                     href={`/properties?city=${encodeURIComponent(
                       location.value
                     )}`}
+                    prefetch={false}
                     className="group flex min-h-10 items-center gap-2 sm:gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
                   >
 
@@ -364,6 +376,7 @@ export default function Footer() {
 
             <Link
               href="/properties"
+              prefetch={false}
               className="mt-3 inline-flex min-h-11 items-center gap-2 sm:mt-7 text-xs font-medium uppercase tracking-wider text-[#1D1945] hover:underline"
             >
 
@@ -485,6 +498,7 @@ export default function Footer() {
 
             <Link
               href="/contact"
+              prefetch={false}
               className="mt-4 inline-flex min-h-12 sm:mt-7 w-full items-center justify-center gap-3 rounded-lg bg-[#087D23] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-all duration-300 hover:bg-[#06651C]"
             >
 

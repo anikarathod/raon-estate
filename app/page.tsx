@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
+import { unstable_cache } from "next/cache";
 
 import BuilderMarquee from "@/components/BuilderMarquee";
 import HeroSlideshow from "@/components/HeroSlideshow";
@@ -12,7 +13,9 @@ import PromotionalBanners from "@/components/PromotionalBanners";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
+// Revalidate public homepage content rather than forcing a fresh render
+// and database round trips on every visit.
+export const revalidate = 60;
 
 // ========================================
 // HERO CITY BUTTONS
@@ -68,33 +71,38 @@ const benefits = [
 // FETCH RECENT PROPERTIES
 // ========================================
 
-// Resolve active builder names and logos without requiring a foreign-key join.
+// Share the same active builder directory across all homepage sections.
+// Only successful public query results are cached; private/admin data is excluded.
+const getActiveBuilders = cache(unstable_cache(
+  async () => {
+    const { data, error } = await supabase
+      .from("builders")
+      .select("id, name, logo_url, logo_scale")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    if (error) throw error;
+    return data ?? [];
+  },
+  ["raon-homepage-active-builders-v1"],
+  { revalidate: 60, tags: ["raon-homepage", "raon-builders"] }
+));
+
 async function attachBuilderDetails<T extends { builder_id?: string | null }>(
   properties: T[]
 ): Promise<(T & { builder_name: string | null; builder_logo_url: string | null })[]> {
-  const ids = Array.from(new Set(properties.flatMap((property) =>
-    property.builder_id ? [property.builder_id] : []
-  )));
   const builders = new Map<string, { name: string; logo_url: string | null }>();
-
-  if (ids.length > 0) {
+  if (properties.some(property => Boolean(property.builder_id))) {
     try {
-      const { data, error } = await supabase
-        .from("builders")
-        .select("id, name, logo_url")
-        .eq("is_active", true)
-        .in("id", ids);
-      if (error) {
-        console.error("Homepage builder lookup:", error.message);
-      } else {
-        for (const builder of data ?? []) {
-          builders.set(builder.id, {
-            name: builder.name,
-            logo_url: typeof builder.logo_url === "string"
-              ? safeImage(builder.logo_url.trim()) || null
-              : null,
-          });
-        }
+      const data = await getActiveBuilders();
+      for (const builder of data) {
+        builders.set(builder.id, {
+          name: builder.name,
+          logo_url: typeof builder.logo_url === "string"
+            ? safeImage(builder.logo_url.trim()) || null
+            : null,
+        });
       }
     } catch (error) {
       console.error("Homepage builder lookup:", error);
@@ -122,17 +130,24 @@ function getRecentProperties() {
 // FEATURED PROPERTIES
 // ========================================
 
+const getFeaturedData = unstable_cache(
+  async () => {
+    const featured = await getRecentProperties().eq("is_featured", true);
+    if (featured.error) console.error("Featured properties:", featured.error.message);
+    const result = featured.data?.length ? featured : await getRecentProperties();
+    if (result.error) throw result.error;
+    return result.data ?? [];
+  },
+  ["raon-homepage-featured-v1"],
+  { revalidate: 60, tags: ["raon-homepage", "raon-properties"] }
+);
+
 async function FeaturedProperties() {
-  const featured = await getRecentProperties().eq(
-    "is_featured",
-    true
-  );
-
-  const result = featured.data?.length
-    ? featured
-    : await getRecentProperties();
-
-  if (result.error) {
+  let data;
+  try {
+    data = await getFeaturedData();
+  } catch (error) {
+    console.error("Homepage featured properties:", error);
     return (
       <p className="py-12 text-center text-[#687085]">
         Listings are temporarily unavailable.
@@ -140,7 +155,7 @@ async function FeaturedProperties() {
     );
   }
 
-  const properties = await attachBuilderDetails(result.data ?? []);
+  const properties = await attachBuilderDetails(data);
 
   if (properties.length === 0) {
     return (
@@ -168,7 +183,7 @@ async function FeaturedProperties() {
 // TRENDING PROPERTIES FROM SUPABASE
 // ========================================
 
-async function HomepageTrendingProperties() {
+const getTrendingData = unstable_cache(async () => {
   const results = await Promise.all(
     heroCities.map((city) =>
       supabase
@@ -188,13 +203,20 @@ async function HomepageTrendingProperties() {
   );
 
   if (results.some((result) => result.error)) {
-    console.error(
-      "Trending properties:",
-      results
-        .filter((result) => result.error)
-        .map((result) => result.error)
-    );
+    throw results.filter(result => result.error).map(result => result.error);
+  }
+  return results.flatMap(result => result.data ?? []);
+}, ["raon-homepage-trending-v1"], {
+  revalidate: 60,
+  tags: ["raon-homepage", "raon-properties"],
+});
 
+async function HomepageTrendingProperties() {
+  let data;
+  try {
+    data = await getTrendingData();
+  } catch (error) {
+    console.error("Trending properties:", error);
     return (
       <section className="bg-background px-4 py-10 text-center sm:px-8 sm:py-16">
 
@@ -217,9 +239,7 @@ async function HomepageTrendingProperties() {
     );
   }
 
-  const properties = await attachBuilderDetails(
-    results.flatMap((result) => result.data ?? [])
-  );
+  const properties = await attachBuilderDetails(data);
 
   return (
     <TrendingProperties
@@ -233,15 +253,11 @@ async function HomepageTrendingProperties() {
 // ========================================
 
 async function HomepageBuilders() {
-  const { data, error } = await supabase
-    .from("builders")
-    .select("name, logo_url, logo_scale")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (error) {
-    console.error("Homepage builders:", error.message);
+  let data;
+  try {
+    data = await getActiveBuilders();
+  } catch (error) {
+    console.error("Homepage builders:", error);
     return null;
   }
 
@@ -273,6 +289,38 @@ function safeImage(value: string) {
   } catch { return ""; }
 }
 
+function canOptimiseHomepageImage(value: string): boolean {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const source = new URL(value);
+    if (source.protocol !== "https:" || source.username || source.password || source.port) return false;
+    if (source.hostname === "images.unsplash.com" && source.pathname.startsWith("/photo-")) {
+      return true;
+    }
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!configured) return false;
+    return source.host === new URL(configured).host &&
+      source.pathname.startsWith("/storage/v1/object/public/") &&
+      source.search === "";
+  } catch {
+    return false;
+  }
+}
+
+const getHomepageSettings = unstable_cache(async () => {
+  const { data, error } = await supabase
+    .from("homepage_settings")
+    .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore, show_builders, show_trending, show_featured, show_why_choose_us, show_about, show_brand_quote, about_heading, about_description, about_image")
+    .eq("id", 1)
+    .single();
+
+  if (error) throw error;
+  return data;
+}, ["raon-homepage-settings-v1"], {
+  revalidate: 60,
+  tags: ["raon-homepage", "raon-homepage-settings"],
+});
+
 async function getHeroContent() {
   const defaults = {
     hero_heading: "Discover Your Dream Home. Invest in Your Future.",
@@ -291,12 +339,8 @@ async function getHeroContent() {
     about_image: "",
   };
   try {
-    const { data, error } = await supabase
-      .from("homepage_settings")
-      .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore, show_builders, show_trending, show_featured, show_why_choose_us, show_about, show_brand_quote, about_heading, about_description, about_image")
-      .eq("id", 1)
-      .single();
-    if (error || !data) return defaults;
+    const data = await getHomepageSettings();
+    if (!data) return defaults;
     return {
       hero_heading: data.hero_heading?.trim() || defaults.hero_heading,
       hero_description: data.hero_description ?? defaults.hero_description,
@@ -320,6 +364,8 @@ async function getHeroContent() {
 
 export default async function Home() {
   const hero = await getHeroContent();
+  const aboutImage = safeImage(hero.about_image) ||
+    "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80";
   const visibleCities = heroCities.filter((city) =>
     city.value === "Hyderabad" ? hero.show_hyderabad :
     city.value === "Goa" ? hero.show_goa : hero.show_bangalore
@@ -378,6 +424,7 @@ export default async function Home() {
                 <Link
                   key={city.value}
                   href={`/properties?city=${encodeURIComponent(city.value)}`}
+                  prefetch={false}
                   className="group flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-lg border border-[#087D23] bg-[#087D23] px-3 py-3 text-sm sm:min-h-[62px] sm:gap-3 sm:px-6 sm:py-4 sm:text-base font-bold text-white shadow-xl transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-white hover:bg-white hover:text-[#1D1945] hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
 
@@ -619,11 +666,13 @@ export default async function Home() {
           <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-2xl shadow-xl sm:aspect-[16/10] lg:aspect-auto lg:h-[500px] lg:w-1/2">
 
             <Image
-              src={safeImage(hero.about_image) || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"}
+              src={aboutImage}
               alt="Premium residential interior"
               fill
-              unoptimized
-              sizes="(min-width: 1024px) 50vw, 100vw"
+              unoptimized={!canOptimiseHomepageImage(aboutImage)}
+              sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
+              quality={60}
+              loading="lazy"
               className="object-cover"
             />
 

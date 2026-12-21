@@ -1,190 +1,400 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Footer from "@/components/Footer";
-import AnimatedStatNumber from "@/components/AnimatedStatNumber";
-import AboutValues from "@/components/AboutValues";
-import { supabase } from "@/lib/supabase";
+import { UsersRound, MapPin, Handshake, Target, Eye, Gem, Building2, ShieldCheck, ChartNoAxesCombined, HeartHandshake, CalendarCheck, ArrowRight } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+// Replace only app/about/page.tsx. Existing site-wide header and footer stay in the root layout.
+// Optional: provide distinct company/city photographs below once they are in public/about.
 
-export const metadata: Metadata = {
-  title: "About Us | RAON ESTATE",
-  description:
-    "Meet the people behind RAON ESTATE, your real estate advisory partner for premium properties across Hyderabad, Goa and Bangalore.",
+function AboutStats() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(1);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !("IntersectionObserver" in window)) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+    if (reducedMotion.matches) return;
+
+    let frame = 0;
+    const duration = 1400;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+
+        const start = performance.now();
+        setProgress(0);
+
+        function animate(now: number) {
+          const elapsed = Math.min((now - start) / duration, 1);
+          setProgress(1 - Math.pow(1 - elapsed, 3));
+          if (elapsed < 1) frame = requestAnimationFrame(animate);
+        }
+
+        frame = requestAnimationFrame(animate);
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const customers = Math.floor(progress * 2000);
+  const cities = Math.floor(progress * 3);
+  const itemClass =
+    "flex flex-col items-center justify-center gap-3 px-4 py-8 text-center sm:py-10";
+  const iconClass =
+    "flex h-12 w-12 items-center justify-center rounded-full border border-[#C5A572]/35 bg-[#C5A572]/10 text-[#E2C58F]";
+  const numberClass =
+    "font-serif text-5xl font-medium leading-none tracking-tight text-[#E2C58F] sm:text-6xl";
+  const labelClass =
+    "text-sm font-medium tracking-wide text-white sm:text-base";
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="RAON ESTATE achievements"
+      className="relative w-full overflow-hidden border-y border-[#C5A572]/25 bg-[#1C1B40] text-white"
+    >
+      <div className="relative mx-auto max-w-6xl px-6 py-5 sm:px-10 sm:py-7">
+        <div className="grid grid-cols-1 divide-y divide-[#C5A572]/25 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className={itemClass}>
+            <span className={iconClass}>
+              <UsersRound size={23} strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <span className={numberClass} aria-hidden="true">
+              {progress >= 1 ? "2K+" : customers.toLocaleString("en-IN")}
+            </span>
+            <span className="sr-only">2,000+</span>
+            <span className={labelClass}>Happy Customers</span>
+          </div>
+
+          <div className={itemClass}>
+            <span className={iconClass}>
+              <MapPin size={23} strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <span className={numberClass} aria-hidden="true">{cities}</span>
+            <span className="sr-only">3</span>
+            <span className={labelClass}>Cities</span>
+            <span className="text-xs text-[#E5D8C1] sm:text-sm">
+              Hyderabad · Goa · Bangalore
+            </span>
+          </div>
+
+          <div className={itemClass}>
+            <span className={iconClass}>
+              <Handshake size={23} strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <span className="font-serif text-4xl font-medium leading-none tracking-tight text-[#E2C58F] sm:text-5xl">
+              Top Builders
+            </span>
+            <span className={labelClass}>Leading Developers</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type WhoWeAreProps = {
+  imageSrc?: string;
+  imageAlt?: string;
 };
 
+function WhoWeAre({
+  imageSrc = "/about/architecture-hero.webp",
+  imageAlt = "Contemporary premium residential architecture",
+}: WhoWeAreProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (
+      !section ||
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const animations: Animation[] = [];
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        section.querySelectorAll<HTMLElement>("[data-reveal]").forEach(
+          (element, index) => {
+            if (typeof element.animate !== "function") return;
+            animations.push(
+              element.animate(
+                [
+                  { opacity: 0, transform: "translateY(18px)" },
+                  { opacity: 1, transform: "translateY(0)" },
+                ],
+                {
+                  duration: 650,
+                  delay: index * 120,
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                  fill: "backwards",
+                }
+              )
+            );
+          }
+        );
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-labelledby="who-we-are-heading"
+      className="bg-[#F5F2EA] px-5 py-14 text-[#1C1B40] dark:bg-[#15152B] dark:text-white sm:px-8 sm:py-20 lg:py-24"
+    >
+      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div data-reveal className="relative mx-auto w-full max-w-xl lg:mx-0">
+          <div aria-hidden="true" className="absolute bottom-0 left-0 right-4 top-4 rounded-sm border border-[#C5A572] sm:right-6 sm:top-6" />
+          <div className="relative ml-3 aspect-[5/4] overflow-hidden rounded-sm bg-[#DDD6C8] sm:ml-5">
+            <Image
+              src={imageSrc}
+              alt={imageAlt}
+              fill
+              sizes="(max-width: 1023px) 100vw, 50vw"
+              className="object-cover"
+            />
+          </div>
+        </div>
+
+        <div data-reveal className="max-w-xl">
+          <div className="mb-5 flex items-center gap-3">
+            <span aria-hidden="true" className="h-px w-9 bg-[#AD945E]" />
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#80683C] dark:text-[#E2C58F]">
+              Who We Are
+            </p>
+          </div>
+
+          <h2
+            id="who-we-are-heading"
+            className="font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl"
+          >
+            Beyond Properties.
+            <span className="block italic text-[#80683C] dark:text-[#E2C58F]">
+              Building Relationships.
+            </span>
+          </h2>
+
+          <div className="mt-6 space-y-4 text-base leading-relaxed text-[#4D4C5A] dark:text-[#D9D8E0] sm:text-lg">
+            <p>
+              At RAON ESTATE, we believe finding the right property is about
+              more than buying a home — it&apos;s about shaping your future.
+            </p>
+            <p>
+              We connect homebuyers and investors with premium properties
+              across Hyderabad, Goa and Bangalore, offering personalised
+              guidance, market knowledge and transparent communication.
+            </p>
+          </div>
+
+          <p className="mt-7 border-l-2 border-[#AD945E] pl-4 font-serif text-xl italic text-[#1C1B40] dark:text-white">
+            A Dream Home With Us For You.
+          </p>
+
+          <Link
+            href="/properties"
+            className="mt-8 inline-flex min-h-12 items-center gap-4 rounded-sm bg-[#1C1B40] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#373559] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AD945E] dark:bg-[#E2C58F] dark:text-[#1C1B40] dark:hover:bg-[#F1D9AF]"
+          >
+            Explore Properties <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AboutCTA() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !("IntersectionObserver" in window) ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animations: Animation[] = [];
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      section.querySelectorAll<HTMLElement>("[data-cta-reveal]").forEach((element, index) => {
+        if (typeof element.animate !== "function") return;
+        animations.push(element.animate(
+          [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 650, delay: index * 120, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }
+        ));
+      });
+    }, { threshold: 0.2 });
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      animations.forEach(animation => animation.cancel());
+    };
+  }, []);
+
+  const whatsapp = "https://wa.me/916305370324?text=" + encodeURIComponent("Hello RAON ESTATE, I would like to explore properties.");
+  return (
+    <section ref={sectionRef} aria-labelledby="about-cta-title" className="relative isolate overflow-hidden bg-[#1C1B40] text-white">
+      <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('/about/architecture-hero.webp')", animation: "raon-cta-drift 22s ease-in-out infinite alternate" }} />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#15142f]/95 via-[#1c1b40]/80 to-[#15142f]/90" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+        <div className="raon-cta-ambient absolute -left-1/4 -top-1/2 h-[190%] w-[65%] rounded-full opacity-30" />
+        <div className="raon-cta-light absolute -left-1/2 top-0 h-full w-1/2 opacity-25" />
+      </div>
+      <div className="relative mx-auto max-w-5xl px-5 py-20 text-center sm:px-8 sm:py-24 lg:py-28">
+        <div data-cta-reveal className="raon-cta-divider relative mx-auto mb-7 h-px w-20 overflow-hidden bg-[#C5A572]/70" aria-hidden="true" />
+        <h2 data-cta-reveal id="about-cta-title" className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+          Every Dream Deserves <span className="italic text-[#E2C58F]">an Address.</span>
+        </h2>
+        <p data-cta-reveal className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+          Let RAON ESTATE help you find yours.
+        </p>
+        <div data-cta-reveal className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link href="/properties" className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm bg-[#E2C58F] px-7 py-3.5 text-sm font-semibold text-[#1C1B40] transition-colors hover:bg-[#F3DDB0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto">Explore Properties <span aria-hidden="true">→</span></Link>
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center rounded-sm border border-white/70 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto">Chat on WhatsApp</a>
+        </div>
+      </div>
+      <div aria-hidden="true" className="h-1 bg-gradient-to-r from-[#D21624] via-[#14843B] to-[#E8C44D]" />
+      <style>{`
+        @keyframes raon-cta-drift {
+          from { transform: scale(1.03) translateX(-0.5%); }
+          to { transform: scale(1.15) translateX(0.5%); }
+        }
+        .raon-cta-ambient {
+          background: radial-gradient(ellipse, rgba(224,188,122,.24) 0%, transparent 68%);
+          animation: raon-cta-ambient 16s ease-in-out infinite alternate;
+        }
+        .raon-cta-light {
+          background: linear-gradient(115deg, transparent 30%, rgba(239,211,156,.28) 49%, transparent 68%);
+          transform: skewX(-18deg);
+          animation: raon-cta-sweep 12s ease-in-out infinite;
+        }
+        .raon-cta-divider::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          width: 40%;
+          background: linear-gradient(90deg, transparent, #fff2c9, transparent);
+          animation: raon-cta-glint 4s ease-in-out infinite;
+        }
+        @keyframes raon-cta-ambient {
+          from { transform: translateX(0%) scale(.9); }
+          to { transform: translateX(125%) scale(1.2); }
+        }
+        @keyframes raon-cta-sweep {
+          0%, 22% { transform: translateX(0%) skewX(-18deg); opacity: 0; }
+          42%, 65% { opacity: .25; }
+          85%, 100% { transform: translateX(320%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes raon-cta-glint {
+          0%, 25% { transform: translateX(-120%); }
+          75%, 100% { transform: translateX(380%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [style*="raon-cta-drift"],
+          .raon-cta-ambient,
+          .raon-cta-light,
+          .raon-cta-divider::after { animation: none !important; }
+          .raon-cta-light, .raon-cta-divider::after { display: none; }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+
 const leaders = [
-  {
-    name: "Ravi Mishra",
-    role: "Managing Director & CEO",
-    image: "/about/ravi-mishra.webp",
-    position: "object-[center_24%]",
-  },
-  {
-    name: "Kiran Gupta",
-    role: "General Manager",
-    image: "/about/kiran-gupta.webp",
-    position: "object-[center_30%]",
-  },
+  { name: "Ravi Mishra", title: "Managing Director & CEO", image: "/about/ravi-mishra.webp" },
+  { name: "Kiran Gupta", title: "General Manager", image: "/about/kiran-gupta.webp" },
 ];
+const values = [
+  { icon: Target, title: "Our Mission", body: "To simplify real estate decisions with transparent communication, thoughtful guidance and carefully selected properties." },
+  { icon: Eye, title: "Our Vision", body: "To become a trusted real estate advisory brand, connecting people with exceptional homes across India." },
+  { icon: Gem, title: "Our Values", body: "Integrity, professionalism, commitment and a customer-first approach guide every interaction." },
+];
+const cities = [
+  { name: "Hyderabad", query: "Hyderabad", description: "Discover contemporary city living.", image: "" },
+  { name: "Goa", query: "Goa", description: "Explore distinctive lifestyle homes.", image: "" },
+  { name: "Bangalore", query: "Bengaluru", description: "Find homes in a vibrant urban market.", image: "" },
+];
+const builders = ["Prestige Group", "Godrej Properties", "Brigade Group", "SOBHA", "Sattva Group", "Auro Realty", "Rajapushpa Properties", "MSN Realty"];
+const benefits = [
+  { icon: Building2, title: "Curated Properties", body: "A considered selection of apartments, villas and residential plots for sale." },
+  { icon: Handshake, title: "Reputed Developers", body: "Explore projects from established developers." },
+  { icon: ChartNoAxesCombined, title: "Market Knowledge", body: "Local insights to help you compare locations and projects." },
+  { icon: ShieldCheck, title: "Transparent Guidance", body: "Clear information about configurations, pricing and project details." },
+  { icon: CalendarCheck, title: "Site Visit Assistance", body: "Coordinate visits to shortlisted properties." },
+  { icon: HeartHandshake, title: "Personalised Support", body: "Guidance shaped around your priorities and requirements." },
+];
+const steps = [
+  ["Understand your requirements", "Discuss the location, budget and home you are looking for."],
+  ["Shortlist properties", "Explore suitable homes and residential plots."],
+  ["Schedule site visits", "Experience shortlisted projects in person."],
+  ["Compare your choices", "Review configurations, pricing and payment terms."],
+  ["Purchase assistance", "Get support through the home-buying process."],
+];
+const titleClass = "font-serif text-3xl font-medium leading-tight sm:text-4xl lg:text-5xl";
+const wrap = "mx-auto max-w-6xl px-5 sm:px-8";
+const pad = "py-14 sm:py-20 lg:py-24";
+const button = "inline-flex min-h-12 items-center justify-center gap-3 rounded-sm bg-[#1C1B40] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#383657] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AD945E] dark:bg-[#E2C58F] dark:text-[#1C1B40]";
 
-const advantages = [
-  {
-    title: "Curated Properties",
-    description: "A considered selection of apartments, villas and residential plots.",
-    icon: "building",
-  },
-  {
-    title: "Transparent Guidance",
-    description: "Clear communication to help you compare projects and make informed decisions.",
-    icon: "shield",
-  },
-  {
-    title: "Personalised Assistance",
-    description: "From shortlisting to site visits, we focus on what matters to you.",
-    icon: "people",
-  },
-] as const;
-
-function FeatureIcon({ name }: { name: (typeof advantages)[number]["icon"] }) {
+export default function AboutPage() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {name === "building" ? (
-        <><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2" /></>
-      ) : name === "shield" ? (
-        <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>
-      ) : (
-        <><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 8M22 21v-2a7 7 0 0 0-4-6" /></>
-      )}
-    </svg>
-  );
-}
-
-function BrandDivider() {
-  return (
-    <div className="mx-auto mt-5 flex h-1 w-16 overflow-hidden rounded-full" aria-hidden="true">
-      <span className="w-1/4 bg-[#FF0808]" />
-      <span className="w-1/2 bg-[#12B51C]" />
-      <span className="w-1/4 bg-[#F2D927]" />
-    </div>
-  );
-}
-
-async function getAboutCounts() {
-  const [properties, builders] = await Promise.allSettled([
-    supabase.from("properties").select("id", { count: "exact", head: true }).eq("listing_type", "buy"),
-    supabase.from("builders").select("id", { count: "exact", head: true }).eq("is_active", true),
-  ]);
-
-  return {
-    properties: properties.status === "fulfilled" && !properties.value.error ? properties.value.count : null,
-    builders: builders.status === "fulfilled" && !builders.value.error ? builders.value.count : null,
-  };
-}
-
-export default async function AboutPage() {
-  const counts = await getAboutCounts();
-
-  return (
-    <main className="min-h-screen bg-background font-sans text-foreground">
-      {/* Contained background: no absolute-positioned Next Image can escape the hero. */}
-      <section
-        className="relative isolate overflow-hidden bg-[#1D1945] text-white"
-        style={{
-          position: "relative",
-          isolation: "isolate",
-          overflow: "hidden",
-          backgroundColor: "#1D1945",
-          backgroundImage:
-            "linear-gradient(90deg, #1D1945 0%, rgba(29,25,69,.97) 24%, rgba(29,25,69,.85) 47%, rgba(29,25,69,.38) 100%), linear-gradient(0deg, rgba(29,25,69,.78), transparent 58%), url('/about/architecture-hero.webp')",
-          backgroundSize: "cover",
-          backgroundPosition: "center, center, right center",
-          backgroundRepeat: "no-repeat",
-        }}
-      >
-        <div className="relative mx-auto max-w-7xl px-5 pb-24 pt-10 text-center sm:px-8 sm:pb-28 sm:pt-14 lg:pb-32 lg:pt-16 lg:text-left">
-          <nav aria-label="Breadcrumb" className="mb-7 flex items-center justify-center gap-2 text-sm text-white/80 lg:justify-start">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" className="text-[#F2D927]">About Us</span>
-          </nav>
-          <div className="mx-auto max-w-4xl lg:mx-0">
-            <h1
-              className="font-serif font-normal tracking-tight text-white"
-              style={{ fontSize: "clamp(2.35rem, 5vw, 4.8rem)", lineHeight: 1.12, color: "#FFFFFF" }}
-            >
-              Building Trust.
-              <span
-                className="mt-2 block font-serif italic text-[#F2D927]"
-                style={{ fontSize: "inherit", lineHeight: "inherit", color: "#F2D927", display: "block" }}
-              >
-                Delivering Dreams.
-              </span>
-            </h1>
-            <p
-              className="mx-auto mt-5 max-w-xl text-white/90 lg:mx-0"
-              style={{ fontSize: "clamp(1rem, 1.5vw, 1.2rem)", lineHeight: 1.65 }}
-            >
-              Premium real estate advisory across Hyderabad, Goa and Bangalore.
-            </p>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#F2D927]">
-              A DREAM HOME WITH US FOR YOU.
-            </p>
+    <main className="bg-[#F5F2EA] text-[#1C1B40] dark:bg-[#15152B] dark:text-white">
+      {/* HERO */}
+      <section className="relative isolate overflow-hidden bg-[#1C1B40] text-white">
+        <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('/about/architecture-hero.webp')" }} />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1C1B40] via-[#1C1B40]/85 to-[#1C1B40]/40" />
+        <div className={wrap + " py-20 sm:py-28 lg:py-32"}>
+          <nav aria-label="Breadcrumb" className="mb-8 text-sm text-white/80"><Link href="/" className="hover:underline">Home</Link><span aria-hidden="true"> / </span><span aria-current="page" className="text-[#E2C58F]">About Us</span></nav>
+          <h1 className="max-w-4xl font-serif text-5xl leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">Building Trust.<span className="block italic text-[#E2C58F]">Delivering Dreams.</span></h1>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 sm:text-xl">Premium real estate advisory across Hyderabad, Goa and Bangalore.</p>
+          <p className="mt-5 text-xs font-medium uppercase tracking-[0.2em] text-[#E2C58F]">A Dream Home With Us For You.</p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href="/properties" className="inline-flex min-h-12 items-center gap-3 rounded-sm bg-[#E2C58F] px-6 py-3 text-sm font-semibold text-[#1C1B40] hover:bg-[#F3DDB0]">Explore Properties <ArrowRight size={16} /></Link>
+            <Link href="/contact" className="inline-flex min-h-12 items-center rounded-sm border border-white/70 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Connect With Us</Link>
           </div>
         </div>
       </section>
 
-      {/* Only the statistics overlap the hero; the leadership stays in normal flow. */}
-      <section aria-label="RAON ESTATE achievements" className="relative z-10 -mt-12 px-3 pb-10 sm:-mt-16 sm:px-8 sm:pb-12">
-        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 text-center sm:gap-5">
-          {[
-            { value: 1000, finalLabel: "1K+", label: "Happy Customers", icon: "people" as const },
-            { value: counts.properties, label: "Property Listings", icon: "building" as const },
-            { value: counts.builders, label: "Active Builders", icon: "shield" as const },
-          ].map((stat) => (
-            <div key={stat.label} className="min-w-0 rounded-xl border border-[#E6E0D4] bg-white px-1.5 py-4 text-[#1D1945] shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:rounded-2xl sm:px-5 sm:py-6">
-              <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF5EC] text-[#087D23] sm:h-11 sm:w-11"><FeatureIcon name={stat.icon} /></div>
-              <div
-                className="font-serif leading-none text-[#1D1945] [&_span]:[font-size:inherit] [&_span]:[line-height:inherit]"
-                style={{ fontSize: "clamp(1.85rem, 4.3vw, 3.75rem)", lineHeight: 1.05, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.035em" }}
-              >
-                {stat.value === null ? (
-                  <span aria-label="Currently unavailable">—</span>
-                ) : (
-                  <AnimatedStatNumber value={stat.value} finalLabel={stat.finalLabel} />
-                )}
-              </div>
-              <p className="mt-2 text-[10px] font-semibold leading-snug text-[#596174] sm:text-sm">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <AboutStats />
+      <WhoWeAre />
 
-      {/* Leadership */}
-      <section className="relative border-b border-border-main bg-background px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-7 text-center">
-            <h2 className="font-serif text-3xl text-brand-navy sm:text-4xl">Our Leadership</h2>
-            <BrandDivider />
-          </div>
-          <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2 sm:gap-8">
+      {/* LEADERSHIP */}
+      <section className="border-y border-[#C5A572]/20 bg-white dark:bg-[#1C1B40]">
+        <div className={wrap + " " + pad}>
+          <h2 className={titleClass + " text-center"}>Our Leadership</h2>
+          <div className="mx-auto mt-10 grid max-w-3xl gap-8 sm:grid-cols-2 sm:gap-12">
             {leaders.map((leader) => (
-              <article key={leader.name} className={`group mx-auto w-full max-w-[290px] overflow-hidden rounded-2xl border border-[#D6C98F] bg-[#1D1945] p-1 text-center`}>
-                <div className="relative aspect-square overflow-hidden rounded-t-xl bg-[#141414]">
-                  <Image
-                    src={leader.image}
-                    alt={leader.name}
-                    fill
-                    unoptimized
-                    sizes="(min-width: 640px) 290px, 90vw"
-                    className={`object-cover ${leader.position} motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]`}
-                  />
+              <article key={leader.name} className="group">
+                <div className="relative aspect-[4/4.3] overflow-hidden rounded-sm bg-[#26243d]">
+                  <Image src={leader.image} alt={leader.name} fill sizes="(max-width: 639px) 90vw, 350px" className="object-cover object-top transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none" />
                 </div>
-                <div className="px-3 py-5 text-white sm:py-6">
+                <div className="border-b border-[#C5A572]/40 py-5 text-center">
                   <h3 className="font-serif text-2xl sm:text-3xl">{leader.name}</h3>
-                  <p className="mt-2 text-sm font-medium text-brand-yellow">{leader.role}</p>
+                  <p className="mt-2 text-sm font-medium text-[#80683C] dark:text-[#E2C58F]">{leader.title}</p>
                 </div>
               </article>
             ))}
@@ -192,44 +402,80 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Brand purpose and three concise service strengths */}
-      <section className="px-5 py-12 sm:px-8 sm:py-16">
-        <div className="mx-auto max-w-6xl">
-          <AboutValues />
-          <h2 className="mt-10 text-center font-serif text-2xl text-brand-navy sm:text-3xl">Why Choose RAON ESTATE?</h2>
-          <div className="mt-8 grid gap-6 text-center sm:grid-cols-3 sm:gap-5">
-            {advantages.map((advantage) => (
-              <div key={advantage.title} className="px-4 py-2">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border-main text-brand-green-dark">
-                  <FeatureIcon name={advantage.icon} />
-                </div>
-                <h3 className="mb-2 font-serif text-xl text-brand-navy">{advantage.title}</h3>
-                <p className="mx-auto max-w-xs text-sm leading-relaxed text-muted">{advantage.description}</p>
-              </div>
+      {/* PURPOSE */}
+      <section className={wrap + " " + pad}>
+        <h2 className={titleClass + " text-center"}>What Drives Us</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {values.map(({icon: Icon, title, body}) => (
+            <article key={title} className="border border-[#C5A572]/30 bg-white/70 p-7 dark:bg-[#1C1B40] sm:p-8">
+              <Icon size={30} strokeWidth={1.5} className="mb-6 text-[#AD945E]" aria-hidden="true" />
+              <h3 className="font-serif text-2xl">{title}</h3>
+              <p className="mt-4 leading-relaxed text-[#514F60] dark:text-white/75">{body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* CITIES */}
+      <section className="bg-[#1C1B40] text-white">
+        <div className={wrap + " " + pad}>
+          <h2 className={titleClass}>Our Presence</h2>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {cities.map(city => (
+              <Link key={city.name} href={"/properties?city=" + encodeURIComponent(city.query)} className="group relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-sm border border-[#C5A572]/40 bg-[#28264C] p-6 transition-colors hover:bg-[#36335E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E2C58F]">
+                {city.image && <><Image src={city.image} alt="" fill sizes="(max-width: 767px) 90vw, 340px" className="absolute -z-20 object-cover" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#15142f] to-[#15142f]/30" /></>}
+                <MapPin size={23} className="mb-5 text-[#E2C58F]" aria-hidden="true" />
+                <h3 className="font-serif text-3xl">{city.name}</h3>
+                <p className="mt-2 text-sm text-white/80">{city.description}</p>
+                <span className="mt-5 flex items-center gap-2 text-sm font-medium text-[#E2C58F]">Explore Properties <ArrowRight size={15} /></span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Contact: no additional image or developer logo marquee */}
-      <section className="bg-[#1D1945] px-5 py-14 text-center text-white sm:px-8 sm:py-20">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">Every Dream Deserves an Address.</h2>
-          <p className="mt-4 text-base text-white/75 sm:text-lg">Let RAON ESTATE help you find yours.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/properties" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-green-dark px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-green">
-              Explore Properties <span className="ml-2" aria-hidden="true">→</span>
-            </Link>
-            <a href="https://wa.me/916305370324?text=Hello%20RAON%20ESTATE%2C%20I%20would%20like%20to%20explore%20properties."
-              target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/60 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-brand-navy">
-              Chat on WhatsApp
-            </a>
+      {/* DEVELOPERS */}
+      <section className="bg-white dark:bg-[#1C1B40]">
+        <div className={wrap + " " + pad + " text-center"}>
+          <h2 className={titleClass}>Explore Leading Developers</h2>
+          <div className="mt-9 grid grid-cols-2 gap-px border border-[#C5A572]/25 bg-[#C5A572]/25 sm:grid-cols-4">
+            {builders.map(name => <div key={name} className="flex min-h-24 items-center justify-center bg-white p-4 text-center font-serif text-lg dark:bg-[#1C1B40] sm:text-xl">{name}</div>)}
           </div>
+          <Link href="/builders" className={button + " mt-8"}>Explore All Builders <ArrowRight size={16} /></Link>
         </div>
       </section>
 
-      <Footer />
+      {/* BENEFITS */}
+      <section className={wrap + " " + pad}>
+        <h2 className={titleClass + " text-center"}>Why Choose RAON ESTATE?</h2>
+        <div className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+          {benefits.map(({icon: Icon,title,body}) => (
+            <article key={title} className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#C5A572]/40 text-[#AD945E]"><Icon size={23} strokeWidth={1.5} aria-hidden="true" /></span>
+              <div><h3 className="font-serif text-xl">{title}</h3><p className="mt-2 text-sm leading-relaxed text-[#514F60] dark:text-white/75">{body}</p></div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* PURCHASE JOURNEY */}
+      <section className="border-t border-[#C5A572]/25 bg-white dark:bg-[#1C1B40]">
+        <div className={wrap + " " + pad}>
+          <h2 className={titleClass + " text-center"}>Your Journey With RAON ESTATE</h2>
+          <ol className="mt-12 grid gap-6 md:grid-cols-5">
+            {steps.map(([title,body],i) => (
+              <li key={title} className="relative flex flex-col items-start gap-3 border-t border-[#C5A572]/45 pt-5 md:items-center md:text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1C1B40] font-serif text-lg text-[#E2C58F] dark:bg-[#E2C58F] dark:text-[#1C1B40]">{i+1}</span>
+                <h3 className="font-serif text-lg font-medium">{title}</h3>
+                <p className="text-sm leading-relaxed text-[#514F60] dark:text-white/75">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ADD REAL CUSTOMER TESTIMONIALS HERE ONLY AFTER APPROVAL */}
+      <AboutCTA />
     </main>
   );
 }

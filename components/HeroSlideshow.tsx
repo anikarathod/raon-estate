@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useRef } from "react";
@@ -45,6 +44,28 @@ function isValidSlide(value: unknown): value is HeroSlide {
   );
 }
 
+function canOptimiseHeroImage(value: string) {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const source = new URL(value);
+    if (source.protocol !== "https:" || source.username || source.password || source.port) return false;
+    if (source.hostname === "images.unsplash.com" && source.pathname.startsWith("/photo-")) {
+      return true;
+    }
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!configured) return false;
+    return source.host === new URL(configured).host &&
+      source.pathname.startsWith("/storage/v1/object/public/") &&
+      source.search === "";
+  } catch {
+    return false;
+  }
+}
+
+function slideKey(slide: HeroSlide, index: number) {
+  return `${slide.type}-${slide.url}-${index}`;
+}
+
 export default function HeroSlideshow() {
   const [slides, setSlides] =
     useState<HeroSlide[]>(defaultSlides);
@@ -58,6 +79,12 @@ export default function HeroSlideshow() {
   const [isHovered, setIsHovered] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [layers, setLayers] = useState<{ current: number; outgoing: number | null }>({ current: 0, outgoing: null });
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [playingVideoKey, setPlayingVideoKey] = useState<string | null>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -94,6 +121,8 @@ export default function HeroSlideshow() {
           if (validSlides.length > 0) {
             setSlides(validSlides);
             setActiveIndex(0);
+            setLayers({ current: 0, outgoing: null });
+            setVideoFailed(false);
           }
         }
 
@@ -164,21 +193,43 @@ export default function HeroSlideshow() {
     };
   }, []);
 
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+    }, { threshold: 0 });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (layers.outgoing === null) return;
+    const timer = window.setTimeout(() => {
+      setLayers(previous => ({ ...previous, outgoing: null }));
+    }, reducedMotion ? 0 : 1550);
+    return () => window.clearTimeout(timer);
+  }, [layers.outgoing, layers.current, reducedMotion]);
+
   const activeSlide = slides[activeIndex] ?? slides[0];
+  const activeKey = activeSlide ? slideKey(activeSlide, activeIndex) : null;
+  const activeReady = readyKey === activeKey;
+
 
   const canAutoplay =
     autoplay &&
     !reducedMotion &&
     !isFocused &&
     !isHovered &&
-    !pageHidden;
+    !pageHidden &&
+    inView;
 
   // ========================================
   // AUTOMATIC IMAGE SLIDESHOW
   // ========================================
 
   useEffect(() => {
-    if (!canAutoplay || slides.length <= 1) return;
+    if (!canAutoplay || !activeReady || slides.length <= 1) return;
 
     // Videos advance when playback finishes.
     // Failed videos use the normal slide timer.
@@ -192,6 +243,7 @@ export default function HeroSlideshow() {
 
     const timer = window.setTimeout(() => {
       setVideoFailed(false);
+      setPlayingVideoKey(null);
 
       setActiveIndex(
         (previous) => (previous + 1) % slides.length
@@ -202,6 +254,7 @@ export default function HeroSlideshow() {
   }, [
     activeIndex,
     activeSlide?.type,
+    activeReady,
     canAutoplay,
     slideDuration,
     slides.length,
@@ -215,7 +268,7 @@ export default function HeroSlideshow() {
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || activeSlide?.type !== "video") {
+    if (!video || activeSlide?.type !== "video" || layers.current !== activeIndex) {
       return;
     }
 
@@ -240,6 +293,7 @@ export default function HeroSlideshow() {
     activeIndex,
     activeSlide?.url,
     activeSlide?.type,
+    layers.current,
     canAutoplay,
   ]);
 
@@ -248,14 +302,26 @@ export default function HeroSlideshow() {
   // ========================================
 
   function goToSlide(index: number) {
+    if (index === activeIndex) return;
     setVideoFailed(false);
+    setPlayingVideoKey(null);
     setActiveIndex(index);
+  }
+
+  function markSlideReady(index: number, key: string) {
+    if (index !== activeIndex || key !== activeKey) return;
+    setReadyKey(key);
+    setLayers(previous => previous.current === index
+      ? previous
+      : { current: index, outgoing: reducedMotion ? null : previous.current }
+    );
   }
 
   function handleVideoEnded() {
     if (!canAutoplay || slides.length <= 1) return;
 
     setVideoFailed(false);
+    setPlayingVideoKey(null);
 
     setActiveIndex(
       (previous) => (previous + 1) % slides.length
@@ -271,88 +337,96 @@ export default function HeroSlideshow() {
     );
   }
 
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || !activeKey) return;
+    const images = Array.from(hero.querySelectorAll<HTMLImageElement>("img[data-hero-key]"));
+    const image = images.find(element => element.dataset.heroKey === activeKey);
+    if (image?.complete && image.naturalWidth > 0) {
+      setReadyKey(activeKey);
+      setLayers(previous => previous.current === activeIndex ? previous : {
+        current: activeIndex,
+        outgoing: reducedMotion ? null : previous.current,
+      });
+    }
+  }, [activeIndex, activeKey, reducedMotion]);
+
   // ========================================
   // HERO DESIGN
   // ========================================
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div ref={heroRef} className="absolute inset-0 overflow-hidden">
 
       {/* BACKGROUND MEDIA */}
 
       {slides.map((slide, index) => {
-        const isActive = activeIndex === index;
+        const selected = activeIndex === index;
+        const visible = layers.current === index;
+        const outgoing = layers.outgoing === index;
+
+        // Unmount all other media. Hidden full-screen images must not
+        // compete with the first visible hero for bandwidth.
+        if (!selected && !visible && !outgoing) return null;
+
+        const key = slideKey(slide, index);
+        const fallback = getFallbackImage(slide.city);
+        const source = slide.type === "video" || failedImages[key] ? fallback : slide.url;
 
         return (
           <div
-            key={`${slide.url}-${index}`}
+            key={key}
             aria-hidden="true"
-            className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out motion-reduce:transition-none ${
-              isActive
-                ? "opacity-100"
-                : "opacity-0"
-            }`}
+            className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
+            style={{ zIndex: visible ? 1 : 0 }}
           >
+            <Image
+              key={source}
+              src={source}
+              alt=""
+              fill
+              data-hero-key={key}
+              unoptimized={!canOptimiseHeroImage(source)}
+              sizes="100vw"
+              quality={60}
+              loading={selected ? "eager" : "lazy"}
+              fetchPriority={selected && index === 0 ? "high" : "auto"}
+              onLoad={() => markSlideReady(index, key)}
+              onError={() => {
+                if (source !== fallback) {
+                  setFailedImages(previous => ({ ...previous, [key]: true }));
+                } else {
+                  markSlideReady(index, key);
+                }
+              }}
+              className={`object-cover object-center ${visible && canAutoplay && slide.type === "image" ? "raon-hero-zoom" : ""}`}
+            />
 
-            {/* IMAGE SLIDES */}
-
-            {slide.type === "image" && (
-              <Image
-                src={slide.url}
-                alt=""
-                fill
-                priority={index === 0}
-                unoptimized={slide.url.startsWith("https://")}
-                sizes="100vw"
-                className={`object-cover object-center ${
-                  isActive && canAutoplay
-                    ? "raon-hero-zoom"
-                    : ""
-                }`}
-              />
-            )}
-
-            {/* VIDEO SLIDES */}
-
-            {slide.type === "video" && (
-              <>
-                <Image
-                  src={getFallbackImage(slide.city)}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  className="object-cover object-center"
+            {slide.type === "video" && selected &&
+              !reducedMotion && !videoFailed && (
+                <video
+                  key={key}
+                  ref={videoRef}
+                  src={slide.url}
+                  muted
+                  playsInline
+                  loop={slides.length === 1}
+                  preload="metadata"
+                  onPlaying={() => setPlayingVideoKey(key)}
+                  onEnded={handleVideoEnded}
+                  onError={() => setVideoFailed(true)}
+                  className={`absolute inset-0 h-full w-full object-cover object-center ${playingVideoKey === key ? "opacity-100" : "opacity-0"}`}
                 />
-
-                {isActive &&
-                  !reducedMotion &&
-                  !videoFailed && (
-                    <video
-                      key={`${slide.url}-${index}`}
-                      ref={videoRef}
-                      src={slide.url}
-                      poster={getFallbackImage(slide.city)}
-                      muted
-                      playsInline
-                      loop={slides.length === 1}
-                      preload="metadata"
-                      onEnded={handleVideoEnded}
-                      onError={() => setVideoFailed(true)}
-                      className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                  )}
-              </>
-            )}
-
+              )}
           </div>
         );
       })}
 
       {/* PREMIUM DARK OVERLAY */}
 
-      <div className="pointer-events-none absolute inset-0 bg-[#101020]/40" />
+      <div className="pointer-events-none absolute inset-0 z-10 bg-[#101020]/40" />
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101020]/65 via-transparent to-[#101020]/15" />
+      <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#101020]/65 via-transparent to-[#101020]/15" />
 
       {/* SLIDE INDICATORS — NO PAUSE BUTTON */}
 
