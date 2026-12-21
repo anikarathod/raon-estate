@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import BrandQuote from "@/components/BrandQuote";
+import AnimatedStatNumber from "@/components/AnimatedStatNumber";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -498,11 +499,11 @@ export default async function AboutPage() {
           <div className="border-b border-white/10 pb-8 sm:border-b-0 sm:border-r sm:pb-0">
 
             <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
-              03
+              <AnimatedStatNumber value={1000} finalLabel="1K+" />
             </p>
 
             <p className="text-xs uppercase tracking-[0.2em] text-white/70">
-              Key Real Estate Markets
+              Happy Customers
             </p>
 
           </div>
@@ -510,7 +511,9 @@ export default async function AboutPage() {
           <div className="border-b border-white/10 pb-8 sm:border-b-0 sm:border-r sm:pb-0">
 
             <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
-              {counts.properties ?? "Premium"}
+              {counts.properties !== null ? (
+                <AnimatedStatNumber value={counts.properties} />
+              ) : "Premium"}
             </p>
 
             <p className="text-xs uppercase tracking-[0.2em] text-white/70">
@@ -522,7 +525,9 @@ export default async function AboutPage() {
           <div>
 
             <p className="mb-3 font-serif text-4xl text-[#F2D927] sm:text-5xl">
-              {counts.builders ?? "Personalised"}
+              {counts.builders !== null ? (
+                <AnimatedStatNumber value={counts.builders} />
+              ) : "Personalised"}
             </p>
 
             <p className="text-xs uppercase tracking-[0.2em] text-white/70">
