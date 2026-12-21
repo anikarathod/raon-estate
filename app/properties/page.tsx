@@ -103,14 +103,30 @@ export default async function PropertiesPage({
       ? params.builder.trim()
       : "";
 
+  // Keep the city even when a builder is selected.
+  const requestedCity =
+    typeof params.city === "string" ? params.city.trim() : "";
   const city =
-    !selectedName &&
-    typeof params.city === "string"
-      ? params.city.trim()
-      : "";
+    /^(bangalore|bengaluru)$/i.test(requestedCity)
+      ? "Bengaluru"
+      : /^hyderabad$/i.test(requestedCity)
+        ? "Hyderabad"
+        : /^goa$/i.test(requestedCity)
+          ? "Goa"
+          : requestedCity;
 
-  const displayCity =
-    city === "Bengaluru" ? "Bangalore" : city;
+  const displayCity = city === "Bengaluru" ? "Bangalore" : city;
+  const cityValues = city === "Bengaluru"
+    ? ["Bengaluru", "Bangalore"]
+    : city ? [city] : [];
+
+  function propertiesHref(builderName?: string) {
+    const query = new URLSearchParams();
+    if (city) query.set("city", city);
+    if (builderName) query.set("builder", builderName);
+    const search = query.toString();
+    return search ? `/properties?${search}` : "/properties";
+  }
 
   // ========================================
   // FETCH ACTIVE BUILDERS
@@ -136,7 +152,7 @@ export default async function PropertiesPage({
     selectedName && !selectedBuilder
   );
 
-  const properties: Property[] = [];
+  const cityProperties: Property[] = [];
 
   let loadError = Boolean(builderError);
 
@@ -151,7 +167,7 @@ export default async function PropertiesPage({
   // FETCH PROPERTIES
   // ========================================
 
-  if (!loadError && !unavailable) {
+  if (!loadError && (!unavailable || city)) {
     const batchSize = 500;
 
     for (
@@ -164,15 +180,17 @@ export default async function PropertiesPage({
         .select("*")
         .eq("listing_type", "buy");
 
-      if (selectedBuilder) {
+      // With a city selected, fetch its complete inventory first so the
+      // builder filter always knows every developer active in that location.
+      if (selectedBuilder && !city) {
         query = query.eq(
           "builder_id",
           selectedBuilder.id
         );
       }
 
-      if (city) {
-        query = query.eq("location_city", city);
+      if (cityValues.length) {
+        query = query.in("location_city", cityValues);
       }
 
       const { data, error } = await query
@@ -199,7 +217,7 @@ export default async function PropertiesPage({
 
       const rows = data ?? [];
 
-      properties.push(
+      cityProperties.push(
         ...rows.map((property) => ({
           ...property,
 
@@ -245,12 +263,20 @@ export default async function PropertiesPage({
   // GROUP PROPERTIES BY BUILDER
   // ========================================
 
-  const visibleBuilders = selectedName
-    ? builders.filter(
-        (builder) =>
-          builder.id === selectedBuilder?.id
-      )
+  const cityBuilderIds = new Set(
+    cityProperties.map((property) => property.builder_id)
+  );
+  const locationBuilders = city
+    ? builders.filter((builder) => cityBuilderIds.has(builder.id))
     : builders;
+
+  const properties = selectedBuilder
+    ? cityProperties.filter((property) => property.builder_id === selectedBuilder.id)
+    : cityProperties;
+
+  const visibleBuilders = selectedName
+    ? locationBuilders.filter((builder) => builder.id === selectedBuilder?.id)
+    : locationBuilders;
 
   const groups: BuilderGroup[] =
     visibleBuilders.map((builder) => ({
@@ -290,11 +316,9 @@ export default async function PropertiesPage({
       .map((location) => location === "Bengaluru" ? "Bangalore" : location)
   )].sort();
 
-  const locationLabel = selectedName
-    ? (!loadError && !unavailable
-        ? new Intl.ListFormat("en-IN", { style: "long", type: "conjunction" }).format(builderCities)
-        : "")
-    : displayCity;
+  const locationLabel = displayCity || (selectedName && !loadError && !unavailable
+    ? new Intl.ListFormat("en-IN", { style: "long", type: "conjunction" }).format(builderCities)
+    : "");
 
   const description = selectedName
     ? `Explore premium properties by ${selectedName}${locationLabel ? ` in ${locationLabel}` : ""}.`
@@ -303,7 +327,7 @@ export default async function PropertiesPage({
       : "Explore premium properties from our trusted developers across Hyderabad, Bangalore and Goa.";
 
   const title = selectedName
-    ? `${selectedName} Projects`
+    ? `${selectedName} Projects${displayCity ? ` in ${displayCity}` : ""}`
     : city
       ? `Properties for Sale in ${displayCity}`
       : "Explore Our Properties";
@@ -334,6 +358,19 @@ export default async function PropertiesPage({
           >
             Properties
           </Link>
+
+          {city && (
+            <>
+              <span>/</span>
+              {selectedName ? (
+                <Link href={propertiesHref()} className="hover:text-brand-green-dark">
+                  {displayCity}
+                </Link>
+              ) : (
+                <span aria-current="page">{displayCity}</span>
+              )}
+            </>
+          )}
 
           {selectedName && (
             <>
@@ -383,7 +420,7 @@ export default async function PropertiesPage({
             EXPLORE BUILDERS
         ======================================== */}
 
-        {builders.length > 0 && (
+        {(locationBuilders.length > 0 || city) && (
           <nav
             aria-label="Explore builders"
             className="mt-6 rounded-2xl border border-border-main bg-card p-4 sm:p-6"
@@ -392,30 +429,36 @@ export default async function PropertiesPage({
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
               <h2 className="font-serif text-xl font-semibold text-brand-navy sm:text-2xl">
-                Explore Builders
+                {displayCity ? `Explore Builders in ${displayCity}` : "Explore Builders"}
               </h2>
 
               <Link
-                href="/builders"
+                href={city ? "/properties" : "/builders"}
                 className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-green-dark sm:text-sm"
               >
-                View All Builders →
+                {city ? "Explore All Locations →" : "View All Builders →"}
               </Link>
 
             </div>
 
-            {(selectedName || city) && (
+            {selectedName && (
               <Link
-                href="/properties"
+                href={propertiesHref()}
                 className="mb-4 inline-flex min-h-11 items-center rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white"
               >
-                All Builders &amp; Projects
+                {city ? `All Projects in ${displayCity}` : "All Builders & Projects"}
               </Link>
+            )}
+
+            {!locationBuilders.length && !loadError && (
+              <p className="text-sm text-foreground/60">
+                No builders with listed projects in {displayCity} yet.
+              </p>
             )}
 
             <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
 
-              {builders.map((builder) => {
+              {locationBuilders.map((builder) => {
                 const selected =
                   selectedBuilder?.id === builder.id;
 
@@ -455,12 +498,10 @@ export default async function PropertiesPage({
                   </>
                 );
 
-                return selectedName || loadError ? (
+                return city || selectedName || loadError ? (
                   <Link
                     key={builder.id}
-                    href={`/properties?builder=${encodeURIComponent(
-                      builder.name
-                    )}`}
+                    href={propertiesHref(builder.name)}
                     aria-current={
                       selected ? "page" : undefined
                     }
@@ -527,10 +568,10 @@ export default async function PropertiesPage({
               </h3>
 
               <Link
-                href="/properties"
+                href={propertiesHref()}
                 className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-green-dark"
               >
-                Explore all properties
+                {city ? `Explore all properties in ${displayCity}` : "Explore all properties"}
               </Link>
 
             </div>
@@ -595,9 +636,7 @@ export default async function PropertiesPage({
                       "other-properties" &&
                       !selectedName && (
                         <Link
-                          href={`/properties?builder=${encodeURIComponent(
-                            group.name
-                          )}`}
+                          href={propertiesHref(group.name)}
                           className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand-green-dark px-4 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:w-auto sm:text-sm"
                         >
                           View All Projects →
@@ -645,7 +684,11 @@ export default async function PropertiesPage({
 
               {!groups.length && (
                 <p className="rounded-xl border border-border-main bg-card p-6 text-foreground/60">
-                  More properties coming soon.
+                  {selectedName
+                    ? `No projects currently listed by ${selectedName}${displayCity ? ` in ${displayCity}` : ""}.`
+                    : displayCity
+                      ? `More properties in ${displayCity} coming soon.`
+                      : "More properties coming soon."}
                 </p>
               )}
 
@@ -687,8 +730,8 @@ export default async function PropertiesPage({
             <a
               href={`https://wa.me/916305370324?text=${encodeURIComponent(
                 selectedName
-                  ? `Hi Raon Estate, I am interested in ${selectedName} projects.`
-                  : "Hi Raon Estate, I am interested in buying a property."
+                  ? `Hi Raon Estate, I am interested in ${selectedName} projects${displayCity ? ` in ${displayCity}` : ""}.`
+                  : `Hi Raon Estate, I am interested in buying a property${displayCity ? ` in ${displayCity}` : ""}.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
