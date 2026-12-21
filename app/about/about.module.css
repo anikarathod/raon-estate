@@ -1,42 +1,72 @@
 .hero {
   background-color: #1d1945;
   background-image:
-    radial-gradient(ellipse at 74% 10%, rgba(255, 255, 255, 0.07), transparent 48%),
-    linear-gradient(115deg, #1d1945 20%, #292451 74%, #1d1945);
+    radial-gradient(ellipse at 78% 30%, rgba(96, 85, 152, 0.35), transparent 56%),
+    linear-gradient(115deg, #1d1945 12%, #27224e 68%, #1d1945);
 }
 
+/* Lightweight architectural detail, not an image download. */
 .hero::before,
 .hero::after {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   content: "";
-  width: 31rem;
-  height: 31rem;
-  border: 1px solid rgba(242, 217, 39, 0.12);
-  transform: rotate(35deg);
+  width: 25rem;
+  height: 32rem;
+  border: 1px solid rgba(242, 217, 39, 0.23);
+  transform: skewY(-30deg);
 }
 
 .hero::before {
-  left: -22rem;
-  top: -7rem;
-  box-shadow: 0 0 0 3rem rgba(242, 217, 39, 0.025), 0 0 0 6rem rgba(242, 217, 39, 0.015);
+  right: -12rem;
+  top: -8rem;
+  box-shadow: -2rem 2rem 0 -1px #1d1945, -2rem 2rem 0 0 rgba(242, 217, 39, 0.13);
 }
 
 .hero::after {
-  right: -19rem;
-  bottom: -14rem;
-  box-shadow: 0 0 0 3rem rgba(242, 217, 39, 0.025), 0 0 0 6rem rgba(242, 217, 39, 0.015);
+  right: 0;
+  bottom: -24rem;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.statsPanel {
+  position: relative;
+}
+
+.stat {
+  box-shadow: 0 8px 25px rgba(29, 25, 69, 0.09);
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .stat {
+    transition: transform 240ms ease, box-shadow 240ms ease;
+  }
+
+  .stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(29, 25, 69, 0.13);
+  }
+}
+
+.statNumber {
+  font-size: clamp(1.65rem, 4.9vw, 3.8rem);
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes heroEnter {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes reveal {
-  from { opacity: 0.78; transform: translateY(12px); }
+  from { opacity: 0.78; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 1023px) {
+  .hero::before { opacity: 0.45; right: -21rem; }
+  .hero::after { opacity: 0.5; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -44,7 +74,6 @@
     animation: heroEnter 700ms ease-out both;
   }
 
-  /* Progressive enhancement. Unsupported browsers display content normally. */
   @supports (animation-timeline: view()) {
     .reveal {
       animation: reveal linear both;
