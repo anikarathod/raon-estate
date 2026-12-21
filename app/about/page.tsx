@@ -153,14 +153,14 @@ export default async function AboutPage() {
           </div>
           <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2 sm:gap-8">
             {leaders.map((leader) => (
-              <article key={leader.name} className={`${styles.reveal} group mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-[#D6C98F] bg-[#1D1945] p-1 text-center`}>
-                <div className="relative aspect-[4/5] overflow-hidden rounded-t-xl bg-[#141414]">
+              <article key={leader.name} className={`${styles.reveal} group mx-auto w-full max-w-[290px] overflow-hidden rounded-2xl border border-[#D6C98F] bg-[#1D1945] p-1 text-center`}>
+                <div className="relative aspect-square overflow-hidden rounded-t-xl bg-[#141414]">
                   <Image
                     src={leader.image}
                     alt={leader.name}
                     fill
                     unoptimized
-                    sizes="(min-width: 640px) 340px, 90vw"
+                    sizes="(min-width: 640px) 290px, 90vw"
                     className={`object-cover ${leader.position} motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]`}
                   />
                 </div>
