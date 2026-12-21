@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Globe, MapPin } from "lucide-react";
 import PropertyCard, {
   type Property,
 } from "@/components/PropertyCard";
@@ -27,6 +28,13 @@ type BuilderGroup = {
   projects: Property[];
 };
 
+const cityOptions = [
+  { value: "", label: "All Cities" },
+  { value: "Hyderabad", label: "Hyderabad" },
+  { value: "Goa", label: "Goa" },
+  { value: "Bengaluru", label: "Bangalore" },
+] as const;
+
 // ========================================
 // SAFE BUILDER LOGO
 // ========================================
@@ -44,6 +52,22 @@ function safeLogo(value: string | null) {
       : null;
   } catch {
     return null;
+  }
+}
+
+function canOptimizeLogo(src: string) {
+  try {
+    const url = new URL(src);
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return Boolean(
+      configured &&
+      url.protocol === "https:" &&
+      url.host === new URL(configured).host &&
+      url.pathname.startsWith("/storage/v1/object/public/") &&
+      !url.search
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -75,7 +99,9 @@ function BuilderLogo({
           src={src}
           alt={`${name} logo`}
           fill
-          unoptimized
+          unoptimized={!canOptimizeLogo(src)}
+          loading="lazy"
+          quality={75}
           draggable={false}
           sizes={large ? "144px" : "150px"}
           className="object-contain p-2"
@@ -416,6 +442,46 @@ export default async function PropertiesPage({
 
         </header>
 
+        {/* CITY FILTER — selecting a location clears the previous builder. */}
+        <nav
+          aria-labelledby="city-filter-heading"
+          className="mt-6 rounded-2xl border border-border-main bg-card p-4 sm:p-6"
+        >
+          <h2
+            id="city-filter-heading"
+            className="mb-4 font-serif text-xl font-semibold text-foreground sm:text-2xl"
+          >
+            Explore by City
+          </h2>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+            {cityOptions.map(({ value, label }) => {
+              const active = city === value;
+              const Icon = value ? MapPin : Globe;
+              const href = value
+                ? `/properties?city=${encodeURIComponent(value)}`
+                : "/properties";
+
+              return (
+                <Link
+                  key={value}
+                  href={href}
+                  prefetch={false}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] sm:px-4 ${
+                    active
+                      ? "border-[#075C1A] bg-[#075C1A] text-white"
+                      : "border-border-main bg-background text-foreground hover:border-[#075C1A] hover:bg-[#EAF5EA] hover:text-[#075C1A]"
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+
         {/* ========================================
             EXPLORE BUILDERS
         ======================================== */}
@@ -498,25 +564,16 @@ export default async function PropertiesPage({
                   </>
                 );
 
-                return city || selectedName || loadError ? (
+                return (
                   <Link
                     key={builder.id}
                     href={propertiesHref(builder.name)}
-                    aria-current={
-                      selected ? "page" : undefined
-                    }
+                    prefetch={false}
+                    aria-current={selected ? "page" : undefined}
                     className={className}
                   >
                     {content}
                   </Link>
-                ) : (
-                  <a
-                    key={builder.id}
-                    href={`#builder-${builder.id}`}
-                    className={className}
-                  >
-                    {content}
-                  </a>
                 );
               })}
 
@@ -538,7 +595,7 @@ export default async function PropertiesPage({
             id="available-properties"
             className="font-serif text-2xl font-semibold text-brand-navy sm:text-4xl"
           >
-            Available Properties
+            {displayCity ? `Available Properties in ${displayCity}` : "Available Properties"}
           </h2>
 
           {!loadError && !unavailable && (
@@ -637,6 +694,7 @@ export default async function PropertiesPage({
                       !selectedName && (
                         <Link
                           href={propertiesHref(group.name)}
+                          prefetch={false}
                           className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand-green-dark px-4 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:w-auto sm:text-sm"
                         >
                           View All Projects →
