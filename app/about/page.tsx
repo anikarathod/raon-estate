@@ -5,7 +5,6 @@ import Footer from "@/components/Footer";
 import AnimatedStatNumber from "@/components/AnimatedStatNumber";
 import AboutValues from "@/components/AboutValues";
 import { supabase } from "@/lib/supabase";
-import styles from "./about.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -90,71 +89,89 @@ export default async function AboutPage() {
 
   return (
     <main className="min-h-screen bg-background font-sans text-foreground">
-      {/* Cinematic architecture hero */} 
-      <section className={styles.hero}>
-        <div className={styles.heroMedia} aria-hidden="true">
-          <Image
-            src="/about/architecture-hero.webp"
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 1024px) 65vw, 100vw"
-            className={styles.heroImage}
-          />
-        </div>
-        <div className={styles.heroShade} aria-hidden="true" />
-        <div className={styles.heroInner}>
-          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-            <Link href="/">Home</Link>
+      {/* Contained background: no absolute-positioned Next Image can escape the hero. */}
+      <section
+        className="relative isolate overflow-hidden bg-[#1D1945] text-white"
+        style={{
+          position: "relative",
+          isolation: "isolate",
+          overflow: "hidden",
+          backgroundColor: "#1D1945",
+          backgroundImage:
+            "linear-gradient(90deg, #1D1945 0%, rgba(29,25,69,.97) 24%, rgba(29,25,69,.85) 47%, rgba(29,25,69,.38) 100%), linear-gradient(0deg, rgba(29,25,69,.78), transparent 58%), url('/about/architecture-hero.webp')",
+          backgroundSize: "cover",
+          backgroundPosition: "center, center, right center",
+          backgroundRepeat: "no-repeat",
+        }}
+      >
+        <div className="relative mx-auto max-w-7xl px-5 pb-24 pt-10 text-center sm:px-8 sm:pb-28 sm:pt-14 lg:pb-32 lg:pt-16 lg:text-left">
+          <nav aria-label="Breadcrumb" className="mb-7 flex items-center justify-center gap-2 text-sm text-white/80 lg:justify-start">
+            <Link href="/" className="hover:text-white">Home</Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">About Us</span>
+            <span aria-current="page" className="text-[#F2D927]">About Us</span>
           </nav>
-          <div className={styles.heroContent}>
-            <h1 className={`${styles.heroTitle} font-serif`}>
+          <div className="mx-auto max-w-4xl lg:mx-0">
+            <h1
+              className="font-serif font-normal tracking-tight text-white"
+              style={{ fontSize: "clamp(2.35rem, 5vw, 4.8rem)", lineHeight: 1.12, color: "#FFFFFF" }}
+            >
               Building Trust.
-              <span>Delivering Dreams.</span>
+              <span
+                className="mt-2 block font-serif italic text-[#F2D927]"
+                style={{ fontSize: "inherit", lineHeight: "inherit", color: "#F2D927", display: "block" }}
+              >
+                Delivering Dreams.
+              </span>
             </h1>
-            <p className={styles.heroDescription}>
+            <p
+              className="mx-auto mt-5 max-w-xl text-white/90 lg:mx-0"
+              style={{ fontSize: "clamp(1rem, 1.5vw, 1.2rem)", lineHeight: 1.65 }}
+            >
               Premium real estate advisory across Hyderabad, Goa and Bangalore.
             </p>
-            <p className={styles.tagline}>A DREAM HOME WITH US FOR YOU.</p>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#F2D927]">
+              A DREAM HOME WITH US FOR YOU.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Raised statistics cards with live database counts */}
-      <section aria-label="RAON ESTATE achievements" className={styles.statsSection}>
-        <div className={styles.statsPanel}>
+      {/* Only the statistics overlap the hero; the leadership stays in normal flow. */}
+      <section aria-label="RAON ESTATE achievements" className="relative z-10 -mt-12 px-3 pb-10 sm:-mt-16 sm:px-8 sm:pb-12">
+        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 text-center sm:gap-5">
           {[
             { value: 1000, finalLabel: "1K+", label: "Happy Customers", icon: "people" as const },
             { value: counts.properties, label: "Property Listings", icon: "building" as const },
             { value: counts.builders, label: "Active Builders", icon: "shield" as const },
           ].map((stat) => (
-            <div key={stat.label} className={styles.stat}>
-              <div className={styles.statIcon}><FeatureIcon name={stat.icon} /></div>
-              <div className={`${styles.statNumber} font-serif`}>
+            <div key={stat.label} className="min-w-0 rounded-xl border border-[#E6E0D4] bg-white px-1.5 py-4 text-[#1D1945] shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:rounded-2xl sm:px-5 sm:py-6">
+              <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF5EC] text-[#087D23] sm:h-11 sm:w-11"><FeatureIcon name={stat.icon} /></div>
+              <div
+                className="font-serif leading-none text-[#1D1945] [&_span]:[font-size:inherit] [&_span]:[line-height:inherit]"
+                style={{ fontSize: "clamp(1.85rem, 4.3vw, 3.75rem)", lineHeight: 1.05, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.035em" }}
+              >
                 {stat.value === null ? (
                   <span aria-label="Currently unavailable">—</span>
                 ) : (
                   <AnimatedStatNumber value={stat.value} finalLabel={stat.finalLabel} />
                 )}
               </div>
-              <p className={styles.statLabel}>{stat.label}</p>
+              <p className="mt-2 text-[10px] font-semibold leading-snug text-[#596174] sm:text-sm">{stat.label}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Leadership */}
-      <section className="border-b border-border-main bg-background px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
+      <section className="relative border-b border-border-main bg-background px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
         <div className="mx-auto max-w-4xl">
-          <div className={`${styles.reveal} mb-7 text-center`}>
+          <div className="mb-7 text-center">
             <h2 className="font-serif text-3xl text-brand-navy sm:text-4xl">Our Leadership</h2>
             <BrandDivider />
           </div>
           <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2 sm:gap-8">
             {leaders.map((leader) => (
-              <article key={leader.name} className={`${styles.reveal} group mx-auto w-full max-w-[290px] overflow-hidden rounded-2xl border border-[#D6C98F] bg-[#1D1945] p-1 text-center`}>
+              <article key={leader.name} className={`group mx-auto w-full max-w-[290px] overflow-hidden rounded-2xl border border-[#D6C98F] bg-[#1D1945] p-1 text-center`}>
                 <div className="relative aspect-square overflow-hidden rounded-t-xl bg-[#141414]">
                   <Image
                     src={leader.image}
@@ -177,7 +194,7 @@ export default async function AboutPage() {
 
       {/* Brand purpose and three concise service strengths */}
       <section className="px-5 py-12 sm:px-8 sm:py-16">
-        <div className={`${styles.reveal} mx-auto max-w-6xl`}>
+        <div className="mx-auto max-w-6xl">
           <AboutValues />
           <h2 className="mt-10 text-center font-serif text-2xl text-brand-navy sm:text-3xl">Why Choose RAON ESTATE?</h2>
           <div className="mt-8 grid gap-6 text-center sm:grid-cols-3 sm:gap-5">
@@ -196,7 +213,7 @@ export default async function AboutPage() {
 
       {/* Contact: no additional image or developer logo marquee */}
       <section className="bg-[#1D1945] px-5 py-14 text-center text-white sm:px-8 sm:py-20">
-        <div className={`${styles.reveal} mx-auto max-w-3xl`}>
+        <div className="mx-auto max-w-3xl">
           <h2 className="font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">Every Dream Deserves an Address.</h2>
           <p className="mt-4 text-base text-white/75 sm:text-lg">Let RAON ESTATE help you find yours.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
