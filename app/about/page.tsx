@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import Footer from "@/components/Footer";
-import BrandQuote from "@/components/BrandQuote";
 import AnimatedStatNumber from "@/components/AnimatedStatNumber";
 import AboutValues from "@/components/AboutValues";
 import { supabase } from "@/lib/supabase";
@@ -49,12 +48,6 @@ const advantages = [
   },
 ] as const;
 
-const locations = [
-  { name: "Hyderabad", value: "Hyderabad", image: "/locations/hyderabad.webp" },
-  { name: "Goa", value: "Goa", image: "/locations/goa.webp" },
-  { name: "Bangalore", value: "Bengaluru", image: "/locations/bangalore.webp" },
-];
-
 function FeatureIcon({ name }: { name: (typeof advantages)[number]["icon"] }) {
   return (
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -97,57 +90,65 @@ export default async function AboutPage() {
 
   return (
     <main className="min-h-screen bg-background font-sans text-foreground">
-      {/* Compact corporate hero — no background photo. */}
-      <section className={`${styles.hero} relative isolate overflow-hidden bg-[#1D1945] px-5 pb-24 pt-9 text-white sm:px-8 sm:pb-28 sm:pt-12 lg:pb-32 lg:pt-14`}>
-        <div className="relative z-10 mx-auto max-w-6xl">
-          <nav aria-label="Breadcrumb" className="mb-7 flex items-center justify-center gap-2 text-xs text-white/75 sm:text-sm lg:justify-start">
-            <Link href="/" className="transition-colors hover:text-white">Home</Link>
+      {/* Cinematic architecture hero */} 
+      <section className={styles.hero}>
+        <div className={styles.heroMedia} aria-hidden="true">
+          <Image
+            src="/about/architecture-hero.webp"
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 65vw, 100vw"
+            className={styles.heroImage}
+          />
+        </div>
+        <div className={styles.heroShade} aria-hidden="true" />
+        <div className={styles.heroInner}>
+          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+            <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page" className="text-brand-yellow">About Us</span>
+            <span aria-current="page">About Us</span>
           </nav>
-
-          <div className={`${styles.heroContent} mx-auto max-w-3xl text-center lg:mx-0 lg:text-left`}>
-            <h1 className="font-serif text-[clamp(2.25rem,5.4vw,4.5rem)] leading-[1.08] tracking-tight text-white">
+          <div className={styles.heroContent}>
+            <h1 className={`${styles.heroTitle} font-serif`}>
               Building Trust.
-              <span className="mt-2 block italic text-brand-yellow">Delivering Dreams.</span>
+              <span>Delivering Dreams.</span>
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base lg:mx-0 lg:text-lg">
+            <p className={styles.heroDescription}>
               Premium real estate advisory across Hyderabad, Goa and Bangalore.
             </p>
-            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-yellow sm:text-xs">
-              A Dream Home With Us For You.
-            </p>
+            <p className={styles.tagline}>A DREAM HOME WITH US FOR YOU.</p>
           </div>
         </div>
       </section>
 
-      {/* Animated achievements — separate raised panel using the original brand palette. */}
-      <section aria-label="RAON ESTATE achievements" className="relative z-10 -mt-14 px-4 pb-10 sm:px-8 sm:pb-12">
-        <div className={`${styles.statsPanel} mx-auto grid max-w-5xl grid-cols-3 gap-2 text-center sm:gap-5`}>
+      {/* Raised statistics cards with live database counts */}
+      <section aria-label="RAON ESTATE achievements" className={styles.statsSection}>
+        <div className={styles.statsPanel}>
           {[
-            { value: 1000, finalLabel: "1K+", label: "Happy Customers", fallback: "", icon: "people" as const },
-            { value: counts.properties, label: counts.properties === null ? "Property Portfolio" : "Property Listings", fallback: "Premium", icon: "building" as const },
-            { value: counts.builders, label: counts.builders === null ? "Client Experience" : "Active Builders", fallback: "Personalised", icon: "shield" as const },
+            { value: 1000, finalLabel: "1K+", label: "Happy Customers", icon: "people" as const },
+            { value: counts.properties, label: "Property Listings", icon: "building" as const },
+            { value: counts.builders, label: "Active Builders", icon: "shield" as const },
           ].map((stat) => (
-            <div key={stat.label} className={`${styles.stat} min-w-0 rounded-xl border border-border-main bg-card px-1.5 py-4 sm:rounded-2xl sm:px-5 sm:py-6 lg:py-8`}>
-              <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand-green-dark/10 text-brand-green-dark sm:h-12 sm:w-12"><FeatureIcon name={stat.icon} /></div>
-              <p className={stat.value === null
-                ? "mb-2 break-words font-serif text-base leading-tight text-brand-navy sm:text-2xl"
-                : `${styles.statNumber} mb-2 font-serif leading-none text-brand-navy`}>
-                {stat.value === null ? stat.fallback : <AnimatedStatNumber value={stat.value} finalLabel={stat.finalLabel} />}
-              </p>
-              <p className="mx-auto max-w-[10rem] text-[10px] font-semibold leading-snug text-muted sm:text-sm">
-                {stat.label}
-              </p>
+            <div key={stat.label} className={styles.stat}>
+              <div className={styles.statIcon}><FeatureIcon name={stat.icon} /></div>
+              <div className={`${styles.statNumber} font-serif`}>
+                {stat.value === null ? (
+                  <span aria-label="Currently unavailable">—</span>
+                ) : (
+                  <AnimatedStatNumber value={stat.value} finalLabel={stat.finalLabel} />
+                )}
+              </div>
+              <p className={styles.statLabel}>{stat.label}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Leadership */}
-      <section className="border-b border-border-main bg-background px-5 pb-14 pt-2 sm:px-8 sm:pb-20 sm:pt-4">
+      <section className="border-b border-border-main bg-background px-5 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
         <div className="mx-auto max-w-4xl">
-          <div className={`${styles.reveal} mb-9 text-center`}>
+          <div className={`${styles.reveal} mb-7 text-center`}>
             <h2 className="font-serif text-3xl text-brand-navy sm:text-4xl">Our Leadership</h2>
             <BrandDivider />
           </div>
@@ -175,10 +176,10 @@ export default async function AboutPage() {
       </section>
 
       {/* Brand purpose and three concise service strengths */}
-      <section className="px-5 py-14 sm:px-8 sm:py-20">
+      <section className="px-5 py-12 sm:px-8 sm:py-16">
         <div className={`${styles.reveal} mx-auto max-w-6xl`}>
           <AboutValues />
-          <h2 className="mt-12 text-center font-serif text-2xl text-brand-navy sm:text-3xl">Why Choose RAON ESTATE?</h2>
+          <h2 className="mt-10 text-center font-serif text-2xl text-brand-navy sm:text-3xl">Why Choose RAON ESTATE?</h2>
           <div className="mt-8 grid gap-6 text-center sm:grid-cols-3 sm:gap-5">
             {advantages.map((advantage) => (
               <div key={advantage.title} className="px-4 py-2">
@@ -188,43 +189,6 @@ export default async function AboutPage() {
                 <h3 className="mb-2 font-serif text-xl text-brand-navy">{advantage.title}</h3>
                 <p className="mx-auto max-w-xs text-sm leading-relaxed text-muted">{advantage.description}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Existing local city images and filtered property links */}
-      <section className="border-t border-border-main bg-cream-dark px-5 py-14 sm:px-8 sm:py-20">
-        <div className="mx-auto max-w-6xl">
-          <div className={`${styles.reveal} mb-9 text-center`}>
-            <h2 className="font-serif text-3xl text-brand-navy sm:text-4xl">Our Presence</h2>
-            <BrandDivider />
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted">Discover our property portfolio across three markets, including our expansion into Goa.</p>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-3">
-            {locations.map((location) => (
-              <Link
-                key={location.name}
-                href={`/properties?city=${encodeURIComponent(location.value)}`}
-                className={`${styles.reveal} group relative isolate flex aspect-[5/4] items-end overflow-hidden rounded-xl bg-[#1D1945] p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-dark`}
-              >
-                <Image
-                  src={location.image}
-                  alt=""
-                  fill
-                  unoptimized
-                  sizes="(min-width: 640px) 33vw, 100vw"
-                  className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" aria-hidden="true" />
-                <div className="relative flex w-full items-end justify-between gap-3">
-                  <div>
-                    <h3 className="font-serif text-2xl sm:text-3xl">{location.name}</h3>
-                    <p className="mt-2 text-xs font-medium text-brand-yellow">Explore Properties</p>
-                  </div>
-                  <span className="text-2xl" aria-hidden="true">→</span>
-                </div>
-              </Link>
             ))}
           </div>
         </div>
@@ -248,7 +212,6 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <BrandQuote />
       <Footer />
     </main>
   );
