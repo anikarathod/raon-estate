@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { UsersRound, MapPin, Handshake, Target, Eye, Gem, Building2, ShieldCheck, ChartNoAxesCombined, HeartHandshake, CalendarCheck, ArrowRight } from "lucide-react";
+import { UsersRound, MapPin, Handshake, Target, Eye, Gem, Building2, ShieldCheck, House, HeartHandshake, ArrowRight } from "lucide-react";
 
 // Replace only app/about/page.tsx. Existing site-wide header and footer stay in the root layout.
 // Optional: provide distinct company/city photographs below once they are in public/about.
@@ -330,9 +330,9 @@ const leaders = [
   { name: "Kiran Gupta", title: "General Manager", image: "/about/kiran-gupta.webp" },
 ];
 const values = [
-  { icon: Target, title: "Our Mission", body: "To simplify real estate decisions with transparent communication, thoughtful guidance and carefully selected properties." },
-  { icon: Eye, title: "Our Vision", body: "To become a trusted real estate advisory brand, connecting people with exceptional homes across India." },
-  { icon: Gem, title: "Our Values", body: "Integrity, professionalism, commitment and a customer-first approach guide every interaction." },
+  { icon: Target, title: "Our Mission", body: "To simplify real estate decisions through transparency, personalised guidance and carefully selected properties." },
+  { icon: Eye, title: "Our Vision", body: "To become a trusted real estate advisory brand connecting people with exceptional homes across India." },
+  { icon: Gem, title: "Our Values", body: "Integrity, transparency, professionalism, commitment and a customer-first approach." },
 ];
 const cities = [
   { name: "Hyderabad", query: "Hyderabad", description: "Discover contemporary city living.", image: "" },
@@ -341,12 +341,12 @@ const cities = [
 ];
 const builders = ["Prestige Group", "Godrej Properties", "Brigade Group", "SOBHA", "Sattva Group", "Auro Realty", "Rajapushpa Properties", "MSN Realty"];
 const benefits = [
-  { icon: Building2, title: "Curated Properties", body: "A considered selection of apartments, villas and residential plots for sale." },
-  { icon: Handshake, title: "Reputed Developers", body: "Explore projects from established developers." },
-  { icon: ChartNoAxesCombined, title: "Market Knowledge", body: "Local insights to help you compare locations and projects." },
-  { icon: ShieldCheck, title: "Transparent Guidance", body: "Clear information about configurations, pricing and project details." },
-  { icon: CalendarCheck, title: "Site Visit Assistance", body: "Coordinate visits to shortlisted properties." },
-  { icon: HeartHandshake, title: "Personalised Support", body: "Guidance shaped around your priorities and requirements." },
+  { icon: Building2, title: "Leading Developers", body: "Explore exceptional properties from reputed and established real estate developers." },
+  { icon: ShieldCheck, title: "Transparent Guidance", body: "Clear information, honest communication and professional guidance at every step." },
+  { icon: MapPin, title: "Expertise Across 3 Cities", body: "Discover premium property opportunities across Hyderabad, Goa and Bangalore." },
+  { icon: Handshake, title: "Personalised Assistance", body: "Property recommendations tailored to your lifestyle, preferences and budget." },
+  { icon: House, title: "Curated Properties", body: "Carefully selected apartments, luxury villas and residential plots." },
+  { icon: HeartHandshake, title: "End-to-End Support", body: "Dedicated assistance from your first enquiry and site visit to your purchase decision." },
 ];
 const steps = [
   ["Understand your requirements", "Discuss the location, budget and home you are looking for."],
@@ -403,14 +403,17 @@ export default function AboutPage() {
       </section>
 
       {/* PURPOSE */}
-      <section className={wrap + " " + pad}>
-        <h2 className={titleClass + " text-center"}>What Drives Us</h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {values.map(({icon: Icon, title, body}) => (
-            <article key={title} className="border border-[#C5A572]/30 bg-white/70 p-7 dark:bg-[#1C1B40] sm:p-8">
-              <Icon size={30} strokeWidth={1.5} className="mb-6 text-[#AD945E]" aria-hidden="true" />
-              <h3 className="font-serif text-2xl">{title}</h3>
-              <p className="mt-4 leading-relaxed text-[#514F60] dark:text-white/75">{body}</p>
+      <section aria-labelledby="about-values-heading" className={wrap + " " + pad}>
+        <h2 id="about-values-heading" className={titleClass + " text-center"}>What Drives Us</h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {values.map(({ icon: Icon, title, body }) => (
+            <article
+              key={title}
+              className="h-full rounded-2xl border border-[#C5A572]/35 bg-[#1D1945] p-6 text-white hover:border-[#E2C58F] hover:shadow-lg motion-safe:transition-[transform,border-color,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-8"
+            >
+              <Icon size={36} strokeWidth={1.6} className="mb-5 text-[#E2C58F]" aria-hidden="true" />
+              <h3 className="font-serif text-2xl text-white">{title}</h3>
+              <p className="mt-4 text-base leading-relaxed text-[#E7E5F0]">{body}</p>
             </article>
           ))}
         </div>
@@ -446,15 +449,35 @@ export default function AboutPage() {
       </section>
 
       {/* BENEFITS */}
-      <section className={wrap + " " + pad}>
-        <h2 className={titleClass + " text-center"}>Why Choose RAON ESTATE?</h2>
-        <div className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-          {benefits.map(({icon: Icon,title,body}) => (
-            <article key={title} className="flex items-start gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#C5A572]/40 text-[#AD945E]"><Icon size={23} strokeWidth={1.5} aria-hidden="true" /></span>
-              <div><h3 className="font-serif text-xl">{title}</h3><p className="mt-2 text-sm leading-relaxed text-[#514F60] dark:text-white/75">{body}</p></div>
-            </article>
-          ))}
+      <section aria-labelledby="why-choose-heading" className="bg-[#F5F2EA] dark:bg-[#15152B]">
+        <div className={wrap + " " + pad}>
+          <div className="mx-auto mb-10 max-w-2xl text-center">
+            <h2 id="why-choose-heading" className={titleClass}>Why Choose RAON ESTATE?</h2>
+            <div aria-hidden="true" className="mx-auto mt-5 flex h-1 w-20 overflow-hidden rounded-full">
+              <span className="w-1/4 bg-[#FF0808]" />
+              <span className="w-1/2 bg-[#12B51C]" />
+              <span className="w-1/4 bg-[#F2D927]" />
+            </div>
+            <p className="mt-5 text-base leading-relaxed text-[#42485A] dark:text-[#E7E5F0]">
+              Your property journey deserves trusted guidance, personalised service and exceptional opportunities.
+            </p>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {benefits.map(({ icon: Icon, title, body }) => (
+              <article
+                key={title}
+                className="group relative h-full overflow-hidden rounded-2xl border border-[#C5A572]/35 bg-white p-7 hover:border-[#C5A572] hover:shadow-lg dark:bg-[#1D1945] motion-safe:transition-[transform,border-color,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-8"
+              >
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#EAF5EA] text-[#075C1A] dark:bg-white/10 dark:text-[#E2C58F]">
+                  <Icon size={28} strokeWidth={1.6} aria-hidden="true" />
+                </div>
+                <h3 className="mb-3 font-serif text-2xl text-[#1D1945] dark:text-white">{title}</h3>
+                <p className="text-sm leading-relaxed text-[#42485A] dark:text-[#E7E5F0] sm:text-base">{body}</p>
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-[#C5A572] motion-safe:transition-transform motion-safe:duration-300 group-hover:scale-x-100" />
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
