@@ -14,33 +14,11 @@ type Props = {
   price?: string;
   image?: string;
   builderName?: string;
+  builderLogo?: string | null;
   delay?: number;
   manualOnly?: boolean;
   instanceId?: string;
 };
-
-const configurations = [
-  "1 BHK",
-  "2 BHK",
-  "3 BHK",
-  "4 BHK",
-  "5+ BHK",
-  "Luxury Villa",
-  "Residential Plot",
-  "Commercial Property",
-  "Not Decided Yet",
-];
-
-const budgets = [
-  "Below ₹50 Lakhs",
-  "₹50 Lakhs - ₹1 Cr",
-  "₹1 Cr - ₹2 Cr",
-  "₹2 Cr - ₹3 Cr",
-  "₹3 Cr - ₹5 Cr",
-  "₹5 Cr - ₹10 Cr",
-  "Above ₹10 Cr",
-  "Flexible Budget",
-];
 
 const inputClass =
   "w-full min-w-0 rounded-lg border border-[#DCE1EB] bg-white min-h-12 px-3 py-3 text-base sm:px-4 sm:text-sm text-[#1D1945] outline-none transition-colors placeholder:text-[#9298A6] focus:border-[#087D23] focus:ring-1 focus:ring-[#087D23]";
@@ -56,6 +34,7 @@ export default function PropertyEnquiryPopup({
   price,
   image,
   builderName,
+  builderLogo,
   manualOnly = false,
   instanceId,
 }: Props) {
@@ -69,9 +48,6 @@ export default function PropertyEnquiryPopup({
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<CountryCode>("IN");
   const [email, setEmail] = useState("");
-  const [configuration, setConfiguration] = useState("");
-  const [budget, setBudget] = useState("");
-  const [consent, setConsent] = useState(false);
 
   const uid = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -205,13 +181,6 @@ export default function PropertyEnquiryPopup({
 
     }
 
-    if (!consent) {
-
-      setError("Please provide contact consent.");
-      return;
-
-    }
-
     submittingRef.current = true;
     setLoading(true);
 
@@ -225,9 +194,9 @@ export default function PropertyEnquiryPopup({
           fullName: cleanName,
           phone: parsedPhone.number,
           email: cleanEmail || null,
-          configuration: configuration || null,
-          budget: budget || null,
-          consent,
+          configuration: null,
+          budget: null,
+          consent: false,
         }),
       });
       const result = await response.json();
@@ -419,18 +388,33 @@ export default function PropertyEnquiryPopup({
 
               <div className="relative z-10">
 
-                {/* OFFICIAL RAON ESTATE LOGO */}
+                {/* SELECTED PROJECT BUILDER LOGO */}
 
-                <div className="mb-3 w-fit rounded-lg bg-white px-2 py-1 sm:mb-6 sm:px-3 sm:py-2 shadow-sm">
+                <div className="mb-3 inline-flex max-w-full items-center justify-center rounded-lg bg-white px-3 py-2 shadow-sm sm:mb-6 sm:px-4 sm:py-3">
 
-                  <Image
-                    src="/raon-logo.webp"
-                    alt="RAON ESTATE"
-                    width={1078}
-                    height={1071}
-                    unoptimized
-                    className="h-10 w-auto object-contain sm:h-16 md:h-24"
-                  />
+                  {builderLogo ? (
+                    <Image
+                      src={builderLogo}
+                      alt={builderName ? `${builderName} logo` : "Developer logo"}
+                      width={240}
+                      height={120}
+                      unoptimized
+                      className="h-12 w-auto max-w-[160px] object-contain sm:h-16 md:h-20 md:max-w-[200px]"
+                    />
+                  ) : builderName ? (
+                    <span className="break-words text-center text-sm font-semibold text-[#1D1945]">
+                      {builderName}
+                    </span>
+                  ) : (
+                    <Image
+                      src="/raon-logo.webp"
+                      alt="RAON ESTATE"
+                      width={1078}
+                      height={1071}
+                      unoptimized
+                      className="h-10 w-auto object-contain sm:h-16 md:h-20"
+                    />
+                  )}
 
                 </div>
 
@@ -649,108 +633,6 @@ export default function PropertyEnquiryPopup({
                     />
 
                   </div>
-
-                  {/* CONFIGURATION AND BUDGET */}
-
-                  <div className="grid min-w-0 grid-cols-1 gap-4 min-[480px]:grid-cols-2">
-
-                    <div>
-
-                      <label
-                        htmlFor={`enquiry-configuration-${uid}`}
-                        className={labelClass}
-                      >
-                        Interested In
-                      </label>
-
-                      <select
-                        id={`enquiry-configuration-${uid}`}
-                        value={configuration}
-                        onChange={(e) =>
-                          setConfiguration(e.target.value)
-                        }
-                        className={inputClass}
-                      >
-
-                        <option value="">
-                          Select property type
-                        </option>
-
-                        {configurations.map((item) => (
-
-                          <option
-                            key={item}
-                            value={item}
-                          >
-                            {item}
-                          </option>
-
-                        ))}
-
-                      </select>
-
-                    </div>
-
-                    <div>
-
-                      <label
-                        htmlFor={`enquiry-budget-${uid}`}
-                        className={labelClass}
-                      >
-                        Preferred Budget
-                      </label>
-
-                      <select
-                        id={`enquiry-budget-${uid}`}
-                        value={budget}
-                        onChange={(e) =>
-                          setBudget(e.target.value)
-                        }
-                        className={inputClass}
-                      >
-
-                        <option value="">
-                          Select budget
-                        </option>
-
-                        {budgets.map((item) => (
-
-                          <option
-                            key={item}
-                            value={item}
-                          >
-                            {item}
-                          </option>
-
-                        ))}
-
-                      </select>
-
-                    </div>
-
-                  </div>
-
-                  {/* CONTACT CONSENT */}
-
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#DCE1EB] bg-[#FAFBFD] p-3">
-
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) =>
-                        setConsent(e.target.checked)
-                      }
-                      required
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#087D23]"
-                    />
-
-                    <span className="text-xs leading-relaxed text-[#687085]">
-                      I agree to be contacted by RAON ESTATE
-                      via phone, email or WhatsApp regarding
-                      this property enquiry.
-                    </span>
-
-                  </label>
 
                   {/* ERROR MESSAGE */}
 

@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     const parsed = parsePhoneNumberFromString(phone, { extract: false });
     if (!parsed?.isValid() || parsed.ext) return reply(false, 400, "Invalid phone number.");
     if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return reply(false, 400, "Invalid email address.");
-    if (message.length > 1000 || body.consent !== true) return reply(false, 400, "Invalid visit details or missing consent.");
+    if (message.length > 1000) return reply(false, 400, "Invalid visit details.");
     const supabase = getSupabaseAdmin();
     const limit = async (key: string, count: number, seconds: number) => {
       const { data, error } = await supabase.rpc("check_brochure_rate_limit", { p_key: key, p_limit: count, p_window_seconds: seconds });
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       city: property.location_city, full_name: fullName,
       phone: parsed.number, email: email || null,
       visit_date: visitDate, visit_time: visitTime,
-      message: message || null, consent: true,
+      message: message || null, consent: false,
     });
     if (error) {
       console.error("Site visit insert failed:", error.code);

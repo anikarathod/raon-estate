@@ -242,13 +242,14 @@ export default async function PropertyDetailPage({
   let builder: {
     id: string;
     name: string;
+    logo_url: string | null;
   } | null = null;
 
   if (property.builder_id) {
     const { data: builderData, error: builderError } =
       await supabase
         .from("builders")
-        .select("id, name")
+        .select("id, name, logo_url")
         .eq("id", property.builder_id)
         .eq("is_active", true)
         .maybeSingle();
@@ -426,6 +427,7 @@ export default async function PropertyDetailPage({
         price={price}
         image={images[0]}
         builderName={builder?.name}
+        builderLogo={builder?.logo_url?.trim() || null}
         delay={2000}
       />
 

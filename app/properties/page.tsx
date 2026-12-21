@@ -227,6 +227,13 @@ export default async function PropertiesPage({
               (builder) =>
                 builder.id === property.builder_id
             )?.name ?? null,
+
+          builder_logo_url: safeLogo(
+            builders.find(
+              (builder) =>
+                builder.id === property.builder_id
+            )?.logo_url ?? null
+          ),
         }))
       );
 

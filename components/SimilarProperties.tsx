@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import PropertyCard from "@/components/PropertyCard";
@@ -9,6 +8,18 @@ type SimilarPropertiesProps = {
   category?: string | null;
   limit?: number;
 };
+
+function safeLogo(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export default async function SimilarProperties({
   propertyId,
@@ -98,10 +109,13 @@ export default async function SimilarProperties({
   );
 
   // ========================================
-  // FETCH BUILDER NAMES
+  // FETCH BUILDER NAMES AND LOGOS
   // ========================================
 
-  const builderMap = new Map<string, string>();
+  const builderMap = new Map<
+    string,
+    { name: string; logo_url: string | null }
+  >();
 
   if (builderIds.length > 0) {
     try {
@@ -110,7 +124,7 @@ export default async function SimilarProperties({
         error: builderError,
       } = await supabase
         .from("builders")
-        .select("id, name")
+        .select("id, name, logo_url")
         .in("id", builderIds)
         .eq("is_active", true);
 
@@ -124,7 +138,10 @@ export default async function SimilarProperties({
           if (builder.id && builder.name?.trim()) {
             builderMap.set(
               builder.id,
-              builder.name.trim()
+              {
+                name: builder.name.trim(),
+                logo_url: safeLogo(builder.logo_url),
+              }
             );
           }
         }
@@ -146,7 +163,11 @@ export default async function SimilarProperties({
       ...property,
 
       builder_name:
-        builderMap.get(property.builder_id) ||
+        builderMap.get(property.builder_id ?? "")?.name ??
+        null,
+
+      builder_logo_url:
+        builderMap.get(property.builder_id ?? "")?.logo_url ??
         null,
 
       rera_number:

@@ -25,11 +25,12 @@ export type Property = {
 
   builder_id?: string | null;
   builder_name?: string | null;
+  builder_logo_url?: string | null;
   rera_number?: string | null;
 
   builders?:
-    | { name: string }
-    | { name: string }[]
+    | { name: string; logo_url?: string | null }
+    | { name: string; logo_url?: string | null }[]
     | null;
 };
 
@@ -106,17 +107,22 @@ export default function PropertyCard({
     "Property";
 
   // ========================================
-  // BUILDER NAME
+  // BUILDER DETAILS
   // ========================================
 
   const relatedBuilder = Array.isArray(property.builders)
-    ? property.builders[0]?.name
-    : property.builders?.name;
+    ? property.builders[0]
+    : property.builders;
 
   const builderName =
     property.builder_name?.trim() ||
-    relatedBuilder?.trim() ||
+    relatedBuilder?.name?.trim() ||
     "";
+
+  const builderLogo =
+    relatedBuilder?.logo_url?.trim() ||
+    property.builder_logo_url?.trim() ||
+    null;
 
   // ========================================
   // RERA NUMBER
@@ -294,6 +300,7 @@ export default function PropertyCard({
               price={price}
               image={imageUrl}
               builderName={builderName || undefined}
+              builderLogo={builderLogo}
             />
 
           </div>

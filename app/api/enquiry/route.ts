@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
@@ -138,7 +137,7 @@ export async function POST(req: NextRequest) {
       configuration,
       budget,
       message,
-      consent = true,
+      consent = false,
       source = "RAON ESTATE Website",
     } = body;
 
@@ -219,7 +218,7 @@ export async function POST(req: NextRequest) {
             configuration: configuration || null,
             budget: budget || null,
             message: message?.trim() || null,
-            consent: Boolean(consent),
+            consent: consent === true,
             source,
             status: "new",
             whatsapp_status: "pending",

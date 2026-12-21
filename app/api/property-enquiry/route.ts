@@ -183,13 +183,12 @@ export async function POST(request: NextRequest) {
 
     if (
       configuration.length > 100 ||
-      budget.length > 100 ||
-      body.consent !== true
+      budget.length > 100
     ) {
       return reply(
         false,
         400,
-        "Invalid enquiry details or missing consent."
+        "Invalid enquiry details."
       );
     }
 
@@ -400,7 +399,7 @@ export async function POST(request: NextRequest) {
         email: email || null,
         configuration: configuration || null,
         budget: budget || null,
-        consent: true,
+        consent: false,
         source: "property_popup",
         status: "new",
       });

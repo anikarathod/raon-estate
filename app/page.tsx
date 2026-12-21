@@ -68,27 +68,32 @@ const benefits = [
 // FETCH RECENT PROPERTIES
 // ========================================
 
-// Resolve active builder names without requiring a foreign-key join.
-async function attachBuilderNames<T extends { builder_id?: string | null }>(
+// Resolve active builder names and logos without requiring a foreign-key join.
+async function attachBuilderDetails<T extends { builder_id?: string | null }>(
   properties: T[]
-): Promise<(T & { builder_name: string | null })[]> {
+): Promise<(T & { builder_name: string | null; builder_logo_url: string | null })[]> {
   const ids = Array.from(new Set(properties.flatMap((property) =>
     property.builder_id ? [property.builder_id] : []
   )));
-  const names = new Map<string, string>();
+  const builders = new Map<string, { name: string; logo_url: string | null }>();
 
   if (ids.length > 0) {
     try {
       const { data, error } = await supabase
         .from("builders")
-        .select("id, name")
+        .select("id, name, logo_url")
         .eq("is_active", true)
         .in("id", ids);
       if (error) {
         console.error("Homepage builder lookup:", error.message);
       } else {
         for (const builder of data ?? []) {
-          names.set(builder.id, builder.name);
+          builders.set(builder.id, {
+            name: builder.name,
+            logo_url: typeof builder.logo_url === "string"
+              ? safeImage(builder.logo_url.trim()) || null
+              : null,
+          });
         }
       }
     } catch (error) {
@@ -98,7 +103,8 @@ async function attachBuilderNames<T extends { builder_id?: string | null }>(
 
   return properties.map((property) => ({
     ...property,
-    builder_name: names.get(property.builder_id ?? "") ?? null,
+    builder_name: builders.get(property.builder_id ?? "")?.name ?? null,
+    builder_logo_url: builders.get(property.builder_id ?? "")?.logo_url ?? null,
   }));
 }
 
@@ -134,7 +140,7 @@ async function FeaturedProperties() {
     );
   }
 
-  const properties = await attachBuilderNames(result.data ?? []);
+  const properties = await attachBuilderDetails(result.data ?? []);
 
   if (properties.length === 0) {
     return (
@@ -211,7 +217,7 @@ async function HomepageTrendingProperties() {
     );
   }
 
-  const properties = await attachBuilderNames(
+  const properties = await attachBuilderDetails(
     results.flatMap((result) => result.data ?? [])
   );
 

@@ -151,8 +151,7 @@ export default function SiteVisitForm({
           visitDate,
           visitTime,
           message: message.trim(),
-          // The submit action agrees to contact for this specific booking.
-          consent: true,
+          consent: false,
         }),
       });
       const result = await response.json();

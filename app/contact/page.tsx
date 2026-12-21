@@ -753,14 +753,6 @@ export default function ContactPage() {
 
                 </button>
 
-                <p className="text-center text-xs leading-relaxed text-foreground/50">
-
-                  By submitting this form, you agree to
-                  be contacted by RAON ESTATE regarding
-                  your enquiry.
-
-                </p>
-
               </form>
 
             )}

@@ -420,18 +420,6 @@ export default function LeadForm({
           )}
         </button>
 
-        {/* CONTACT CONSENT NOTE */}
-
-        <p
-          className="
-            px-1 text-center text-[11px]
-            leading-relaxed text-[#1D1945]/60
-          "
-        >
-          By submitting this form, you agree to
-          RAON ESTATE processing your details
-          and contacting you regarding your enquiry.
-        </p>
       </fieldset>
     </form>
   );

@@ -20,6 +20,7 @@ export type TrendingProperty = {
   possession_status?: string | null;
   builder_id?: string | null;
   builder_name?: string | null;
+  builder_logo_url?: string | null;
   rera_number?: string | null;
   builders?: Property["builders"];
   area_sqft?: number | null;
