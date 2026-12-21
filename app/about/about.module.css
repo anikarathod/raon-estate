@@ -1,0 +1,55 @@
+.hero {
+  background-color: #1d1945;
+  background-image:
+    radial-gradient(ellipse at 74% 10%, rgba(255, 255, 255, 0.07), transparent 48%),
+    linear-gradient(115deg, #1d1945 20%, #292451 74%, #1d1945);
+}
+
+.hero::before,
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  width: 31rem;
+  height: 31rem;
+  border: 1px solid rgba(242, 217, 39, 0.12);
+  transform: rotate(35deg);
+}
+
+.hero::before {
+  left: -22rem;
+  top: -7rem;
+  box-shadow: 0 0 0 3rem rgba(242, 217, 39, 0.025), 0 0 0 6rem rgba(242, 217, 39, 0.015);
+}
+
+.hero::after {
+  right: -19rem;
+  bottom: -14rem;
+  box-shadow: 0 0 0 3rem rgba(242, 217, 39, 0.025), 0 0 0 6rem rgba(242, 217, 39, 0.015);
+}
+
+@keyframes heroEnter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes reveal {
+  from { opacity: 0.78; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroContent {
+    animation: heroEnter 700ms ease-out both;
+  }
+
+  /* Progressive enhancement. Unsupported browsers display content normally. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
