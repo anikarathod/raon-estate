@@ -67,6 +67,7 @@ export default function TrendingProperties({ properties }: Props) {
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   const lastInteraction = useRef(0);
   const touching = useRef(false);
@@ -100,7 +101,7 @@ export default function TrendingProperties({ properties }: Props) {
 
   // Automatic gallery scrolling.
   useEffect(() => {
-    if (hovered || focused || filteredProperties.length < 2) {
+    if (paused || hovered || focused || filteredProperties.length < 2) {
       return;
     }
 
@@ -131,21 +132,21 @@ export default function TrendingProperties({ properties }: Props) {
     }, 6000);
 
     return () => window.clearInterval(interval);
-  }, [hovered, focused, activeCity, filteredProperties.length]);
+  }, [paused, hovered, focused, activeCity, filteredProperties.length]);
 
   return (
     <section
       id="trending-properties"
-      className="border-y border-border-main bg-background px-3 py-10 min-[375px]:px-4 sm:px-8 sm:py-16 lg:py-24"
+      className="border-y border-border-main bg-background px-3 py-7 min-[375px]:px-4 sm:px-8 sm:py-16 lg:py-24"
     >
       <div className="mx-auto w-full min-w-0 max-w-[1600px]">
         {/* SECTION HEADING */}
-        <div className="mb-6 text-center sm:mb-10">
-          <h2 className="font-serif text-3xl font-bold min-[375px]:text-4xl text-foreground sm:text-5xl">
+        <div className="mb-4 text-center sm:mb-10">
+          <h2 className="font-serif text-2xl font-bold min-[375px]:text-3xl text-foreground sm:text-5xl">
             Trending Properties
           </h2>
 
-          <div className="mx-auto my-5 flex h-1 w-24 overflow-hidden rounded-full">
+          <div className="mx-auto my-3 flex h-1 w-16 sm:my-5 sm:w-24 overflow-hidden rounded-full">
             <span className="w-1/4 bg-[#FF0808]" />
             <span className="w-2/4 bg-[#12B51C]" />
             <span className="w-1/4 bg-[#F2D927]" />
@@ -157,14 +158,14 @@ export default function TrendingProperties({ properties }: Props) {
         </div>
 
         {/* CITY FILTER BUTTONS */}
-        <div className="mb-6 grid grid-cols-3 gap-1.5 sm:mb-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
+        <div className="mb-3 grid grid-cols-3 gap-1.5 sm:mb-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
           {cities.map((city) => (
             <button
               key={city.value}
               type="button"
               aria-pressed={activeCity === city.value}
               onClick={() => setActiveCity(city.value)}
-              className={`min-h-11 min-w-0 rounded-full border px-1 py-3 text-xs min-[375px]:text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
+              className={`min-h-11 min-w-0 rounded-lg border px-1 py-2 text-xs sm:rounded-full sm:py-3 min-[375px]:text-sm font-semibold transition-all sm:min-w-[145px] sm:px-8 ${
                 activeCity === city.value
                   ? "border-[#087D23] bg-[#087D23] text-white shadow-lg"
                   : "border-border-main bg-card text-foreground hover:border-[#087D23] hover:text-[#087D23]"
@@ -177,6 +178,24 @@ export default function TrendingProperties({ properties }: Props) {
 
         {filteredProperties.length > 0 ? (
           <>
+            {filteredProperties.length > 1 && (
+              <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 sm:justify-end">
+                <p className="text-xs text-muted sm:hidden">Swipe to explore →</p>
+                <button
+                  type="button"
+                  aria-pressed={paused}
+                  aria-label="Pause automatic property scrolling"
+                  onClick={() => setPaused((value) => !value)}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-main bg-card px-3 text-xs font-medium text-foreground hover:border-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
+                    {paused ? <path d="m8 5 12 7-12 7Z" /> : <><path d="M9 5v14" /><path d="M15 5v14" /></>}
+                  </svg>
+                  {paused ? "Resume" : "Pause"}
+                </button>
+              </div>
+            )}
+
             {/* GALLERY */}
             <div
               onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
@@ -190,8 +209,8 @@ export default function TrendingProperties({ properties }: Props) {
             >
               <div
                 ref={galleryRef}
-                className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:gap-6 sm:pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
-                onTouchStart={() => { touching.current = true; lastInteraction.current = Date.now(); }}
+                className="flex min-w-0 snap-x snap-proximity gap-2.5 overflow-x-auto overscroll-x-contain pb-2 sm:gap-6 sm:pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
+                onTouchStart={() => { touching.current = true; dragRef.current.moved = false; lastInteraction.current = Date.now(); }}
                 onTouchEnd={() => { touching.current = false; lastInteraction.current = Date.now(); }}
                 onTouchCancel={() => { touching.current = false; lastInteraction.current = Date.now(); }}
                 onPointerDown={(event) => {
@@ -248,7 +267,7 @@ export default function TrendingProperties({ properties }: Props) {
                 {filteredProperties.map((property) => (
                   <div
                     key={property.id}
-                    className="relative flex w-[92%] min-w-0 shrink-0 snap-start flex-col min-[375px]:w-[88%] sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)]"
+                    className={`relative flex min-w-0 shrink-0 snap-start flex-col sm:max-w-none sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)] ${filteredProperties.length === 1 ? "w-full max-w-[360px]" : "w-[82%] max-w-[320px]"}`}
                   >
                     <div className="flex min-w-0 flex-1">
                       <PropertyCard
@@ -270,19 +289,17 @@ export default function TrendingProperties({ properties }: Props) {
                 ))}
               </div>
 
-              <p className="mt-1 text-center text-xs text-muted sm:hidden">Swipe to explore more properties</p>
-
 
             </div>
           </>
         ) : (
           /* EMPTY STATE */
-          <div className="rounded-2xl border border-border-main bg-card px-4 py-10 text-center sm:px-6 sm:py-16">
-            <h3 className="mb-3 font-serif text-2xl font-semibold text-foreground">
+          <div className="rounded-2xl border border-border-main bg-card px-4 py-6 text-center sm:px-6 sm:py-16">
+            <h3 className="mb-2 font-serif text-xl font-semibold sm:mb-3 sm:text-2xl text-foreground">
               More Properties Coming Soon
             </h3>
 
-            <p className="mb-6 text-sm text-muted">
+            <p className="mb-3 text-sm text-muted sm:mb-6">
               Explore available properties or contact our team for upcoming
               projects.
             </p>
@@ -297,10 +314,10 @@ export default function TrendingProperties({ properties }: Props) {
         )}
 
         {/* VIEW ALL PROPERTIES */}
-        <div className="mt-7 text-center sm:mt-10">
+        <div className="mt-4 text-center sm:mt-10">
           <Link
             href={`/properties?city=${encodeURIComponent(activeCity)}`}
-            className="inline-flex min-h-11 w-full max-w-xs items-center justify-center gap-3 rounded-lg sm:w-auto bg-[#1D1945] px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#087D23]"
+            className="inline-flex min-h-11 w-full max-w-xs items-center justify-center gap-3 rounded-lg sm:w-auto bg-[#1D1945] px-5 py-3 text-sm font-semibold text-white sm:px-8 sm:py-4 transition-colors hover:bg-[#087D23]"
           >
             View All Properties
             <span aria-hidden="true">→</span>

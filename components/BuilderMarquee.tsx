@@ -50,12 +50,12 @@ function canOptimiseLogo(value: string): boolean {
 function BuilderLogo({ name, url, scale }: { name: string; url: string | null; scale: number }) {
   const [failed, setFailed] = useState(false);
   const size = `${scale / 2}%`;
-  const mobileWidth = Math.ceil(156 * scale / 200);
+  const mobileWidth = Math.ceil(120 * scale / 200);
   const desktopWidth = Math.ceil(216 * scale / 200);
   const sizes = `(max-width: 639px) ${mobileWidth}px, ${desktopWidth}px`;
 
   return (
-    <div className="flex h-[104px] w-full max-w-[216px] items-center justify-center sm:h-[120px]">
+    <div className="flex h-[64px] w-full max-w-[216px] items-center justify-center sm:h-[120px]">
       {url && !failed ? (
         <div className="relative transition-transform duration-300 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105"
           style={{ width: size, height: size }}>
@@ -70,7 +70,7 @@ function BuilderLogo({ name, url, scale }: { name: string; url: string | null; s
             onError={() => setFailed(true)} />
         </div>
       ) : (
-        <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F7F4ED] font-serif text-2xl font-semibold text-[#1D1945]">
+        <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F4ED] font-serif text-lg sm:h-14 sm:w-14 sm:text-2xl font-semibold text-[#1D1945]">
           {name.charAt(0).toUpperCase()}
         </span>
       )}
@@ -84,6 +84,8 @@ export default function BuilderMarquee({
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  const [paused, setPaused] = useState(false);
+  const userPaused = useRef(false);
   const isDragging = useRef(false);
   const isHovering = useRef(false);
   const isTouching = useRef(false);
@@ -109,6 +111,7 @@ export default function BuilderMarquee({
   );
 
   const builderKey = JSON.stringify(uniqueBuilders);
+  const canLoop = uniqueBuilders.length > 1;
 
   // ========================================
   // AUTOMATIC CONTINUOUS SCROLLING
@@ -117,7 +120,7 @@ export default function BuilderMarquee({
   useEffect(() => {
     const viewport = viewportRef.current;
     const list = listRef.current;
-    if (!viewport || !list) return;
+    if (!viewport || !list || !canLoop) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let animationFrame = 0;
@@ -147,7 +150,7 @@ export default function BuilderMarquee({
     }
 
     function isPaused() {
-      return !inView ||
+      return userPaused.current || !inView ||
         document.hidden ||
         reducedMotion.matches ||
         isDragging.current ||
@@ -239,7 +242,7 @@ export default function BuilderMarquee({
       clearResumeTimer();
       syncAnimationRef.current = () => {};
     };
-  }, [builderKey]);
+  }, [builderKey, canLoop]);
 
   // ========================================
   // INFINITE SCROLL NORMALIZATION
@@ -249,7 +252,7 @@ export default function BuilderMarquee({
     const viewport = viewportRef.current;
     const list = listRef.current;
 
-    if (!viewport || !list) return;
+    if (!viewport || !list || !canLoop) return;
 
     const width = trackWidth.current || list.offsetWidth;
 
@@ -372,7 +375,7 @@ export default function BuilderMarquee({
   function renderBuilders(copy: number) {
     return uniqueBuilders.map((builder, index) => (
       <li key={`${copy}-${index}-${builder.name}`}
-        className="w-[180px] shrink-0 sm:w-[240px]">
+        className="w-[136px] shrink-0 sm:w-[240px]">
         <Link
           href={`/properties?builder=${encodeURIComponent(builder.name)}`}
           prefetch={false}
@@ -380,11 +383,11 @@ export default function BuilderMarquee({
           title={builder.name}
           tabIndex={copy === 1 ? 0 : -1}
           draggable={false}
-          className="group flex h-full w-full cursor-grab select-none flex-col items-center justify-start gap-2 px-3 py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing"
+          className="group flex h-full w-full cursor-grab select-none flex-col items-center justify-start gap-1 rounded-lg border border-[#E5DFD3] bg-white px-2 py-1.5 text-center sm:gap-2 sm:rounded-none sm:border-0 sm:px-3 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#087D23] active:cursor-grabbing"
         >
           <BuilderLogo key={builder.logo_url ?? "no-logo"} name={builder.name} url={builder.logo_url} scale={builder.logo_scale} />
-          <div className="flex min-h-[54px] w-full flex-col items-center justify-start gap-2">
-            <span className="w-full break-words text-sm font-semibold leading-snug text-[#1D1945] transition-colors group-hover:text-[#087D23] group-focus-visible:text-[#087D23] sm:text-base">
+          <div className="flex min-h-[32px] w-full flex-col items-center justify-start gap-1 sm:min-h-[54px] sm:gap-2">
+            <span className="w-full [overflow-wrap:anywhere] text-xs font-semibold leading-snug text-[#1D1945] transition-colors group-hover:text-[#087D23] group-focus-visible:text-[#087D23] sm:text-base">
               {builder.name}
             </span>
             <span aria-hidden="true" className="h-0.5 w-10 origin-center scale-x-0 rounded-full bg-[#087D23] transition-transform duration-300 group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none" />
@@ -395,8 +398,8 @@ export default function BuilderMarquee({
   }
 
   return (
-    <section aria-label="Leading builders and developers" className="relative w-full overflow-hidden bg-white py-9 sm:py-12">
-      <div className="mx-auto mb-5 max-w-7xl px-4 text-center sm:mb-7">
+    <section aria-label="Leading builders and developers" className="relative w-full overflow-hidden bg-white py-5 sm:py-12">
+      <div className="mx-auto mb-2 max-w-7xl px-4 text-center sm:mb-7">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#657184] sm:text-sm">
           Our Developer Network
         </h2>
@@ -406,7 +409,7 @@ export default function BuilderMarquee({
 
         <div
           ref={viewportRef}
-          className="w-full cursor-grab select-none overflow-x-auto overflow-y-hidden py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="w-full cursor-grab select-none overflow-x-auto overflow-y-hidden py-2 sm:py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{
             scrollBehavior: "auto",
             touchAction: "pan-x pan-y pinch-zoom",
@@ -497,26 +500,30 @@ export default function BuilderMarquee({
 
           <div className="flex w-max">
 
+            {canLoop && (
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-2.5 pr-2.5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(0)}
             </ul>
+            )}
 
             <ul
               ref={listRef}
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-2.5 pr-2.5 sm:gap-10 sm:pr-10"
             >
               {renderBuilders(1)}
             </ul>
 
+            {canLoop && (
             <ul
-              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-5 pr-5 sm:gap-10 sm:pr-10"
+              className="flex min-w-[100vw] shrink-0 list-none items-stretch justify-around gap-2.5 pr-2.5 sm:gap-10 sm:pr-10"
               aria-hidden="true"
             >
               {renderBuilders(2)}
             </ul>
+            )}
 
           </div>
 
@@ -536,9 +543,32 @@ export default function BuilderMarquee({
 
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 text-center">
-        <p className="hidden text-xs text-[#657184] sm:block">Drag to explore</p>
-        <p className="text-xs text-[#657184] sm:hidden">Swipe to explore</p>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-3 text-center sm:mt-4 sm:gap-x-6 sm:px-4">
+        {canLoop && (
+          <>
+            <p className="hidden text-xs text-[#657184] sm:block">Drag to explore</p>
+            <p className="text-xs text-[#657184] sm:hidden">Swipe to explore</p>
+          </>
+        )}
+        {canLoop && (
+        <button
+          type="button"
+          aria-pressed={paused}
+          aria-label="Pause automatic builder scrolling"
+          onClick={() => {
+            const next = !paused;
+            userPaused.current = next;
+            setPaused(next);
+            syncAnimationRef.current();
+          }}
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#657184] hover:text-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
+            {paused ? <path d="m8 5 12 7-12 7Z" /> : <><path d="M9 5v14" /><path d="M15 5v14" /></>}
+          </svg>
+          {paused ? "Resume" : "Pause"}
+        </button>
+        )}
         <Link href="/builders" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#087D23] hover:underline focus-visible:outline-2 focus-visible:outline-[#087D23]">
           View All Developers <span aria-hidden="true">→</span>
         </Link>

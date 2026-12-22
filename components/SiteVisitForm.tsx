@@ -24,10 +24,10 @@ const timeSlots = [
 ];
 
 const inputClass =
-  "block min-h-12 w-full min-w-0 max-w-full rounded-xl border border-[#E5DFD3] bg-white px-3 py-3 text-base text-[#1D1945] sm:px-4 sm:text-sm outline-none transition placeholder:text-[#9296A0] focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
+  "block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-[#E5DFD3] bg-white px-3 py-2 text-base text-[#1D1945] sm:min-h-12 sm:rounded-xl sm:px-4 sm:py-3 sm:text-sm outline-none transition placeholder:text-[#9296A0] focus:border-[#087D23] focus:ring-2 focus:ring-[#087D23]/10";
 
 const labelClass =
-  "mb-2 block text-sm font-semibold text-[#1D1945]";
+  "mb-1 block text-xs font-semibold text-[#1D1945] sm:mb-2 sm:text-sm";
 
 function getToday() {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -49,6 +49,8 @@ export default function SiteVisitForm({
 }: Props) {
 
   const phoneId = useId();
+  const optionalId = useId();
+  const [showOptional, setShowOptional] = useState(false);
 
   const [name, setName] = useState("");
   const [country, setCountry] =
@@ -65,6 +67,8 @@ export default function SiteVisitForm({
   const [error, setError] = useState("");
 
   const submittingRef = useRef(false);
+  const hasOptionalDetails = Boolean(email || message);
+  const optionalVisible = showOptional || hasOptionalDetails;
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
@@ -184,22 +188,23 @@ export default function SiteVisitForm({
   return (
     <section
       id="site-visit"
-      className="scroll-mt-24 w-full min-w-0 overflow-hidden sm:scroll-mt-32 rounded-2xl border border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
+      style={{ padding: 0 }}
+      className="scroll-mt-28 w-full min-w-0 overflow-hidden rounded-xl border border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm sm:scroll-mt-32 sm:rounded-2xl"
     >
 
       {/* HEADER */}
 
-      <div className="bg-[#1D1945] p-4 text-white sm:p-7 lg:p-9">
+      <div className="bg-[#1D1945] p-3.5 text-white sm:p-7 lg:p-9">
 
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#F2D927]">
+        <p className="mb-3 hidden text-xs font-semibold uppercase tracking-[0.25em] text-[#F2D927] sm:block">
           Experience It Yourself
         </p>
 
-        <h2 className="mb-3 font-serif text-2xl text-white sm:text-4xl">
+        <h2 className="mb-1.5 font-serif text-xl font-semibold text-white sm:mb-3 sm:text-4xl sm:font-normal">
           Book a Site Visit
         </h2>
 
-        <p className="text-sm leading-relaxed text-white/75">
+        <p className="text-xs leading-relaxed text-white/75 sm:text-sm">
           Schedule a personalised visit to{" "}
           <span className="font-medium text-white [overflow-wrap:anywhere]">
             {propertyName}
@@ -222,7 +227,7 @@ export default function SiteVisitForm({
 
       {/* FORM CONTAINER */}
 
-      <div className="min-w-0 bg-[#F7F4ED] p-4 sm:p-6 lg:p-9">
+      <div className="min-w-0 bg-[#F7F4ED] p-3.5 sm:p-6 lg:p-9">
 
         {success ? (
 
@@ -230,14 +235,14 @@ export default function SiteVisitForm({
 
           <div
             role="status"
-            className="py-6 text-center sm:py-10"
+            className="py-3 text-center sm:py-10"
           >
 
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#087D23]/10 text-3xl text-[#087D23]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#087D23]/10 text-2xl text-[#087D23] sm:mb-5 sm:h-16 sm:w-16 sm:text-3xl">
               ✓
             </div>
 
-            <h3 className="mb-4 font-serif text-2xl text-[#1D1945] sm:text-3xl">
+            <h3 className="mb-2 font-serif text-xl text-[#1D1945] sm:mb-4 sm:text-3xl">
               Thank You! Request Received!
             </h3>
 
@@ -246,7 +251,7 @@ export default function SiteVisitForm({
               your preferred site visit date and time.
             </p>
 
-            <div className="mt-6 rounded-xl border border-[#E5DFD3] bg-white p-3 sm:p-4">
+            <div className="mt-3 rounded-xl border border-[#E5DFD3] bg-white p-3 sm:mt-6 sm:p-4">
 
               <p className="text-xs font-semibold uppercase tracking-wider text-[#087D23]">
                 Your Preferred Visit
@@ -270,17 +275,17 @@ export default function SiteVisitForm({
 
           <form
             onSubmit={handleSubmit}
-            className="min-w-0 space-y-4 sm:space-y-5"
+            className="min-w-0 space-y-3 sm:space-y-5"
           >
 
             <fieldset
               disabled={loading}
-              className="min-w-0 space-y-4 sm:space-y-5"
+              className="min-w-0 space-y-3 sm:space-y-5"
             >
 
               {/* NAME AND MOBILE NUMBER */}
 
-              <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+              <div className="grid min-w-0 items-start gap-3 sm:gap-4 lg:grid-cols-2">
 
                 <label className="block min-w-0">
 
@@ -330,34 +335,9 @@ export default function SiteVisitForm({
 
               </div>
 
-              {/* EMAIL ADDRESS */}
-
-              <label className="block min-w-0">
-
-                <span className={labelClass}>
-                  Email Address{" "}
-                  <span className="font-normal text-[#687085]">
-                    (Optional)
-                  </span>
-                </span>
-
-                <input
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) =>
-                    setEmail(e.target.value)
-                  }
-                  placeholder="Your email address"
-                  maxLength={254}
-                  className={inputClass}
-                />
-
-              </label>
-
               {/* VISIT DATE AND TIME */}
 
-              <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+              <div className="grid min-w-0 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
 
                 <label className="block min-w-0">
 
@@ -413,22 +393,62 @@ export default function SiteVisitForm({
 
               </div>
 
-              {/* ADDITIONAL REQUIREMENTS */}
+              {/* Optional fields are collapsed only on mobile, until opened. */}
+              {!hasOptionalDetails && (
+                <button
+                  type="button"
+                  aria-expanded={optionalVisible}
+                  aria-controls={optionalId}
+                  onClick={() => setShowOptional(value => !value)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-[#E5DFD3] bg-white px-3 py-2 text-left text-xs font-semibold text-[#087D23] sm:hidden"
+                >
+                  <span>{optionalVisible ? "Hide optional details" : "Add email or special requirements (optional)"}</span>
+                  <span aria-hidden="true" className="text-base">{optionalVisible ? "−" : "+"}</span>
+                </button>
+              )}
+
+              <div id={optionalId} className={`min-w-0 space-y-3 sm:block sm:space-y-5 ${optionalVisible ? "block" : "hidden"}`}>
+                {/* EMAIL ADDRESS */}
 
               <label className="block min-w-0">
 
                 <span className={labelClass}>
-                  Additional Requirements
+                  Email Address{" "}
+                  <span className="font-normal text-[#687085]">
+                    (Optional)
+                  </span>
+                </span>
+
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) =>
+                    setEmail(e.target.value)
+                  }
+                  placeholder="Your email address"
+                  maxLength={254}
+                  className={inputClass}
+                />
+
+              </label>
+
+                {/* ADDITIONAL REQUIREMENTS */}
+
+              <label className="block min-w-0">
+
+                <span className={labelClass}>
+                  Additional Requirements (Optional)
                 </span>
 
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={message}
                   onChange={(e) =>
                     setMessage(e.target.value)
                   }
                   maxLength={1000}
-                  placeholder="Tell us about your requirements..."
+                  placeholder="Any special requirements?"
                   className={`${inputClass} resize-y`}
                 />
 
@@ -437,6 +457,7 @@ export default function SiteVisitForm({
                 </span>
 
               </label>
+              </div>
 
             </fieldset>
 
@@ -446,7 +467,7 @@ export default function SiteVisitForm({
 
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 sm:p-3 sm:text-sm"
               >
                 {error}
               </p>
@@ -458,7 +479,7 @@ export default function SiteVisitForm({
             <button
               type="submit"
               disabled={loading}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#087D23] px-3 py-3 sm:px-6 sm:py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#087D23] px-3 py-2.5 text-sm sm:min-h-[52px] sm:rounded-xl sm:px-6 sm:py-4 font-semibold text-white shadow-sm transition hover:bg-[#06651C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] disabled:cursor-not-allowed disabled:opacity-60"
             >
 
               {loading ? (
@@ -526,3 +547,4 @@ export default function SiteVisitForm({
     </section>
   );
 }
+

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -74,6 +74,46 @@ const socialLinks = [
   },
 ];
 
+function FooterSection({
+  title,
+  children,
+  className = "",
+  defaultOpen = false,
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
+
+  return (
+    <div className={`min-w-0 border-t border-white/15 sm:border-0 ${className}`}>
+      <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-white sm:tracking-[0.18em] sm:text-[#1D1945]">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen(value => !value)}
+          className="flex min-h-12 w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-[#E2C58F] sm:hidden"
+        >
+          {title}
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4 shrink-0 text-[#E2C58F]">
+            <path d="M5 12h14" />
+            {!open && <path d="M12 5v14" />}
+          </svg>
+        </button>
+        <span className="hidden sm:inline">{title}</span>
+      </h3>
+      <div className="hidden h-px w-8 bg-[#087D23]/50 sm:mb-6 sm:mt-4 sm:block" />
+      <div id={contentId} className={`${open ? "block" : "hidden"} pb-3 sm:block sm:pb-0`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
@@ -135,25 +175,26 @@ export default function Footer() {
   }, [activeSocial]);
 
   return (
-    <footer className="border-t border-[#DCE1EB] bg-white text-[#1D1945]">
+    <footer className="border-t border-[#DCE1EB] bg-[#1D1945] text-white sm:bg-white sm:text-[#1D1945]">
       <div aria-hidden="true" className="flex h-1 w-full"><span className="w-1/4 bg-[#FF0808]"/><span className="w-2/4 bg-[#12B51C]"/><span className="w-1/4 bg-[#F2D927]"/></div>
 
-      <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-8 sm:pt-12 lg:px-12 lg:pt-20">
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-5 sm:px-8 sm:pb-6 sm:pt-12 lg:px-12 lg:pt-20">
 
         {/* MAIN FOOTER GRID */}
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:gap-10">
+        <div className="grid grid-cols-1 gap-y-0 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:gap-10">
 
           {/* ========================================
               BRAND AND ORIGINAL OFFICIAL LOGO
           ======================================== */}
 
-          <div className="col-span-2 min-w-0 lg:col-span-1">
+          <div className="min-w-0 pb-4 sm:col-span-2 sm:pb-0 lg:col-span-1">
+            <div className="flex items-center gap-3 sm:block">
 
             <Link
               href="/"
               aria-label="RAON ESTATE Home"
-              className="inline-flex items-center justify-center overflow-hidden rounded-xl bg-white px-0 py-1 sm:px-5 sm:py-2"
+              className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white px-1 py-1 sm:rounded-xl sm:px-5 sm:py-2"
             >
 
               <Image
@@ -161,30 +202,31 @@ export default function Footer() {
                 alt="RAON ESTATE Official Logo"
                 width={400}
                 height={397}
-                sizes="(max-width: 639px) 91px, 121px"
+                sizes="(max-width: 639px) 65px, 121px"
                 quality={85}
                 loading="lazy"
-                className="h-[90px] w-auto object-contain sm:h-[120px]"
+                className="h-16 w-auto object-contain sm:h-[120px]"
               />
 
             </Link>
 
-            <div className="mb-3 mt-3 h-px sm:mb-5 sm:mt-6 w-12 bg-[#087D23]" />
+            <div className="hidden h-px w-12 bg-[#087D23] sm:mb-5 sm:mt-6 sm:block" />
 
-            <p className="max-w-sm text-sm leading-6 sm:leading-7 text-[#41465A]">
+            <p className="max-w-sm text-xs leading-relaxed text-white/80 sm:text-sm sm:leading-7 sm:text-[#41465A]">
               Your trusted real estate partner. Discover exceptional
               properties and premium homes across Hyderabad, Goa
               and Bangalore.
             </p>
+            </div>
 
-            <p className="mt-4 text-xs font-medium uppercase tracking-[0.15em] text-[#1D1945]">
+            <p className="mt-3 text-center text-[10px] font-medium uppercase tracking-[0.15em] text-[#E2C58F] sm:mt-4 sm:text-left sm:text-xs sm:text-[#1D1945]">
               A Dream Home With Us For You
             </p>
 
             {/* SOCIAL MEDIA */}
 
-            <div ref={socialRef} className="relative mt-4 sm:mt-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#1D1945]">Follow Us</p>
+            <div ref={socialRef} className="relative mt-3 sm:mt-6">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#E2C58F] sm:mb-3 sm:text-[#1D1945]">Follow Us</p>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 {socialAccounts.map((social) => (
                   <button key={social.name} type="button"
@@ -196,7 +238,7 @@ export default function Footer() {
                       setAccountsRequested(true);
                       setActiveSocial((current) => current === social.name ? null : social.name);
                     }}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-[#087D23] ${activeSocial === social.name ? "border-[#087D23] bg-[#087D23] text-white" : "border-[#DCE1EB] text-[#1D1945] hover:bg-[#087D23] hover:text-white"}`}>
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-[#087D23] ${activeSocial === social.name ? "border-[#087D23] bg-[#087D23] text-white" : "border-white/30 text-white hover:bg-[#087D23] hover:text-white sm:border-[#DCE1EB] sm:text-[#1D1945] sm:hover:text-white"}`}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{social.icon}</svg>
                   </button>
                 ))}
@@ -239,7 +281,7 @@ export default function Footer() {
                   }
                   aria-label={social.name}
                   title={social.name}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DCE1EB] text-[#1D1945] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:bg-[#087D23] hover:text-white"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 text-white sm:border-[#DCE1EB] sm:text-[#1D1945] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:bg-[#087D23] hover:text-white sm:hover:text-white"
                 >
 
                   <svg
@@ -270,15 +312,9 @@ export default function Footer() {
               QUICK LINKS
           ======================================== */}
 
-          <div className="min-w-0">
+          <FooterSection title="Quick Links" className="col-span-1 sm:col-span-1">
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
-              Quick Links
-            </h3>
-
-            <div className="mb-3 mt-2 h-px sm:mb-6 sm:mt-4 w-8 bg-[#087D23]/50" />
-
-            <ul className="space-y-1 sm:space-y-4">
+            <ul className="space-y-0 sm:space-y-4">
 
               {quickLinks.map((link) => (
 
@@ -287,7 +323,7 @@ export default function Footer() {
                   <Link
                     href={link.href}
                     prefetch={false}
-                    className="group inline-flex min-h-10 items-center gap-1.5 sm:gap-2 text-sm text-[#41465A] transition-colors duration-300 hover:text-[#087D23]"
+                    className="group inline-flex min-h-11 items-center sm:min-h-10 gap-1.5 sm:gap-2 text-sm text-white/85 sm:text-[#41465A] transition-colors duration-300 hover:text-[#E2C58F] sm:hover:text-[#087D23]"
                   >
 
                     <svg
@@ -317,21 +353,15 @@ export default function Footer() {
 
             </ul>
 
-          </div>
+          </FooterSection>
 
           {/* ========================================
               EXPLORE LOCATIONS
           ======================================== */}
 
-          <div className="min-w-0">
+          <FooterSection title="Explore Locations" className="col-span-1 sm:col-span-1">
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
-              Explore Locations
-            </h3>
-
-            <div className="mb-3 mt-2 h-px sm:mb-6 sm:mt-4 w-8 bg-[#087D23]/50" />
-
-            <ul className="space-y-2 sm:space-y-5">
+            <ul className="space-y-0 sm:space-y-5">
 
               {locations.map((location) => (
 
@@ -342,7 +372,7 @@ export default function Footer() {
                       location.value
                     )}`}
                     prefetch={false}
-                    className="group flex min-h-10 items-center gap-2 sm:gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
+                    className="group flex min-h-11 items-center sm:min-h-10 gap-2 sm:gap-3 text-sm text-white/85 sm:text-[#41465A] transition-colors hover:text-[#E2C58F] sm:hover:text-[#087D23]"
                   >
 
                     <svg
@@ -354,7 +384,7 @@ export default function Footer() {
                       strokeWidth="1.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="shrink-0 text-[#1D1945]"
+                      className="shrink-0 text-[#E2C58F] sm:text-[#1D1945]"
                       aria-hidden="true"
                     >
 
@@ -377,7 +407,7 @@ export default function Footer() {
             <Link
               href="/properties"
               prefetch={false}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 sm:mt-7 text-xs font-medium uppercase tracking-wider text-[#1D1945] hover:underline"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 sm:mt-7 text-xs font-medium uppercase tracking-wider text-[#E2C58F] hover:underline sm:text-[#1D1945]"
             >
 
               View All Properties
@@ -386,27 +416,21 @@ export default function Footer() {
 
             </Link>
 
-          </div>
+          </FooterSection>
 
           {/* ========================================
               CONTACT INFORMATION
           ======================================== */}
 
-          <div className="col-span-2 min-w-0 lg:col-span-1">
+          <FooterSection title="Get In Touch" className="sm:col-span-2 lg:col-span-1" defaultOpen>
 
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#1D1945]">
-              Get In Touch
-            </h3>
-
-            <div className="mb-3 mt-2 h-px sm:mb-6 sm:mt-4 w-8 bg-[#087D23]/50" />
-
-            <div className="space-y-2 sm:space-y-5">
+            <div className="space-y-0 sm:space-y-5">
 
               {/* PHONE */}
 
               <a
                 href="tel:+916305370324"
-                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
+                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-white/85 sm:text-[#41465A] transition-colors hover:text-[#E2C58F] sm:hover:text-[#087D23]"
               >
 
                 <svg
@@ -418,7 +442,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#1D1945]"
+                  className="shrink-0 text-[#E2C58F] sm:text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -434,7 +458,7 @@ export default function Footer() {
 
               <a
                 href="mailto:raonestate@gmail.com"
-                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
+                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-white/85 sm:text-[#41465A] transition-colors hover:text-[#E2C58F] sm:hover:text-[#087D23]"
               >
 
                 <svg
@@ -446,7 +470,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#1D1945]"
+                  className="shrink-0 text-[#E2C58F] sm:text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -466,7 +490,7 @@ export default function Footer() {
 
               <Link
                 href="/"
-                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-[#41465A] transition-colors hover:text-[#087D23]"
+                className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-white/85 sm:text-[#41465A] transition-colors hover:text-[#E2C58F] sm:hover:text-[#087D23]"
               >
 
                 <svg
@@ -478,7 +502,7 @@ export default function Footer() {
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="shrink-0 text-[#1D1945]"
+                  className="shrink-0 text-[#E2C58F] sm:text-[#1D1945]"
                   aria-hidden="true"
                 >
 
@@ -499,7 +523,7 @@ export default function Footer() {
             <Link
               href="/contact"
               prefetch={false}
-              className="mt-4 inline-flex min-h-12 sm:mt-7 w-full items-center justify-center gap-3 rounded-lg bg-[#087D23] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-all duration-300 hover:bg-[#06651C]"
+              className="mt-2 inline-flex min-h-11 sm:mt-7 sm:min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#087D23] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-all duration-300 hover:bg-[#06651C]"
             >
 
               Connect With Us
@@ -508,7 +532,7 @@ export default function Footer() {
 
             </Link>
 
-          </div>
+          </FooterSection>
 
         </div>
 
@@ -516,17 +540,17 @@ export default function Footer() {
             BOTTOM FOOTER
         ======================================== */}
 
-        <div className="mt-8 border-t border-[#DCE1EB] pt-5 sm:mt-16 sm:pt-7">
+        <div className="mt-2 border-t border-white/20 pt-4 sm:mt-16 sm:border-[#DCE1EB] sm:pt-7">
 
           <div className="flex flex-col items-center justify-between gap-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center sm:flex-row sm:pb-4 sm:text-left">
 
-            <p className="text-xs leading-relaxed text-[#41465A]">
+            <p className="text-xs leading-relaxed text-white/75 sm:text-[#41465A]">
 
               © {currentYear} RAON ESTATE. All rights reserved.
 
             </p>
 
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#1D1945]">
+            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#E2C58F] sm:text-[#1D1945]">
 
               Hyderabad <span className="mx-1">·</span>
               Goa <span className="mx-1">·</span>

@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-import PropertiesLoading from "./loading";
 import Image from "next/image";
 import Link from "next/link";
 import { Globe, MapPin } from "lucide-react";
@@ -7,6 +5,8 @@ import PropertyCard, {
   type Property,
 } from "@/components/PropertyCard";
 import { supabase } from "@/lib/supabase";
+import BuilderFilter from "@/components/BuilderFilter";
+import PropertyResultsView from "@/components/PropertyResultsView";
 
 export const dynamic = "force-dynamic";
 
@@ -126,20 +126,6 @@ export default async function PropertiesPage({
 }: Props) {
   const params = await searchParams;
 
-  return (
-    <Suspense
-      key={JSON.stringify([params.city ?? "", params.builder ?? ""])}
-      fallback={<PropertiesLoading />}
-    >
-      <PropertiesContent params={params} />
-    </Suspense>
-  );
-}
-
-async function PropertiesContent({
-  params,
-}: { params: Awaited<Props["searchParams"]> }) {
-
   const selectedName =
     typeof params.builder === "string"
       ? params.builder.trim()
@@ -170,99 +156,141 @@ async function PropertiesContent({
     return search ? `/properties?${search}` : "/properties";
   }
 
-  // Fetch independent data concurrently whenever possible.
-  // A builder-only request needs the builder ID before querying properties.
-  async function fetchBuilders() {
-    return supabase
-      .from("builders")
-      .select("id, name, logo_url")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .order("name", { ascending: true });
+  // ========================================
+  // FETCH ACTIVE BUILDERS
+  // ========================================
+
+  const {
+    data: builderData,
+    error: builderError,
+  } = await supabase
+    .from("builders")
+    .select("id, name, logo_url")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  const builders: Builder[] = builderData ?? [];
+
+  const selectedBuilder = builders.find(
+    (builder) => builder.name === selectedName
+  );
+
+  const unavailable = Boolean(
+    selectedName && !selectedBuilder
+  );
+
+  const cityProperties: Property[] = [];
+
+  let loadError = Boolean(builderError);
+
+  if (builderError) {
+    console.error(
+      "Unable to load builders:",
+      builderError.message
+    );
   }
 
-  async function fetchProperties(builderId?: string) {
-    const batchSize = 500;
-    const createQuery = () =>
-      supabase.from("properties").select("*").eq("listing_type", "buy");
-    type PropertyRow = NonNullable<Awaited<ReturnType<typeof createQuery>>["data"]>[number];
-    const rows: PropertyRow[] = [];
-    for (let offset = 0; ; offset += batchSize) {
-      let query = createQuery();
+  // ========================================
+  // FETCH PROPERTIES
+  // ========================================
 
-      if (builderId) query = query.eq("builder_id", builderId);
+  if (!loadError && (!unavailable || city)) {
+    const batchSize = 500;
+
+    for (
+      let offset = 0;
+      ;
+      offset += batchSize
+    ) {
+      let query = supabase
+        .from("properties")
+        .select("*")
+        .eq("listing_type", "buy");
+
+      // With a city selected, fetch its complete inventory first so the
+      // builder filter always knows every developer active in that location.
+      if (selectedBuilder && !city) {
+        query = query.eq(
+          "builder_id",
+          selectedBuilder.id
+        );
+      }
+
       if (cityValues.length) {
         query = query.in("location_city", cityValues);
       }
 
       const { data, error } = await query
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + batchSize - 1);
+        .order("created_at", {
+          ascending: false,
+        })
+        .order("id", {
+          ascending: false,
+        })
+        .range(
+          offset,
+          offset + batchSize - 1
+        );
 
-      if (error) return { rows, error };
+      if (error) {
+        console.error(
+          "Unable to load properties:",
+          error.message
+        );
 
-      const batch = data ?? [];
-      rows.push(...batch);
-      if (batch.length < batchSize) break;
+        loadError = true;
+        break;
+      }
+
+      const rows = data ?? [];
+
+      cityProperties.push(
+        ...rows.map((property) => ({
+          ...property,
+
+          id: String(property.id),
+
+          location_city:
+            property.location_city ?? "",
+
+          location_area:
+            property.location_area ?? "",
+
+          price_label:
+            property.price_label ?? "",
+
+          bedrooms: property.bedrooms ?? 0,
+
+          bathrooms: property.bathrooms ?? 0,
+
+          area_sqft: property.area_sqft ?? 0,
+
+          images: property.images ?? [],
+
+          builder_name:
+            builders.find(
+              (builder) =>
+                builder.id === property.builder_id
+            )?.name ?? null,
+
+          builder_logo_url: safeLogo(
+            builders.find(
+              (builder) =>
+                builder.id === property.builder_id
+            )?.logo_url ?? null
+          ),
+        }))
+      );
+
+      if (rows.length < batchSize) break;
     }
-
-    return { rows, error: null };
   }
 
-  const canFetchInParallel = !selectedName || Boolean(city);
+  // ========================================
+  // GROUP PROPERTIES BY BUILDER
+  // ========================================
 
-  const [builderResult, initialPropertyResult] = await Promise.all([
-    fetchBuilders(),
-    canFetchInParallel ? fetchProperties() : Promise.resolve(null),
-  ]);
-
-  const builders: Builder[] = builderResult.data ?? [];
-  const buildersById = new Map(
-    builders.map((builder) => [builder.id, builder])
-  );
-  const selectedBuilder = builders.find(
-    (builder) => builder.name === selectedName
-  );
-  const unavailable = Boolean(selectedName && !selectedBuilder);
-
-  const propertyResult =
-    initialPropertyResult ??
-    (!builderResult.error && selectedBuilder
-      ? await fetchProperties(selectedBuilder.id)
-      : null);
-
-  const loadError = Boolean(builderResult.error || propertyResult?.error);
-
-  if (builderResult.error) {
-    console.error("Unable to load builders:", builderResult.error.message);
-  }
-  if (propertyResult?.error) {
-    console.error("Unable to load properties:", propertyResult.error.message);
-  }
-
-  const cityProperties: Property[] = (propertyResult?.rows ?? []).map(
-    (property) => {
-      const builder = property.builder_id
-        ? buildersById.get(property.builder_id)
-        : undefined;
-      return {
-        ...property,
-        id: String(property.id),
-        location_city: property.location_city ?? "",
-        location_area: property.location_area ?? "",
-        price_label: property.price_label ?? "",
-        bedrooms: property.bedrooms ?? 0,
-        bathrooms: property.bathrooms ?? 0,
-        area_sqft: property.area_sqft ?? 0,
-        images: property.images ?? [],
-        builder_name: builder?.name ?? null,
-        builder_logo_url: safeLogo(builder?.logo_url ?? null),
-      };
-    }
-  );
-
-  // Build the grouping index once rather than repeatedly scanning all rows.
   const cityBuilderIds = new Set(
     cityProperties.map((property) => property.builder_id)
   );
@@ -278,26 +306,27 @@ async function PropertiesContent({
     ? locationBuilders.filter((builder) => builder.id === selectedBuilder?.id)
     : locationBuilders;
 
-  const projectsByBuilder = new Map<string, Property[]>();
-  const otherProjects: Property[] = [];
+  const groups: BuilderGroup[] =
+    visibleBuilders.map((builder) => ({
+      id: `builder-${builder.id}`,
 
-  for (const property of properties) {
-    const builderId = property.builder_id;
-    if (builderId && buildersById.has(builderId)) {
-      const projects = projectsByBuilder.get(builderId) ?? [];
-      projects.push(property);
-      projectsByBuilder.set(builderId, projects);
-    } else {
-      otherProjects.push(property);
-    }
-  }
+      name: builder.name,
 
-  const groups: BuilderGroup[] = visibleBuilders.map((builder) => ({
-    id: `builder-${builder.id}`,
-    name: builder.name,
-    logo_url: builder.logo_url,
-    projects: projectsByBuilder.get(builder.id) ?? [],
-  }));
+      logo_url: builder.logo_url,
+
+      projects: properties.filter(
+        (property) =>
+          property.builder_id === builder.id
+      ),
+    }));
+
+  const otherProjects = properties.filter(
+    (property) =>
+      !builders.some(
+        (builder) =>
+          builder.id === property.builder_id
+      )
+  );
 
   if (!selectedName && otherProjects.length) {
     groups.push({
@@ -333,6 +362,15 @@ async function PropertiesContent({
 
   return (
     <main className="min-h-dvh min-w-0 bg-background font-sans text-foreground">
+      <style>{`
+        @keyframes raon-filter-in {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          .raon-filter-results { animation: raon-filter-in 350ms ease-out both; }
+        }
+      `}</style>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
 
@@ -439,6 +477,7 @@ async function PropertiesContent({
                 <Link
                   key={value}
                   href={href}
+                  prefetch={false}
                   aria-current={active ? "true" : undefined}
                   className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] sm:px-4 ${
                     active
@@ -454,104 +493,23 @@ async function PropertiesContent({
           </div>
         </nav>
 
-        {/* ========================================
-            EXPLORE BUILDERS
-        ======================================== */}
-
+        {/* CITY-AWARE HORIZONTAL BUILDER FILTER */}
         {(locationBuilders.length > 0 || city) && (
-          <nav
-            aria-label="Explore builders"
-            className="mt-6 rounded-2xl border border-border-main bg-card p-4 sm:p-6"
-          >
-
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-
-              <h2 className="font-serif text-xl font-semibold text-brand-navy sm:text-2xl">
-                {displayCity ? `Explore Builders in ${displayCity}` : "Explore Builders"}
-              </h2>
-
-              <Link
-                href={city ? "/properties" : "/builders"}
-                className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-green-dark sm:text-sm"
-              >
-                {city ? "Explore All Locations →" : "View All Builders →"}
-              </Link>
-
-            </div>
-
-            {selectedName && (
-              <Link
-                href={propertiesHref()}
-                className="mb-4 inline-flex min-h-11 items-center rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white"
-              >
-                {city ? `All Projects in ${displayCity}` : "All Builders & Projects"}
-              </Link>
-            )}
-
-            {!locationBuilders.length && !loadError && (
-              <p className="text-sm text-foreground/60">
-                No builders with listed projects in {displayCity} yet.
-              </p>
-            )}
-
-            <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-
-              {locationBuilders.map((builder) => {
-                const selected =
-                  selectedBuilder?.id === builder.id;
-
-                const className = `
-                  group flex min-w-0 flex-col
-                  items-center gap-3 rounded-xl
-                  border bg-white p-3 text-center
-                  shadow-sm transition-all
-                  duration-300
-                  hover:border-brand-green-dark
-                  hover:shadow-md
-                  ${
-                    selected
-                      ? "border-brand-green-dark ring-1 ring-brand-green-dark"
-                      : "border-border-main"
-                  }
-                `;
-
-                const content = (
-                  <>
-                    <BuilderLogo
-                      name={builder.name}
-                      logo={builder.logo_url}
-                    />
-
-                    <span className="flex min-h-8 w-full items-center justify-center text-xs font-semibold leading-snug text-brand-navy [overflow-wrap:anywhere] group-hover:text-brand-green-dark">
-
-                      {builder.name}
-
-                    </span>
-
-                    {selected && (
-                      <span className="text-[10px] font-semibold text-brand-green-dark">
-                        Selected
-                      </span>
-                    )}
-                  </>
-                );
-
-                return (
-                  <Link
-                    key={builder.id}
-                    href={propertiesHref(builder.name)}
-                    prefetch={false}
-                    aria-current={selected ? "page" : undefined}
-                    className={className}
-                  >
-                    {content}
-                  </Link>
-                );
-              })}
-
-            </div>
-
-          </nav>
+          <BuilderFilter
+            city={displayCity}
+            selectedName={selectedName}
+            allHref={propertiesHref()}
+            builders={locationBuilders.map((builder) => {
+              const logo = safeLogo(builder.logo_url);
+              return {
+                id: String(builder.id),
+                name: builder.name,
+                logo,
+                optimizeLogo: logo ? canOptimizeLogo(logo) : false,
+                href: propertiesHref(builder.name),
+              };
+            })}
+          />
         )}
 
         {/* ========================================
@@ -608,18 +566,22 @@ async function PropertiesContent({
 
             /* BUILDER PROJECT GROUPS */
 
-            <div className="mt-6 space-y-10 sm:space-y-14">
+            <PropertyResultsView showControls={properties.length > 0}>
+            <div
+              key={JSON.stringify([city, selectedName])}
+              className="raon-filter-results mt-6 space-y-10 sm:space-y-14"
+            >
 
               {groups.map((group) => (
                 <section
                   key={group.id}
                   id={group.id}
-                  className="min-w-0 scroll-mt-32 border-t border-border-main pt-6 sm:pt-8"
+                  className="raon-property-group min-w-0 scroll-mt-32 border-t border-border-main pt-6 sm:pt-8"
                 >
 
                   {/* BUILDER HEADER */}
 
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-5">
+                  <div className="raon-group-header mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-5">
 
                     <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
 
@@ -634,7 +596,7 @@ async function PropertiesContent({
 
                       <div className="min-w-0">
 
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-brand-green-dark sm:text-xs">
+                        <p className="raon-group-kicker mb-1 text-[10px] font-semibold uppercase tracking-widest text-brand-green-dark sm:text-xs">
                           {group.id ===
                           "other-properties"
                             ? "Discover More"
@@ -678,7 +640,7 @@ async function PropertiesContent({
                   {/* PROPERTY CARDS */}
 
                   {group.projects.length ? (
-                    <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+                    <ul className="raon-property-grid grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
 
                       {group.projects.map(
                         (property) => (
@@ -723,6 +685,7 @@ async function PropertiesContent({
               )}
 
             </div>
+            </PropertyResultsView>
           )}
 
         </section>

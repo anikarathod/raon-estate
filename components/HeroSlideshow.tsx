@@ -89,6 +89,7 @@ export default function HeroSlideshow({
   const autoplay = settings?.hero_autoplay !== false;
   const showIndicators = settings?.hero_show_indicators !== false;
   const [reducedMotion, setReducedMotion] = useState(true);
+  const [saveData, setSaveData] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -111,8 +112,17 @@ export default function HeroSlideshow({
       "(prefers-reduced-motion: reduce)"
     );
 
+    // The Network Information API is optional (not present in every browser).
+    const connection = (navigator as Navigator & {
+      connection?: EventTarget & { saveData?: boolean };
+    }).connection;
+
     function updateMotion() {
       setReducedMotion(motion.matches);
+    }
+
+    function updateDataPreference() {
+      setSaveData(connection?.saveData === true);
     }
 
     function updateVisibility() {
@@ -121,7 +131,9 @@ export default function HeroSlideshow({
 
     updateMotion();
     updateVisibility();
+    updateDataPreference();
 
+    connection?.addEventListener("change", updateDataPreference);
     motion.addEventListener("change", updateMotion);
 
     document.addEventListener(
@@ -130,6 +142,7 @@ export default function HeroSlideshow({
     );
 
     return () => {
+      connection?.removeEventListener("change", updateDataPreference);
       motion.removeEventListener(
         "change",
         updateMotion
@@ -165,6 +178,10 @@ export default function HeroSlideshow({
   const activeReady = readyKey === activeKey;
 
 
+  // In Data Saver mode, keep the image slideshow, but show a city's
+  // lightweight fallback image instead of downloading its background video.
+  const videoEnabled = autoplay && !reducedMotion && !saveData;
+
   const canAutoplay =
     autoplay &&
     !reducedMotion &&
@@ -185,6 +202,7 @@ export default function HeroSlideshow({
 
     if (
       activeSlide?.type === "video" &&
+      videoEnabled &&
       !videoFailed
     ) {
       return;
@@ -207,6 +225,7 @@ export default function HeroSlideshow({
     canAutoplay,
     slideDuration,
     slides.length,
+    videoEnabled,
     videoFailed,
   ]);
 
@@ -217,7 +236,7 @@ export default function HeroSlideshow({
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || activeSlide?.type !== "video" || layers.current !== activeIndex) {
+    if (!videoEnabled || !video || activeSlide?.type !== "video" || layers.current !== activeIndex) {
       return;
     }
 
@@ -244,6 +263,7 @@ export default function HeroSlideshow({
     activeSlide?.type,
     layers.current,
     canAutoplay,
+    videoEnabled,
   ]);
 
   // ========================================
@@ -278,10 +298,12 @@ export default function HeroSlideshow({
   }
 
   function getFallbackImage(city: string) {
+    const normalized = city.trim().toLowerCase();
+    const cityKey = normalized === "bangalore" ? "bengaluru" : normalized;
     return (
       defaultSlides.find(
         (slide) =>
-          slide.city.toLowerCase() === city.toLowerCase()
+          slide.city.toLowerCase() === cityKey
       )?.url ?? defaultSlides[0].url
     );
   }
@@ -326,7 +348,7 @@ export default function HeroSlideshow({
           <div
             key={key}
             aria-hidden="true"
-            className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 transition-opacity duration-700 ease-in-out sm:duration-[1500ms] motion-reduce:transition-none ${visible || outgoing ? "opacity-100" : "opacity-0"}`}
             style={{ zIndex: visible ? 1 : 0 }}
           >
             <Image
@@ -348,11 +370,11 @@ export default function HeroSlideshow({
                   markSlideReady(index, key);
                 }
               }}
-              className={`object-cover object-center ${visible && canAutoplay && slide.type === "image" ? "raon-hero-zoom" : ""}`}
+              className={`object-cover object-center ${visible && canAutoplay && !saveData && slide.type === "image" ? "raon-hero-zoom" : ""}`}
             />
 
             {slide.type === "video" && selected &&
-              !reducedMotion && !videoFailed && (
+              videoEnabled && !videoFailed && (
                 <video
                   key={key}
                   ref={videoRef}
@@ -360,7 +382,7 @@ export default function HeroSlideshow({
                   muted
                   playsInline
                   loop={slides.length === 1}
-                  preload="metadata"
+                  preload={inView && !pageHidden ? "metadata" : "none"}
                   onPlaying={() => setPlayingVideoKey(key)}
                   onEnded={handleVideoEnded}
                   onError={() => setVideoFailed(true)}
@@ -395,7 +417,7 @@ export default function HeroSlideshow({
               setIsFocused(false);
             }
           }}
-          className="absolute bottom-7 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-full border border-white/20 bg-black/25 px-4 py-3 backdrop-blur-md"
+          className="absolute bottom-2 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-0.5 sm:bottom-7 sm:gap-3 sm:bg-black/25 sm:px-4 sm:py-3 sm:backdrop-blur-md"
         >
 
           {slides.map((slide, index) => (
@@ -409,13 +431,13 @@ export default function HeroSlideshow({
                   : slide.city
               }`}
               aria-pressed={activeIndex === index}
-              className="flex min-h-6 min-w-6 items-center justify-center"
+              className="flex min-h-8 min-w-8 items-center justify-center focus-visible:outline-2 focus-visible:outline-white sm:min-h-6 sm:min-w-6"
             >
               <span
-                className={`block h-2.5 rounded-full transition-all duration-500 motion-reduce:transition-none ${
+                className={`block h-1.5 rounded-full transition-all duration-500 sm:h-2.5 motion-reduce:transition-none ${
                   activeIndex === index
-                    ? "w-9 bg-[#F2D927]"
-                    : "w-2.5 bg-white/60 hover:bg-white"
+                    ? "w-6 bg-[#F2D927] sm:w-9"
+                    : "w-1.5 bg-white/60 hover:bg-white sm:w-2.5"
                 }`}
               />
             </button>

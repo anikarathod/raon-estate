@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowUpRight, BedDouble, Building2, MapPin, Ruler, TrendingUp } from "lucide-react";
 import PropertyCardEnquiry from "@/components/PropertyCardEnquiry";
 
 export type Property = {
@@ -203,24 +204,25 @@ export default function PropertyCard({
   const propertyHref =
     `/properties/${encodeURIComponent(property.slug)}`;
 
-  // ========================================
-  // PROPERTY ENQUIRY
-  // ========================================
+  const possessionTone =
+    possessionKey === "ready_to_move"
+      ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+      : possessionKey === "under_construction"
+        ? "bg-amber-50 text-amber-900 ring-amber-200"
+        : "bg-[#F1EEE6] text-[#66522D] ring-[#E0D7C5]";
+
+  const isPlot = ["plot", "residential_plot"].includes(typeKey);
+  const isCommercial = typeKey === "commercial";
 
   return (
-    <article className="group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-main bg-card text-foreground shadow-sm transition-all duration-300 [@media(hover:hover)]:hover:border-brand-green-dark/30 [@media(hover:hover)]:hover:shadow-xl">
-
-      {/* ========================================
-          PROPERTY IMAGE
-      ======================================== */}
-
-      <div className="relative isolate aspect-[4/3] min-h-[190px] overflow-hidden bg-cream-dark">
-
+    <article className="raon-property-card group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-main bg-card sm:rounded-2xl text-foreground shadow-sm transition-[border-color,box-shadow] duration-300 [@media(hover:hover)]:hover:shadow-xl [@media(hover:hover)]:hover:border-[#CBAA6C]">
+      {/* COVER: existing optimized image loading and property link */}
+      <div className="raon-card-cover relative isolate aspect-[16/9] overflow-hidden bg-cream-dark sm:aspect-[16/10]">
         <Link
           href={propertyHref}
           prefetch={false}
           aria-label={`View ${property.title}`}
-          className="absolute inset-0 block"
+          className="absolute inset-0 block focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CBAA6C]"
         >
           {imageUrl ? (
             <Image
@@ -231,109 +233,120 @@ export default function PropertyCard({
               sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
               quality={60}
               loading="lazy"
-              className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
+              className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.035]"
             />
           ) : (
-            <div className="grid h-full place-items-center text-sm text-muted">
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted">
+              <Building2 size={28} strokeWidth={1.4} aria-hidden="true" />
               Property Image Coming Soon
             </div>
           )}
         </Link>
-
       </div>
 
-      {/* Integrated ribbon: no floating badge or price */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-[#1D1945] px-4 py-3 text-xs font-semibold">
-        <span className="flex items-center gap-2 text-[#E4C477]">
-          {trending && (
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
-              <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
-            </svg>
-          )}
-          {trending ? "Trending Property" : typeLabel}
+      {/* Integrated ribbon: category and builder, not floating over the image */}
+      <div className="raon-card-ribbon flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 bg-[#102238] px-2.5 py-1.5 text-[10px] sm:gap-x-3 sm:gap-y-1 sm:px-4 sm:py-2.5 sm:text-[11px] font-semibold">
+        <span className="flex min-w-0 items-center gap-1.5 text-[#E4C477]">
+          {trending && <TrendingUp size={14} className="shrink-0" aria-hidden="true" />}
+          <span className="[overflow-wrap:anywhere]">
+            {trending ? `Trending · ${typeLabel}` : typeLabel}
+          </span>
         </span>
-        {builderName && <span className="min-w-0 break-words text-white">{builderName}</span>}
+        {builderName && (
+          <span className="min-w-0 text-white/90 [overflow-wrap:anywhere]">
+            {builderName}
+          </span>
+        )}
       </div>
 
-      {/* ========================================
-          PROPERTY INFORMATION
-      ======================================== */}
-
-      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5 lg:p-6">
-
-        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
-          <span>{typeLabel}</span>
-          {possession && <span>· {possessionLabel}</span>}
-        </div>
-        {reraNumber && <p className="mb-2 break-all text-[10px] text-muted">RERA: {reraNumber}</p>}
-
-        {/* PROPERTY TITLE */}
-
-        <Link href={propertyHref} prefetch={false}>
-
-          <h3 className="[overflow-wrap:anywhere] font-serif text-xl font-semibold leading-snug text-foreground transition-colors hover:text-brand-green-dark sm:text-2xl">
-            {property.title}
-          </h3>
-
-        </Link>
-
-        {/* ========================================
-            LOCATION WITH MAP PIN
-        ======================================== */}
-
-        {location && (
-          <div className="mt-2 flex items-start gap-2 text-sm text-muted">
-
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mt-0.5 shrink-0 text-brand-green-dark"
-              aria-hidden="true"
-            >
-              <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </svg>
-
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              {location}
+      <div className="raon-card-body flex min-w-0 flex-1 flex-col gap-2 p-2.5 sm:gap-3 sm:p-5">
+        {/* STATUS */}
+        <div className="raon-card-status flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-semibold sm:gap-2">
+          {possession ? (
+            <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ring-1 sm:gap-1.5 sm:px-2 sm:py-1 ring-inset ${possessionTone}`}>
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              {possessionLabel}
             </span>
+          ) : (
+            <span className="text-muted">Possession on Request</span>
+          )}
+          <span className="raon-card-sale uppercase tracking-wider text-muted">For Sale</span>
+        </div>
 
-          </div>
-        )}
+        {/* TITLE AND LOCATION */}
+        <div className="min-w-0">
+          <Link
+            href={propertyHref}
+            prefetch={false}
+            className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CBAA6C]"
+          >
+            <h3 className="raon-card-title font-serif text-base min-[375px]:text-lg font-semibold leading-tight text-foreground transition-colors [overflow-wrap:anywhere] hover:text-brand-green-dark sm:text-2xl">
+              {property.title}
+            </h3>
+          </Link>
+          {location && (
+            <p className="raon-card-location mt-1 sm:mt-2 flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-muted sm:text-sm">
+              <MapPin size={16} strokeWidth={1.7} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="[overflow-wrap:anywhere]">{location}</span>
+            </p>
+          )}
+        </div>
 
-        <div className="mt-auto pt-5">
-          <div className="border-y border-border-main py-4">
-            <p className="text-xs text-muted">Price</p>
-            <p className="mt-1 break-words text-xl font-bold tabular-nums text-foreground">{price}</p>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium text-foreground">
-              {configuration && <span className="rounded-md border border-border-main bg-background px-2.5 py-1.5">{configuration}</span>}
-              <span className="rounded-md border border-border-main bg-background px-2.5 py-1.5">{area === "On Request" ? "Size on Request" : area}</span>
+        {/* Keep details and actions aligned across rows, even if titles differ. */}
+        <div className="raon-card-bottom mt-auto flex flex-col gap-2 pt-1 sm:gap-3">
+          <div className="raon-card-pricing rounded-lg border border-border-main bg-background px-2 py-2 sm:rounded-xl sm:px-4 sm:py-3">
+            <p className="raon-card-price-label text-[10px] font-semibold uppercase tracking-wide text-muted">
+              Price
+            </p>
+            <p className="raon-card-price mt-0.5 sm:mt-1 font-serif text-base min-[375px]:text-lg font-bold leading-tight text-foreground tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
+              {price}
+            </p>
+
+            {/* Only show configuration if provided; never invent data. */}
+            <div className={`raon-card-specs mt-2 grid gap-1.5 border-t border-border-main pt-2 sm:mt-3 sm:gap-2 sm:pt-3 ${configuration ? "grid-cols-[repeat(auto-fit,minmax(min(100%,88px),1fr))] sm:grid-cols-2" : "grid-cols-1"}`}>
+              {configuration && (
+                <div className="flex min-w-0 items-start gap-1 sm:gap-2">
+                  {isPlot || isCommercial ? (
+                    <Building2 size={18} strokeWidth={1.6} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+                  ) : (
+                    <BedDouble size={18} strokeWidth={1.6} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="raon-card-spec-label text-[10px] leading-tight text-muted [overflow-wrap:anywhere]">Configuration</p>
+                    <p className="mt-0.5 text-xs font-semibold leading-snug [overflow-wrap:anywhere]">
+                      {configuration}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <div className="flex min-w-0 items-start gap-1 sm:gap-2">
+                <Ruler size={18} strokeWidth={1.6} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="raon-card-spec-label text-[10px] leading-tight text-muted [overflow-wrap:anywhere]">Size</p>
+                  <p className="mt-0.5 text-xs font-semibold leading-snug [overflow-wrap:anywhere]">
+                    {area}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* ========================================
-              ACTION BUTTONS
-          ======================================== */}
+          {reraNumber && (
+            <p className="raon-card-rera text-[10px] leading-relaxed text-muted [overflow-wrap:anywhere]">
+              <span className="font-semibold">RERA:</span> {reraNumber}
+            </p>
+          )}
 
-          <div className="mt-4 grid grid-cols-1 gap-2 min-[375px]:grid-cols-2 sm:mt-6 sm:gap-3 [&>*]:min-w-0 [&>*]:w-full">
-
-            {/* VIEW DETAILS */}
-
+          {/* Existing enquiry component and its exact prop contract are preserved. */}
+          <div className="raon-card-actions grid grid-cols-[repeat(auto-fit,minmax(min(100%,96px),1fr))] gap-1.5 sm:grid-cols-2 sm:gap-2 [&>*]:min-w-0 [&>*]:w-full">
             <Link
               href={propertyHref}
-              className="flex min-h-12 items-center justify-center rounded-lg border border-[#1D1945] bg-[#1D1945] px-2 py-3 text-center text-xs font-semibold text-white transition-colors hover:bg-[#34305b] sm:text-sm"
+              prefetch={false}
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[#102238] bg-[#102238] px-1.5 py-2 sm:gap-1.5 sm:px-2.5 sm:py-2.5 text-center text-xs font-semibold text-white transition-colors hover:border-[#253B51] hover:bg-[#253B51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CBAA6C] sm:text-sm"
             >
               View Details
+              <ArrowUpRight size={14} className="hidden shrink-0 text-[#E4C477] sm:inline-block" aria-hidden="true" />
             </Link>
-
-            {/* ENQUIRE NOW */}
-
             <PropertyCardEnquiry
               propertyId={String(property.id)}
               propertyName={property.title}
@@ -344,13 +357,9 @@ export default function PropertyCard({
               builderName={builderName || undefined}
               builderLogo={builderLogo}
             />
-
           </div>
-
         </div>
-
       </div>
-
     </article>
   );
 }
