@@ -92,8 +92,8 @@ function BuilderLogo({
     <div
       className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-main bg-white ${
         large
-          ? "h-16 w-24 sm:h-24 sm:w-36"
-          : "h-14 w-full sm:h-16"
+          ? "h-14 w-20 sm:h-24 sm:w-36"
+          : "h-12 w-full sm:h-16"
       }`}
     >
       {src ? (
@@ -372,13 +372,13 @@ export default async function PropertiesPage({
         }
       `}</style>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
+      <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-12 pt-5 sm:px-8 sm:pb-16 sm:pt-12">
 
         {/* BREADCRUMB */}
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-5 flex flex-wrap gap-2 text-xs text-foreground/60 sm:text-sm"
+          className="mb-4 flex flex-wrap gap-2 text-xs text-foreground/60 sm:mb-5 sm:text-sm"
         >
           <Link
             href="/"
@@ -425,13 +425,13 @@ export default async function PropertiesPage({
 
         {/* PAGE HEADER */}
 
-        <header className="border-b border-border-main pb-6">
+        <header className="border-b border-border-main pb-5 sm:pb-6">
 
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-brand-green-dark">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-green-dark sm:mb-3 sm:text-xs sm:tracking-[0.2em]">
             Discover Your Next Address
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-6">
 
             {selectedBuilder && (
               <BuilderLogo
@@ -441,13 +441,13 @@ export default async function PropertiesPage({
               />
             )}
 
-            <h1 className="min-w-0 font-serif text-3xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
+            <h1 className="min-w-0 flex-1 font-serif text-[clamp(1.7rem,7vw,2.15rem)] leading-[1.15] [overflow-wrap:anywhere] sm:text-5xl">
               {title}
             </h1>
 
           </div>
 
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/60 sm:text-base">
+          <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-foreground/65 sm:text-base">
             {description}
           </p>
 
@@ -456,16 +456,16 @@ export default async function PropertiesPage({
         {/* CITY FILTER — selecting a location clears the previous builder. */}
         <nav
           aria-labelledby="city-filter-heading"
-          className="mt-6 rounded-2xl border border-border-main bg-card p-4 sm:p-6"
+          className="mt-5 min-w-0 rounded-2xl border border-border-main bg-card p-3 sm:mt-6 sm:p-6"
         >
           <h2
             id="city-filter-heading"
-            className="mb-4 font-serif text-xl font-semibold text-foreground sm:text-2xl"
+            className="mb-3 font-serif text-xl font-semibold text-foreground sm:mb-4 sm:text-2xl"
           >
             Explore by City
           </h2>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {cityOptions.map(({ value, label }) => {
               const active = city === value;
               const Icon = value ? MapPin : Globe;
@@ -479,7 +479,7 @@ export default async function PropertiesPage({
                   href={href}
                   prefetch={false}
                   aria-current={active ? "true" : undefined}
-                  className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] sm:px-4 ${
+                  className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-semibold transition-colors sm:min-h-12 sm:gap-2 sm:py-3 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] sm:px-4 ${
                     active
                       ? "border-[#075C1A] bg-[#075C1A] text-white"
                       : "border-border-main bg-background text-foreground hover:border-[#075C1A] hover:bg-[#EAF5EA] hover:text-[#075C1A]"
@@ -498,7 +498,7 @@ export default async function PropertiesPage({
           <BuilderFilter
             city={displayCity}
             selectedName={selectedName}
-            allHref={propertiesHref()}
+            allHref={`${propertiesHref()}#available-properties`}
             builders={locationBuilders.map((builder) => {
               const logo = safeLogo(builder.logo_url);
               return {
@@ -506,7 +506,7 @@ export default async function PropertiesPage({
                 name: builder.name,
                 logo,
                 optimizeLogo: logo ? canOptimizeLogo(logo) : false,
-                href: propertiesHref(builder.name),
+                href: `${propertiesHref(builder.name)}#builder-${builder.id}`,
               };
             })}
           />
@@ -517,13 +517,13 @@ export default async function PropertiesPage({
         ======================================== */}
 
         <section
-          className="mt-8 sm:mt-12"
+          className="mt-7 min-w-0 sm:mt-12"
           aria-labelledby="available-properties"
         >
 
           <h2
             id="available-properties"
-            className="font-serif text-2xl font-semibold text-brand-navy sm:text-4xl"
+            className="scroll-mt-28 font-serif text-[1.65rem] font-semibold leading-tight text-brand-navy sm:scroll-mt-36 sm:text-4xl"
           >
             {displayCity ? `Available Properties in ${displayCity}` : "Available Properties"}
           </h2>
@@ -569,21 +569,21 @@ export default async function PropertiesPage({
             <PropertyResultsView showControls={properties.length > 0}>
             <div
               key={JSON.stringify([city, selectedName])}
-              className="raon-filter-results mt-6 space-y-10 sm:space-y-14"
+              className="raon-filter-results mt-5 min-w-0 space-y-8 sm:mt-6 sm:space-y-14"
             >
 
               {groups.map((group) => (
                 <section
                   key={group.id}
                   id={group.id}
-                  className="raon-property-group min-w-0 scroll-mt-32 border-t border-border-main pt-6 sm:pt-8"
+                  className="raon-property-group min-w-0 scroll-mt-32 border-t border-border-main pt-4 sm:pt-8"
                 >
 
                   {/* BUILDER HEADER */}
 
-                  <div className="raon-group-header mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-main bg-white p-4 shadow-sm sm:p-5">
+                  <div className="raon-group-header mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-main bg-white p-3 shadow-sm sm:mb-6 sm:gap-4 sm:p-5">
 
-                    <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+                    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-6">
 
                       {group.id !==
                         "other-properties" && (
@@ -603,13 +603,13 @@ export default async function PropertiesPage({
                             : "Explore Developer"}
                         </p>
 
-                        <h3 className="font-serif text-xl font-semibold leading-tight text-brand-navy [overflow-wrap:anywhere] sm:text-3xl">
+                        <h3 className="font-serif text-lg font-semibold leading-tight text-brand-navy [overflow-wrap:anywhere] sm:text-3xl">
 
                           {group.name}
 
                         </h3>
 
-                        <p className="mt-2 text-xs text-foreground/60 sm:text-sm">
+                        <p className="mt-1 text-xs text-foreground/60 sm:mt-2 sm:text-sm">
 
                           {group.projects.length}{" "}
 
@@ -627,9 +627,9 @@ export default async function PropertiesPage({
                       "other-properties" &&
                       !selectedName && (
                         <Link
-                          href={propertiesHref(group.name)}
+                          href={`${propertiesHref(group.name)}#builder-${group.id.replace("builder-", "")}`}
                           prefetch={false}
-                          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand-green-dark px-4 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:w-auto sm:text-sm"
+                          className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-brand-green-dark px-3 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:min-h-11 sm:w-auto sm:px-4 sm:text-sm"
                         >
                           View All Projects →
                         </Link>
@@ -640,13 +640,13 @@ export default async function PropertiesPage({
                   {/* PROPERTY CARDS */}
 
                   {group.projects.length ? (
-                    <ul className="raon-property-grid grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+                    <ul className="raon-property-grid grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
 
                       {group.projects.map(
                         (property) => (
                           <li
                             key={property.id}
-                            className="min-w-0"
+                            className="min-w-0 w-full"
                           >
                             <PropertyCard
                               property={property}
@@ -694,7 +694,7 @@ export default async function PropertiesPage({
             CONTACT SECTION
         ======================================== */}
 
-        <section className="mt-12 rounded-2xl bg-brand-navy px-5 py-10 text-center text-white sm:mt-20 sm:px-12 sm:py-14">
+        <section className="mt-10 rounded-2xl bg-brand-navy px-5 py-9 text-center text-white sm:mt-20 sm:px-12 sm:py-14">
 
           <p className="mb-3 text-xs uppercase tracking-[0.2em] text-brand-yellow">
             Personalised Property Assistance

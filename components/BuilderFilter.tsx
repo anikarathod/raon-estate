@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 type Builder = {
@@ -20,8 +19,8 @@ type Props = {
   builders: Builder[];
 };
 
-const SPEED = 26; // pixels per second
-const RESUME_DELAY = 1800;
+const SPEED = 22; // pixels per second
+const RESUME_DELAY = 2200;
 
 export default function BuilderFilter({
   city, selectedName, allHref, builders,
@@ -91,8 +90,8 @@ export default function BuilderFilter({
         fractional += SPEED * dt / 1000;
         const step = Math.floor(fractional);
         fractional -= step;
-        const period = row.getBoundingClientRect().width;
-        if (period > el.clientWidth) {
+        const period = row.offsetWidth;
+        if (period > el.clientWidth && step > 0) {
           let next = el.scrollLeft + step;
           if (next >= period) next %= period;
           el.scrollLeft = next;
@@ -105,6 +104,15 @@ export default function BuilderFilter({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [looping]);
+
+  useEffect(() => {
+    const el = viewport.current;
+    const row = firstRow.current;
+    if (!el || !row) return;
+    if (looping && el.scrollLeft >= row.offsetWidth) {
+      el.scrollLeft %= row.offsetWidth;
+    }
+  }, [looping, inventoryKey]);
 
   const pause = () => {
     pauseUntil.current = performance.now() + RESUME_DELAY;
@@ -151,19 +159,18 @@ export default function BuilderFilter({
         key={builder.id}
         href={builder.href}
         prefetch={false}
-        scroll={false}
         aria-current={selected ? "page" : undefined}
         tabIndex={duplicate ? -1 : undefined}
         draggable={false}
-        className={`group flex h-[112px] w-[132px] shrink-0 select-none flex-col items-center
-          justify-center gap-2 rounded-xl border px-3 py-2.5 text-center transition-colors
+        className={`group flex h-[72px] w-[104px] shrink-0 select-none flex-col items-center
+          justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-center transition-colors
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#CBAA6C] sm:w-[152px]
+          focus-visible:outline-[#CBAA6C] sm:h-[112px] sm:w-[152px] sm:gap-2 sm:px-3 sm:py-2.5
           ${selected
             ? "border-[#CBAA6C] bg-[#102238] text-white ring-1 ring-[#CBAA6C]"
             : "border-border-main bg-white text-[#102238] hover:border-[#CBAA6C] hover:bg-[#F9F5EC]"}`}
       >
-        <div className="relative flex h-12 w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-white">
+        <div className="relative flex h-8 w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-white sm:h-12">
           {builder.logo ? (
             <Image
               src={builder.logo}
@@ -181,7 +188,7 @@ export default function BuilderFilter({
             </span>
           )}
         </div>
-        <span className="line-clamp-2 min-h-8 text-xs font-semibold leading-4 [overflow-wrap:anywhere]">
+        <span className="line-clamp-2 text-[10px] font-semibold leading-4 [overflow-wrap:anywhere] sm:text-xs">
           {builder.name}
         </span>
       </Link>
@@ -189,41 +196,33 @@ export default function BuilderFilter({
   }
 
   return (
-    <nav aria-label="Filter properties by builder" className="mt-6 min-w-0 rounded-2xl border border-border-main bg-card p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl font-semibold sm:text-2xl">
+    <nav aria-label="Filter properties by builder" className="mt-4 min-w-0 rounded-2xl border border-border-main bg-card p-3 sm:mt-6 sm:p-6">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+        <h2 className="font-serif text-base font-semibold sm:text-2xl">
           {city ? `Explore Builders in ${city}` : "Explore Builders"}
         </h2>
-        {overflow && (
-          <span className="text-xs text-foreground/60">Swipe or drag to explore</span>
-        )}
-      </div>
-
-      <div className="flex min-w-0 items-stretch gap-2 sm:gap-3">
         <Link
           href={allHref}
           prefetch={false}
-          scroll={false}
-          aria-current={!selectedName ? "page" : undefined}
-          className={`flex h-[112px] w-[86px] shrink-0 flex-col items-center justify-center
-            gap-2 rounded-xl border px-2 text-center text-xs font-semibold transition-colors
-            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#CBAA6C] sm:w-[116px]
-            ${!selectedName
-              ? "border-[#CBAA6C] bg-[#102238] text-white"
-              : "border-border-main bg-white text-[#102238] hover:border-[#CBAA6C]"}`}
+          className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CBAA6C] sm:text-sm ${
+            !selectedName ? "text-[#102238]" : "text-brand-green-dark"
+          }`}
         >
-          <LayoutGrid size={24} aria-hidden="true" className="text-[#CBAA6C]" />
           All Builders
         </Link>
+      </div>
+      {overflow && (
+        <p className="mb-2 text-[10px] text-foreground/60 sm:text-xs">Swipe or drag to explore</p>
+      )}
 
+      <div className="flex min-w-0 items-stretch">
         {builders.length ? (
           <div
             ref={viewport}
             tabIndex={0}
             aria-label="Scrollable builder list"
             className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain cursor-grab select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CBAA6C]"
-            style={{ touchAction: "pan-x pan-y" }}
+            style={{ touchAction: "pan-x pan-y", WebkitOverflowScrolling: "touch" }}
             onMouseEnter={() => { hovered.current = true; }}
             onMouseLeave={() => {
               hovered.current = false;
@@ -256,11 +255,11 @@ export default function BuilderFilter({
             }}
           >
             <div className="flex w-max">
-              <div ref={firstRow} className="flex shrink-0 gap-3 py-1 pr-3">
+              <div ref={firstRow} className="flex shrink-0 gap-2 py-1 pr-2 sm:gap-3 sm:pr-3">
                 {builders.map((builder) => renderCard(builder))}
               </div>
               {looping && (
-                <div aria-hidden="true" className="flex shrink-0 gap-3 py-1 pr-3">
+                <div aria-hidden="true" className="flex shrink-0 gap-2 py-1 pr-2 sm:gap-3 sm:pr-3">
                   {builders.map((builder) => renderCard(builder, true))}
                 </div>
               )}

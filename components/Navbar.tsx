@@ -21,6 +21,7 @@ export default function Navbar() {
 
 function NavbarContent({ pathname }: { pathname: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const drawerId = "mobile-navigation";
 
   const isAdmin = pathname === "/gupta" || pathname.startsWith("/gupta/");
 
@@ -138,7 +139,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 w-full border-b border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
+      className="sticky top-0 z-50 w-full min-w-0 border-b border-[#E5DFD3] bg-[#F7F4ED] text-[#1D1945] shadow-sm"
       style={{
         colorScheme: "only light",
         paddingTop: "env(safe-area-inset-top, 0px)",
@@ -163,7 +164,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
           href="/"
           aria-label="RAON ESTATE Home"
           onClick={() => setIsOpen(false)}
-          className="relative z-50 flex shrink-0 items-center"
+          className="relative z-50 flex min-w-0 shrink-0 items-center"
         >
           <Image
             src="/raon-logo.webp"
@@ -229,7 +230,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
                 : "Open navigation menu"
             }
             aria-expanded={isOpen}
-            aria-controls="mobile-navigation"
+            aria-controls={drawerId}
             onClick={() =>
               setIsOpen((previous) => !previous)
             }
@@ -275,22 +276,23 @@ function NavbarContent({ pathname }: { pathname: string }) {
 
       {/* Clip the sliding panel locally, not the entire website. */}
       <div
-        className={`absolute inset-x-0 top-full h-[calc(100dvh_-_var(--raon-nav-height)_-_env(safe-area-inset-top,0px)_-_1px)] overflow-hidden [--raon-nav-height:64px] sm:[--raon-nav-height:72px] md:hidden ${isOpen ? "pointer-events-auto" : "pointer-events-none"}`}
-        
+        className={`absolute inset-x-0 top-full h-[calc(100dvh_-_64px_-_env(safe-area-inset-top,0px))] overflow-hidden sm:h-[calc(100dvh_-_72px_-_env(safe-area-inset-top,0px))] md:hidden ${isOpen ? "pointer-events-auto" : "pointer-events-none"}`}
       >
-        <div
-          aria-hidden="true"
+        <button
+          type="button"
+          tabIndex={isOpen ? 0 : -1}
+          aria-label="Close navigation menu"
           onClick={() => setIsOpen(false)}
-          className={`absolute inset-0 bg-black/40 transition-opacity duration-300 motion-reduce:transition-none ${isOpen ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 h-full w-full cursor-default bg-black/40 transition-opacity duration-300 motion-reduce:transition-none ${isOpen ? "opacity-100" : "opacity-0"}`}
         />
         <nav
-          id="mobile-navigation"
+          id={drawerId}
           aria-label="Mobile navigation"
           aria-hidden={!isOpen}
           inert={!isOpen}
-          className={`absolute inset-y-0 right-0 w-[85%] max-w-[380px] overflow-y-auto overscroll-contain border-l border-[#E5DFD3] bg-[#F7F4ED] px-4 py-4 text-[#1D1945] shadow-2xl transition-transform duration-300 ease-in-out motion-reduce:transition-none ${isOpen ? "translate-x-0" : "translate-x-full"}`}
+          className={`absolute inset-y-0 right-0 w-[min(85vw,380px)] overflow-y-auto overscroll-contain border-l border-[#E5DFD3] bg-[#F7F4ED] px-4 py-4 text-[#1D1945] shadow-2xl transition-transform duration-300 ease-in-out motion-reduce:transition-none ${isOpen ? "translate-x-0" : "translate-x-full"}`}
           style={{
-            paddingBottom: "max(16px, env(safe-area-inset-bottom, 0px))",
+            paddingBottom: "max(24px, env(safe-area-inset-bottom, 0px))",
             paddingRight: "max(16px, env(safe-area-inset-right, 0px))",
           }}
         >

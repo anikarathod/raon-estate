@@ -84,8 +84,6 @@ export default function BuilderMarquee({
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const [paused, setPaused] = useState(false);
-  const userPaused = useRef(false);
   const isDragging = useRef(false);
   const isHovering = useRef(false);
   const isTouching = useRef(false);
@@ -150,7 +148,7 @@ export default function BuilderMarquee({
     }
 
     function isPaused() {
-      return userPaused.current || !inView ||
+      return !inView ||
         document.hidden ||
         reducedMotion.matches ||
         isDragging.current ||
@@ -549,25 +547,6 @@ export default function BuilderMarquee({
             <p className="hidden text-xs text-[#657184] sm:block">Drag to explore</p>
             <p className="text-xs text-[#657184] sm:hidden">Swipe to explore</p>
           </>
-        )}
-        {canLoop && (
-        <button
-          type="button"
-          aria-pressed={paused}
-          aria-label="Pause automatic builder scrolling"
-          onClick={() => {
-            const next = !paused;
-            userPaused.current = next;
-            setPaused(next);
-            syncAnimationRef.current();
-          }}
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#657184] hover:text-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
-            {paused ? <path d="m8 5 12 7-12 7Z" /> : <><path d="M9 5v14" /><path d="M15 5v14" /></>}
-          </svg>
-          {paused ? "Resume" : "Pause"}
-        </button>
         )}
         <Link href="/builders" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#087D23] hover:underline focus-visible:outline-2 focus-visible:outline-[#087D23]">
           View All Developers <span aria-hidden="true">→</span>

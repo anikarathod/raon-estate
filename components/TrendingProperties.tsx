@@ -67,7 +67,6 @@ export default function TrendingProperties({ properties }: Props) {
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [paused, setPaused] = useState(false);
 
   const lastInteraction = useRef(0);
   const touching = useRef(false);
@@ -101,7 +100,7 @@ export default function TrendingProperties({ properties }: Props) {
 
   // Automatic gallery scrolling.
   useEffect(() => {
-    if (paused || hovered || focused || filteredProperties.length < 2) {
+    if (hovered || focused || filteredProperties.length < 2) {
       return;
     }
 
@@ -132,7 +131,7 @@ export default function TrendingProperties({ properties }: Props) {
     }, 6000);
 
     return () => window.clearInterval(interval);
-  }, [paused, hovered, focused, activeCity, filteredProperties.length]);
+  }, [hovered, focused, activeCity, filteredProperties.length]);
 
   return (
     <section
@@ -179,21 +178,7 @@ export default function TrendingProperties({ properties }: Props) {
         {filteredProperties.length > 0 ? (
           <>
             {filteredProperties.length > 1 && (
-              <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 sm:justify-end">
-                <p className="text-xs text-muted sm:hidden">Swipe to explore →</p>
-                <button
-                  type="button"
-                  aria-pressed={paused}
-                  aria-label="Pause automatic property scrolling"
-                  onClick={() => setPaused((value) => !value)}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-main bg-card px-3 text-xs font-medium text-foreground hover:border-[#087D23] focus-visible:outline-2 focus-visible:outline-[#087D23]"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
-                    {paused ? <path d="m8 5 12 7-12 7Z" /> : <><path d="M9 5v14" /><path d="M15 5v14" /></>}
-                  </svg>
-                  {paused ? "Resume" : "Pause"}
-                </button>
-              </div>
+              <p className="mb-3 text-xs text-muted sm:hidden">Swipe to explore →</p>
             )}
 
             {/* GALLERY */}
@@ -209,7 +194,7 @@ export default function TrendingProperties({ properties }: Props) {
             >
               <div
                 ref={galleryRef}
-                className="flex min-w-0 snap-x snap-proximity gap-2.5 overflow-x-auto overscroll-x-contain pb-2 sm:gap-6 sm:pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
+                className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:gap-6 sm:pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
                 onTouchStart={() => { touching.current = true; dragRef.current.moved = false; lastInteraction.current = Date.now(); }}
                 onTouchEnd={() => { touching.current = false; lastInteraction.current = Date.now(); }}
                 onTouchCancel={() => { touching.current = false; lastInteraction.current = Date.now(); }}
@@ -237,18 +222,26 @@ export default function TrendingProperties({ properties }: Props) {
                   const distance = event.clientX - dragRef.current.startX;
 
                   if (Math.abs(distance) > 6) {
-                    dragRef.current.moved = true;
-
+                    if (!dragRef.current.moved) {
+                      dragRef.current.moved = true;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    }
+                    event.preventDefault();
                     event.currentTarget.scrollLeft =
                       dragRef.current.scrollLeft - distance;
                   }
                 }}
-                onPointerUp={() => {
+                onPointerUp={(event) => {
                   dragRef.current.active = false;
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }
                   lastInteraction.current = Date.now();
                 }}
-                onPointerLeave={() => {
-                  dragRef.current.active = false;
+                onPointerLeave={(event) => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    dragRef.current.active = false;
+                  }
                   lastInteraction.current = Date.now();
                 }}
                 onPointerCancel={() => {
@@ -267,7 +260,7 @@ export default function TrendingProperties({ properties }: Props) {
                 {filteredProperties.map((property) => (
                   <div
                     key={property.id}
-                    className={`relative flex min-w-0 shrink-0 snap-start flex-col sm:max-w-none sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)] ${filteredProperties.length === 1 ? "w-full max-w-[360px]" : "w-[82%] max-w-[320px]"}`}
+                    className={`relative flex min-w-0 shrink-0 snap-start flex-col sm:max-w-none sm:w-[calc((100%_-_24px)/2)] lg:w-[calc((100%_-_48px)/3)] xl:w-[calc((100%_-_72px)/4)] ${filteredProperties.length === 1 ? "w-full max-w-[360px]" : "w-[90%] max-w-[420px]"}`}
                   >
                     <div className="flex min-w-0 flex-1">
                       <PropertyCard

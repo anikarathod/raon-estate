@@ -215,9 +215,9 @@ export default function PropertyCard({
   const isCommercial = typeKey === "commercial";
 
   return (
-    <article className="raon-property-card group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-main bg-card sm:rounded-2xl text-foreground shadow-sm transition-[border-color,box-shadow] duration-300 [@media(hover:hover)]:hover:shadow-xl [@media(hover:hover)]:hover:border-[#CBAA6C]">
+    <article className="raon-property-card group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-main bg-card sm:rounded-2xl text-foreground shadow-sm transition-[border-color,box-shadow] duration-300 [@media(hover:hover)]:hover:shadow-xl [@media(hover:hover)]:hover:border-[#CBAA6C]">
       {/* COVER: existing optimized image loading and property link */}
-      <div className="raon-card-cover relative isolate aspect-[16/9] overflow-hidden bg-cream-dark sm:aspect-[16/10]">
+      <div className="raon-card-cover relative isolate aspect-[16/10] overflow-hidden bg-cream-dark sm:aspect-[16/10]">
         <Link
           href={propertyHref}
           prefetch={false}
@@ -259,7 +259,7 @@ export default function PropertyCard({
         )}
       </div>
 
-      <div className="raon-card-body flex min-w-0 flex-1 flex-col gap-2 p-2.5 sm:gap-3 sm:p-5">
+      <div className="raon-card-body flex min-w-0 flex-1 flex-col gap-2.5 p-3 sm:gap-3 sm:p-5">
         {/* STATUS */}
         <div className="raon-card-status flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-semibold sm:gap-2">
           {possession ? (
@@ -280,7 +280,7 @@ export default function PropertyCard({
             prefetch={false}
             className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CBAA6C]"
           >
-            <h3 className="raon-card-title font-serif text-base min-[375px]:text-lg font-semibold leading-tight text-foreground transition-colors [overflow-wrap:anywhere] hover:text-brand-green-dark sm:text-2xl">
+            <h3 className="raon-card-title font-serif text-lg min-[375px]:text-xl font-semibold leading-tight text-foreground transition-colors [overflow-wrap:anywhere] hover:text-brand-green-dark sm:text-2xl">
               {property.title}
             </h3>
           </Link>
@@ -298,7 +298,7 @@ export default function PropertyCard({
             <p className="raon-card-price-label text-[10px] font-semibold uppercase tracking-wide text-muted">
               Price
             </p>
-            <p className="raon-card-price mt-0.5 sm:mt-1 font-serif text-base min-[375px]:text-lg font-bold leading-tight text-foreground tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
+            <p className="raon-card-price mt-0.5 sm:mt-1 font-serif text-xl min-[375px]:text-2xl font-bold leading-tight text-foreground tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
               {price}
             </p>
 
@@ -338,11 +338,11 @@ export default function PropertyCard({
           )}
 
           {/* Existing enquiry component and its exact prop contract are preserved. */}
-          <div className="raon-card-actions grid grid-cols-[repeat(auto-fit,minmax(min(100%,96px),1fr))] gap-1.5 sm:grid-cols-2 sm:gap-2 [&>*]:min-w-0 [&>*]:w-full">
+          <div className="raon-card-actions grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-2 [&>*]:min-w-0 [&>*]:w-full">
             <Link
               href={propertyHref}
               prefetch={false}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[#102238] bg-[#102238] px-1.5 py-2 sm:gap-1.5 sm:px-2.5 sm:py-2.5 text-center text-xs font-semibold text-white transition-colors hover:border-[#253B51] hover:bg-[#253B51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CBAA6C] sm:text-sm"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-[#102238] bg-[#102238] px-1.5 py-2 sm:gap-1.5 sm:px-2.5 sm:py-2.5 text-center text-xs font-semibold text-white transition-colors hover:border-[#253B51] hover:bg-[#253B51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CBAA6C] sm:text-sm"
             >
               View Details
               <ArrowUpRight size={14} className="hidden shrink-0 text-[#E4C477] sm:inline-block" aria-hidden="true" />
