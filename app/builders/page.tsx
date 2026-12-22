@@ -285,7 +285,7 @@ export default async function BuildersPage({
 
           /* BUILDERS GRID */
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
 
             {filteredBuilders.map((builder) => {
               const logo = safeLogo(
@@ -310,7 +310,7 @@ export default async function BuildersPage({
                   href={`/properties?builder=${encodeURIComponent(
                     builder.name
                   )}`}
-                  className="group relative flex min-h-[230px] min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-border-main bg-white p-3 text-center shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-[#087D23] sm:min-h-[300px] sm:p-6"
+                  className="group relative flex h-full min-w-0 flex-col items-center overflow-hidden rounded-xl border border-border-main bg-white p-2.5 text-center shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-[#087D23] sm:min-h-[300px] sm:rounded-2xl sm:p-6"
                 >
 
                   {/* TOP ACCENT */}
@@ -322,7 +322,7 @@ export default async function BuildersPage({
 
                   {/* ORIGINAL BUILDER LOGO */}
 
-                  <div className="relative mb-4 flex h-[104px] w-full max-w-[216px] items-center justify-center rounded-xl bg-white sm:mb-6 sm:h-[120px]">
+                  <div className="relative mb-2 flex h-[76px] w-full max-w-[216px] shrink-0 items-center justify-center rounded-xl bg-white sm:mb-6 sm:h-[120px]">
 
                     {logo ? (
                       <div
@@ -347,7 +347,7 @@ export default async function BuildersPage({
                         />
                       </div>
                     ) : (
-                      <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#F7F4ED] font-serif text-3xl font-bold text-[#1D1945]">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7F4ED] font-serif text-2xl font-bold text-[#1D1945] sm:h-16 sm:w-16 sm:text-3xl">
                         {builder.name
                           .charAt(0)
                           .toUpperCase()}
@@ -358,23 +358,22 @@ export default async function BuildersPage({
 
                   {/* BUILDER NAME */}
 
-                  <h2 className="flex min-h-10 w-full items-center justify-center font-serif text-sm font-semibold leading-snug [overflow-wrap:anywhere] transition-colors group-hover:text-[#087D23] sm:min-h-12 sm:text-xl">
+                  <h2 className="flex min-h-9 w-full items-center justify-center font-serif text-[13px] font-semibold leading-[1.25] [overflow-wrap:anywhere] transition-colors group-hover:text-[#087D23] sm:min-h-12 sm:text-xl sm:leading-snug">
                     {builder.name}
                   </h2>
 
                   {/* PROJECT COUNT */}
 
-                  <div className="mt-3">
+                  <div className="mb-2 mt-2 min-w-0 max-w-full sm:mb-0 sm:mt-3">
                     {count === null ? (
                       <span className="text-xs text-[#687085]">
                         Explore listings
                       </span>
                     ) : count > 0 ? (
-                      <span className="inline-flex rounded-full bg-[#E3F6E7] px-3 py-1 text-[10px] font-semibold text-[#087D23] sm:text-xs">
+                      <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 rounded-full bg-[#E3F6E7] px-2 py-1 text-[11px] font-semibold leading-tight text-[#087D23] sm:px-3 sm:text-xs">
                         {count}{" "}
-                        {count === 1
-                          ? "Available Project"
-                          : "Available Projects"}
+                        <span className="sm:hidden">{count === 1 ? "Project" : "Projects"}</span>
+                        <span className="hidden sm:inline">{count === 1 ? "Available Project" : "Available Projects"}</span>
                       </span>
                     ) : (
                       <span className="text-[11px] text-[#687085]">
@@ -385,11 +384,11 @@ export default async function BuildersPage({
 
                   {/* DIVIDER */}
 
-                  <div className="my-4 h-px w-10 bg-[#087D23]/30 transition-all group-hover:w-16" />
+                  <div className="my-4 hidden h-px w-10 bg-[#087D23]/30 transition-all group-hover:w-16 sm:block" />
 
                   {/* VIEW PROJECTS */}
 
-                  <span className="mt-auto flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#F7F4ED] px-2 py-2 text-[11px] font-semibold text-[#1D1945] transition-colors group-hover:bg-[#087D23] group-hover:text-white sm:min-h-11 sm:text-sm">
+                  <span className="mt-auto flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg bg-[#F7F4ED] px-1.5 py-2 text-[11px] font-semibold leading-tight text-[#1D1945] transition-colors group-hover:bg-[#087D23] group-hover:text-white sm:min-h-11 sm:gap-2 sm:px-2 sm:text-sm sm:leading-normal">
                     View Projects
 
                     <svg

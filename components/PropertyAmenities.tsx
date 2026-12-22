@@ -56,14 +56,14 @@ function getIcon(name: string): LucideIcon {
   return iconRules.find(([rule]) => rule.test(value))?.[1] ?? CircleCheck;
 }
 
-const MOBILE_LIMIT = 9;
+const MOBILE_LIMIT = 6;
 const DESKTOP_LIMIT = 12;
 
 export default function PropertyAmenities({ amenities }: Props) {
   const [showAll, setShowAll] = useState(false);
   const gridId = useId();
 
-  // Deduplicate spelling/case variants without changing the original label.
+  // Deduplicate spacing/case/punctuation variants without changing the original label.
   const items = Array.from(
     (amenities ?? []).reduce((unique, item) => {
       if (typeof item !== "string") return unique;
@@ -81,32 +81,32 @@ export default function PropertyAmenities({ amenities }: Props) {
   return (
     <section
       id="amenities"
-      className="scroll-mt-28 rounded-xl border border-border-main bg-background p-3.5 sm:scroll-mt-32 sm:rounded-2xl sm:p-9"
+      className="scroll-mt-28 min-w-0 rounded-xl border border-border-main bg-background p-3.5 sm:scroll-mt-32 sm:rounded-2xl sm:p-9"
     >
       <p className="mb-3 hidden text-xs font-semibold uppercase tracking-[0.25em] text-champagne sm:block">
         Elevated Living
       </p>
 
-      <h2 className="font-serif text-xl font-semibold text-foreground sm:text-4xl">
+      <h2 className="font-serif text-xl font-semibold leading-tight text-foreground sm:text-4xl">
         Lifestyle Amenities
       </h2>
 
       <div className="mb-3 mt-2 h-px w-10 bg-champagne sm:my-5 sm:w-14" />
 
-      <p className="mb-3 text-xs leading-relaxed text-muted sm:mb-8 sm:text-sm">
+      <p className="mb-3 text-[13px] leading-relaxed text-muted sm:mb-8 sm:text-sm">
         Discover the amenities and facilities offered within this development.
       </p>
 
       <div
         id={gridId}
-        className="grid min-w-0 grid-cols-3 gap-1.5 max-[319px]:grid-cols-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4"
+        className="grid min-w-0 grid-cols-2 gap-2 max-[359px]:grid-cols-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4"
       >
         {visibleItems.map((amenity, index) => {
           const Icon = getIcon(amenity);
           return (
             <div
               key={amenity}
-              className={`group min-h-[82px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-border-main bg-card px-1.5 py-2.5 text-center transition-colors hover:border-champagne sm:min-h-[125px] sm:gap-4 sm:rounded-xl sm:p-4 sm:hover:shadow-md ${!showAll && index >= MOBILE_LIMIT ? "hidden sm:flex" : "flex"}`}
+              className={`group min-h-[56px] min-w-0 flex-row items-center justify-start gap-2 rounded-lg border border-border-main bg-card px-2.5 py-2 text-left transition-colors hover:border-champagne sm:min-h-[125px] sm:flex-col sm:justify-center sm:gap-4 sm:rounded-xl sm:p-4 sm:text-center sm:hover:shadow-md ${!showAll && index >= MOBILE_LIMIT ? "hidden sm:flex" : "flex"}`}
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F6E7] text-[#087D23] sm:h-11 sm:w-11">
                 <Icon
@@ -116,7 +116,7 @@ export default function PropertyAmenities({ amenities }: Props) {
                 />
               </span>
 
-              <p className="min-w-0 w-full break-words [overflow-wrap:anywhere] text-[11px] font-medium leading-[1.3] text-foreground sm:text-sm sm:leading-relaxed">
+              <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-xs font-medium leading-snug text-foreground sm:w-full sm:flex-none sm:text-sm sm:leading-relaxed">
                 {amenity}
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function PropertyAmenities({ amenities }: Props) {
             <ChevronDown
               aria-hidden="true"
               size={15}
-              className={`motion-safe:transition-transform ${showAll ? "rotate-180" : ""}`}
+              className={`shrink-0 motion-safe:transition-transform ${showAll ? "rotate-180" : ""}`}
             />
           </button>
         </div>

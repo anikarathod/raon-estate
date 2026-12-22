@@ -165,18 +165,18 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
       <p className="mb-3 hidden text-xs font-semibold uppercase tracking-[0.25em] text-champagne sm:block">
         Designed Around You
       </p>
-      <h2 className="font-serif text-xl font-semibold text-foreground sm:text-4xl">
+      <h2 className="break-words [overflow-wrap:anywhere] font-serif text-xl font-semibold leading-tight text-foreground sm:text-4xl">
         Floor Plans &amp; Configurations
       </h2>
       <div className="mb-3 mt-2 h-px w-10 bg-champagne sm:my-5 sm:w-14" />
-      <p className="mb-3 text-xs leading-relaxed text-muted sm:mb-7 sm:text-sm">
+      <p className="mb-3 text-[13px] leading-relaxed text-muted sm:mb-7 sm:text-sm">
         Submit your details once to view all available floor plans for this property.
       </p>
 
       {/* One property-level unlock control, not one form per floor plan. */}
       {availablePlans.length > 0 && (
         hasAccess ? (
-          <div role="status" className="mb-3 flex items-center gap-2 rounded-xl border border-[#C9E9CE] bg-[#E3F6E7] p-3 text-[#087D23] sm:mb-6">
+          <div role="status" className="mb-3 flex min-w-0 items-start gap-2 rounded-xl border border-[#C9E9CE] bg-[#E3F6E7] p-3 text-[#087D23] sm:mb-6 sm:items-center">
             <CheckCircle2 size={21} className="shrink-0" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold">{images.length} floor {images.length === 1 ? "plan" : "plans"} unlocked</p>
@@ -184,7 +184,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
             </div>
           </div>
         ) : (
-          <div className="mb-3 flex flex-col gap-2 rounded-xl border border-border-main bg-card p-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <div className="mb-3 flex min-w-0 flex-col gap-2.5 rounded-xl border border-border-main bg-card p-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:p-4">
             <div className="flex min-w-0 items-center gap-2">
               <LockKeyhole size={20} className="shrink-0 text-[#087D23]" aria-hidden="true" />
               <div>
@@ -192,7 +192,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
                 <p className="text-xs text-muted">One enquiry for {availablePlans.length} available {availablePlans.length === 1 ? "plan" : "plans"}.</p>
               </div>
             </div>
-            <button type="button" onClick={() => openUnlock()} className="min-h-11 shrink-0 rounded-lg bg-[#087D23] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            <button type="button" onClick={() => openUnlock()} className="min-h-11 w-full shrink-0 rounded-lg bg-[#087D23] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto">
               Unlock All Floor Plans
             </button>
           </div>
@@ -203,7 +203,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
       <div
         role="group"
         aria-label="Filter floor plan configurations"
-        className="mb-3 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mb-8 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0"
+        className="mb-3 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mb-8 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0"
       >
         {configurations.map(configuration => (
           <button
@@ -223,7 +223,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
           {filteredPlans.length} {filteredPlans.length === 1 ? "floor plan" : "floor plans"}
         </p>
         {filteredPlans.length > 1 && (
-          <p className="text-[10px] font-medium text-muted">Swipe to explore →</p>
+          <p className="text-[11px] font-medium text-muted">Swipe to explore</p>
         )}
       </div>
 
@@ -232,7 +232,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
         ref={stripRef}
         tabIndex={filteredPlans.length > 1 ? 0 : undefined}
         aria-label="Floor plan cards"
-        className="flex min-w-0 max-w-full snap-x snap-mandatory items-stretch gap-2.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087D23] sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0"
+        className="flex min-w-0 max-w-full snap-x snap-proximity items-stretch gap-3 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087D23] sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0"
       >
         {filteredPlans.map(plan => {
           const image = images.find(item => item.id === plan.id);
@@ -245,13 +245,13 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
           return (
             <article
               key={plan.id}
-              className={`flex min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border-main bg-card sm:w-auto ${filteredPlans.length > 1 ? "w-[86%]" : "w-full"}`}
+              className={`flex min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border-main bg-card sm:w-auto ${filteredPlans.length > 1 ? "w-[92%]" : "w-full"}`}
             >
               {image ? (
                 <button
                   type="button"
                   onClick={() => viewPlan(plan)}
-                  className="group relative block aspect-[16/9] w-full overflow-hidden bg-white sm:aspect-[4/3]"
+                  className="group relative block aspect-[4/3] w-full overflow-hidden bg-white sm:aspect-[4/3]"
                   aria-label={`View ${plan.configuration} floor plan`}
                 >
                   <Image
@@ -262,37 +262,37 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
                     sizes="(min-width: 768px) 400px, 80vw"
                     className="object-contain p-2 sm:p-5"
                   />
-                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-charcoal px-2 py-1.5 text-[10px] font-medium text-white sm:bottom-3 sm:right-3 sm:px-3 sm:py-2 sm:text-xs">
+                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-md bg-charcoal px-2.5 py-2 text-[11px] font-medium text-white sm:bottom-3 sm:right-3 sm:px-3 sm:py-2 sm:text-xs">
                     <Maximize2 size={12} aria-hidden="true" /> View Fullscreen
                   </span>
                 </button>
               ) : plan.hasImage && !hasAccess ? (
-                <div className="flex aspect-[16/9] min-h-[138px] w-full flex-col items-center justify-center gap-1.5 bg-background p-2.5 text-center sm:aspect-[4/3] sm:gap-3 sm:p-5">
+                <div className="flex min-h-[96px] w-full flex-col items-center justify-center gap-1.5 bg-background p-2.5 text-center sm:aspect-[4/3] sm:min-h-[138px] sm:gap-3 sm:p-5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-main bg-card text-[#087D23] sm:h-14 sm:w-14">
                     <LockKeyhole className="h-5 w-5 sm:h-[26px] sm:w-[26px]" strokeWidth={1.7} aria-hidden="true" />
                   </span>
-                  <span className="font-serif text-base font-semibold sm:text-xl">Floor Plan Locked</span>
+                  <span className="font-serif text-sm font-semibold sm:text-xl">Floor Plan Locked</span>
                   <span className="text-xs text-muted">Use Unlock All Floor Plans above.</span>
                 </div>
               ) : (
-                <div className="flex aspect-[16/9] min-h-[100px] items-center justify-center bg-background p-3 text-center text-xs text-muted sm:aspect-[4/3] sm:p-6 sm:text-sm">
+                <div className="flex min-h-[96px] items-center justify-center bg-background p-3 text-center text-xs text-muted sm:aspect-[4/3] sm:min-h-[100px] sm:p-6 sm:text-sm">
                   Request the floor plan from our team.
                 </div>
               )}
 
               <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-6">
-                <h3 className="mb-2 break-words [overflow-wrap:anywhere] font-serif text-lg font-semibold sm:mb-4 sm:text-2xl">
+                <h3 className="mb-2 break-words [overflow-wrap:anywhere] font-serif text-lg font-semibold leading-tight sm:mb-4 sm:text-2xl">
                   {plan.configuration}
                 </h3>
 
                 <div className="mb-2 grid grid-cols-2 gap-2 border-y border-border-main py-2 sm:mb-5 sm:gap-4 sm:py-4">
                   <div className="min-w-0">
-                    <p className="mb-1 text-[10px] text-muted sm:mb-2 sm:text-xs">Unit Size</p>
-                    <p className="break-words [overflow-wrap:anywhere] text-xs font-semibold sm:text-sm">{plan.area || "On Request"}</p>
+                    <p className="mb-1 text-[11px] font-medium text-muted sm:mb-2 sm:text-xs">Unit Size</p>
+                    <p className="break-words [overflow-wrap:anywhere] text-[13px] font-semibold leading-snug sm:text-sm">{plan.area || "On Request"}</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="mb-1 text-[10px] text-muted sm:mb-2 sm:text-xs">Price</p>
-                    <p className="break-words [overflow-wrap:anywhere] text-xs font-semibold text-champagne sm:text-sm">{plan.price || "On Request"}</p>
+                    <p className="mb-1 text-[11px] font-medium text-muted sm:mb-2 sm:text-xs">Price</p>
+                    <p className="break-words [overflow-wrap:anywhere] text-[13px] font-semibold leading-snug text-champagne sm:text-sm">{plan.price || "On Request"}</p>
                   </div>
                 </div>
 
@@ -318,7 +318,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
                   )
                 )}
 
-                <div className="mt-auto pt-1 [&>*]:min-w-0 [&>*]:w-full">
+                <div className="mt-auto pt-1 [&>*]:min-w-0 [&>*]:min-h-11 [&>*]:w-full">
                   <PropertyEnquiryButton label="Enquire About This Plan" className="w-full" />
                 </div>
               </div>
@@ -343,10 +343,11 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
           ref={dialogRef}
           onCancel={event => { event.preventDefault(); setActivePlan(null); }}
           aria-label={`${activePlan.configuration} floor plan`}
-          className="fixed inset-0 m-auto max-h-[95dvh] w-[95vw] max-w-6xl overflow-auto rounded-xl bg-background p-2.5 text-foreground backdrop:bg-black/90 sm:p-4"
+          className="fixed inset-0 m-auto max-h-[95dvh] w-[95vw] max-w-6xl overflow-auto rounded-xl bg-background p-2.5 text-foreground backdrop:bg-black/90 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:rounded-none max-sm:p-0 sm:p-4"
         >
-          <div className="mb-2 flex min-w-0 items-center justify-between gap-2 sm:mb-4 sm:gap-4">
-            <h3 className="min-w-0 break-words font-serif text-base sm:text-xl">
+          <div className="max-sm:flex max-sm:h-full max-sm:min-h-0 max-sm:flex-col max-sm:pb-[env(safe-area-inset-bottom,0px)]">
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2 max-sm:mb-0 max-sm:shrink-0 max-sm:border-b max-sm:border-border-main max-sm:px-3 max-sm:pt-[calc(8px+env(safe-area-inset-top,0px))] max-sm:pb-2 sm:mb-4 sm:gap-4">
+            <h3 className="min-w-0 break-words [overflow-wrap:anywhere] font-serif text-base sm:text-xl">
               {activePlan.configuration} Floor Plan
             </h3>
             <button
@@ -358,7 +359,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
               <X size={20} aria-hidden="true" />
             </button>
           </div>
-          <div className="relative h-[65dvh] bg-white sm:h-[70dvh]">
+          <div className="relative min-h-0 min-w-0 bg-white max-sm:flex-1 sm:h-[70dvh]">
             <Image
               src={activeImage.url}
               alt={`${activePlan.configuration} floor plan`}
@@ -367,6 +368,7 @@ export default function PropertyFloorPlans({ propertyId, propertyName, floorPlan
               sizes="95vw"
               className="object-contain p-2 sm:p-3"
             />
+          </div>
           </div>
         </dialog>
       )}

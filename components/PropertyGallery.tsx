@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type MouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Image from "next/image";
 
 type PropertyGalleryProps = {
@@ -57,7 +57,7 @@ function GalleryPreview({
         alt={alt}
         fill
         sizes={thumbnail
-          ? "(min-width: 640px) 144px, 112px"
+          ? "(min-width: 640px) 144px, 84px"
           : "(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"}
         quality={thumbnail ? 60 : 75}
         loading={loading}
@@ -100,7 +100,9 @@ export default function PropertyGallery({
   const thumbnailRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const touchStart = useRef<number | null>(null);
+  const fullscreenThumbnailRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressImageClick = useRef(false);
 
   const totalImages = gallery.length;
 
@@ -147,31 +149,74 @@ export default function PropertyGallery({
   }
 
   // ========================================
-  // MOBILE SWIPE
+  // MANUAL PHOTO SWIPE / MOUSE DRAG
   // ========================================
 
-  function handleTouchStart(
-    e: React.TouchEvent
-  ) {
-    touchStart.current = e.touches[0].clientX;
+  function handlePointerDown(e: PointerEvent<HTMLElement>) {
+    if (!e.isPrimary) {
+      gesture.current = null;
+      suppressImageClick.current = true;
+      return;
+    }
+    if (e.button !== 0) return;
+
+    suppressImageClick.current = false;
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
   }
 
-  function handleTouchEnd(
-    e: React.TouchEvent
-  ) {
-    if (touchStart.current === null) return;
-
-    const distance =
-      touchStart.current -
-      e.changedTouches[0].clientX;
-
-    if (distance > 50) {
-      nextImage();
-    } else if (distance < -50) {
-      previousImage();
+  function handlePointerMove(e: PointerEvent<HTMLElement>) {
+    const start = gesture.current;
+    if (!start || start.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+      start.moved = true;
+      suppressImageClick.current = true;
     }
+  }
 
-    touchStart.current = null;
+  function handlePointerUp(e: PointerEvent<HTMLElement>) {
+    const start = gesture.current;
+    if (!start || start.id !== e.pointerId) return;
+    gesture.current = null;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const threshold = Math.max(35, Math.min(64, e.currentTarget.clientWidth * 0.12));
+
+    if (start.moved || Math.hypot(dx, dy) > 10) {
+      suppressImageClick.current = true;
+    }
+    if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) nextImage();
+      else previousImage();
+    }
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  }
+
+  function cancelGesture(e: PointerEvent<HTMLElement>) {
+    if (gesture.current?.id !== e.pointerId) return;
+    gesture.current = null;
+    suppressImageClick.current = true;
+  }
+
+  function handleImageClick(e: MouseEvent<HTMLButtonElement>) {
+    // A completed drag should change the photo, not open the viewer.
+    if (e.detail !== 0 && suppressImageClick.current) {
+      suppressImageClick.current = false;
+      return;
+    }
+    openFullscreen();
+  }
+
+  function handlePreviewKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (totalImages < 2) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (e.key === "ArrowRight") nextImage();
+      else previousImage();
+    }
   }
 
   // ========================================
@@ -200,7 +245,7 @@ export default function PropertyGallery({
     if (!fullscreen) return;
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" && totalImages > 1) {
         e.preventDefault();
 
         setActiveIndex((previous) =>
@@ -208,7 +253,7 @@ export default function PropertyGallery({
         );
       }
 
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" && totalImages > 1) {
         e.preventDefault();
 
         setActiveIndex((previous) =>
@@ -247,38 +292,20 @@ export default function PropertyGallery({
   // ========================================
 
   useEffect(() => {
-    const container = thumbnailRef.current;
-
-    const thumbnail = container?.children[
-      currentIndex
-    ] as HTMLElement | undefined;
+    const container = fullscreen ? fullscreenThumbnailRef.current : thumbnailRef.current;
+    const thumbnail = container?.children[currentIndex] as HTMLElement | undefined;
 
     if (!container || !thumbnail) return;
 
-    const containerRect =
-      container.getBoundingClientRect();
-
-    const thumbnailRect =
-      thumbnail.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const thumbnailRect = thumbnail.getBoundingClientRect();
 
     if (thumbnailRect.left < containerRect.left) {
-      container.scrollLeft +=
-        thumbnailRect.left - containerRect.left;
+      container.scrollLeft += thumbnailRect.left - containerRect.left;
+    } else if (thumbnailRect.right > containerRect.right) {
+      container.scrollLeft += thumbnailRect.right - containerRect.right;
     }
-
-    if (thumbnailRect.right > containerRect.right) {
-      container.scrollLeft +=
-        thumbnailRect.right - containerRect.right;
-    }
-  }, [currentIndex]);
-
-  const arrowClass =
-    "absolute top-1/2 z-10 flex h-10 w-10 " +
-    "-translate-y-1/2 items-center justify-center " +
-    "rounded-full bg-black/50 text-white " +
-    "backdrop-blur-sm transition-colors " +
-    "hover:bg-champagne hover:text-charcoal " +
-    "sm:h-12 sm:w-12";
+  }, [currentIndex, fullscreen]);
 
   // ========================================
   // NO IMAGES AVAILABLE
@@ -286,7 +313,7 @@ export default function PropertyGallery({
 
   if (totalImages === 0) {
     return (
-      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-border-main bg-card text-foreground/50">
+      <div className="flex min-h-[200px] flex-col items-center justify-center rounded-xl border border-border-main bg-card text-foreground/50 sm:min-h-[300px]">
 
         <svg
           width="56"
@@ -319,7 +346,7 @@ export default function PropertyGallery({
   return (
     <section
       aria-label={`${title} photo gallery`}
-      className="space-y-4"
+      className="min-w-0 w-full space-y-2.5 sm:space-y-4"
     >
 
       {/* ========================================
@@ -327,21 +354,22 @@ export default function PropertyGallery({
       ======================================== */}
 
       <div
-        className="relative h-[320px] overflow-hidden rounded-xl bg-card sm:h-[450px] lg:h-[580px]"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={() => {
-          touchStart.current = null;
-        }}
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-card sm:aspect-auto sm:h-[450px] lg:h-[580px]"
       >
 
         {/* Main Image */}
 
         <button
           type="button"
-          onClick={openFullscreen}
-          aria-label="Open full-screen property gallery"
-          className="absolute inset-0 block h-full w-full cursor-zoom-in"
+          onClick={handleImageClick}
+          onKeyDown={handlePreviewKeyDown}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={cancelGesture}
+          onLostPointerCapture={cancelGesture}
+          aria-label="Open full-screen property gallery. Swipe, drag or use keyboard arrow keys to change photos."
+          className="absolute inset-0 block h-full w-full select-none [touch-action:pan-y_pinch-zoom] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
         >
 
           <GalleryPreview
@@ -356,67 +384,11 @@ export default function PropertyGallery({
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-        {/* Previous Image */}
-
-        {totalImages > 1 && (
-
-          <button
-            type="button"
-            onClick={previousImage}
-            aria-label="Previous image"
-            className={`${arrowClass} left-3 sm:left-5`}
-          >
-
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-
-          </button>
-
-        )}
-
-        {/* Next Image */}
-
-        {totalImages > 1 && (
-
-          <button
-            type="button"
-            onClick={nextImage}
-            aria-label="Next image"
-            className={`${arrowClass} right-3 sm:right-5`}
-          >
-
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-
-          </button>
-
-        )}
-
         {/* Image Counter */}
 
         <div
           aria-live="polite"
-          className="absolute bottom-4 left-4 rounded-full bg-black/60 px-4 py-2 text-sm text-white backdrop-blur-sm"
+          className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur-sm sm:bottom-4 sm:left-4 sm:px-4 sm:py-2 sm:text-sm"
         >
           {currentIndex + 1} / {totalImages}
         </div>
@@ -426,7 +398,7 @@ export default function PropertyGallery({
         <button
           type="button"
           onClick={openFullscreen}
-          className="absolute bottom-4 right-4 flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-charcoal shadow-md transition-colors hover:bg-champagne sm:text-sm"
+          className="absolute bottom-3 right-3 flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-2.5 py-2 text-[11px] font-semibold text-charcoal shadow-md transition-colors hover:bg-champagne sm:bottom-4 sm:right-4 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
         >
 
           <svg
@@ -455,6 +427,13 @@ export default function PropertyGallery({
 
       </div>
 
+      {totalImages > 1 && (
+        <p className="text-xs text-foreground/60">
+          <span className="sm:hidden">Swipe to explore photos</span>
+          <span className="hidden sm:inline">Swipe or drag to explore photos</span>
+        </p>
+      )}
+
       {/* ========================================
           IMAGE THUMBNAILS
       ======================================== */}
@@ -463,7 +442,7 @@ export default function PropertyGallery({
 
         <div
           ref={thumbnailRef}
-          className="flex gap-3 overflow-x-auto pb-2"
+          className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-2 sm:gap-3"
           style={{ scrollbarWidth: "thin" }}
         >
 
@@ -475,7 +454,7 @@ export default function PropertyGallery({
               onClick={() => setActiveIndex(index)}
               aria-label={`View image ${index + 1}`}
               aria-pressed={currentIndex === index}
-              className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border-2 transition-all sm:h-24 sm:w-36 ${
+              className={`relative h-[60px] w-[84px] shrink-0 overflow-hidden rounded-lg border-2 transition-all sm:h-24 sm:w-36 ${
                 currentIndex === index
                   ? "border-champagne opacity-100"
                   : "border-transparent opacity-65 hover:opacity-100"
@@ -513,7 +492,7 @@ export default function PropertyGallery({
         onCancel={() => setFullscreen(false)}
         onClose={() => setFullscreen(false)}
         aria-label={`${title} full-screen photo gallery`}
-        className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none bg-black p-0 text-white backdrop:bg-black"
+        className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none bg-black p-0 text-white backdrop:bg-black"
       >
 
         {fullscreen && (
@@ -522,7 +501,7 @@ export default function PropertyGallery({
 
             {/* Fullscreen Header */}
 
-            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-3 pt-[calc(12px+env(safe-area-inset-top,0px))] pb-3 sm:gap-4 sm:px-5 sm:py-4">
 
               <div className="min-w-0">
 
@@ -541,7 +520,7 @@ export default function PropertyGallery({
                 autoFocus
                 onClick={() => setFullscreen(false)}
                 aria-label="Close gallery"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-3xl hover:bg-white/20"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-3xl hover:bg-white/20"
               >
                 ×
               </button>
@@ -551,12 +530,12 @@ export default function PropertyGallery({
             {/* Fullscreen Main Image */}
 
             <div
-              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={() => {
-                touchStart.current = null;
-              }}
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden select-none [touch-action:pan-y_pinch-zoom] [@media(pointer:fine)]:cursor-grab [@media(pointer:fine)]:active:cursor-grabbing"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={cancelGesture}
+              onLostPointerCapture={cancelGesture}
             >
 
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -567,57 +546,13 @@ export default function PropertyGallery({
                 draggable={false}
               />
 
-              {totalImages > 1 && (
-
-                <>
-
-                  <button
-                    type="button"
-                    onClick={previousImage}
-                    aria-label="Previous photo"
-                    className={`${arrowClass} left-3`}
-                  >
-                    <svg
-                      width="28"
-                      height="28"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={nextImage}
-                    aria-label="Next photo"
-                    className={`${arrowClass} right-3`}
-                  >
-                    <svg
-                      width="28"
-                      height="28"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </button>
-
-                </>
-
-              )}
-
             </div>
 
             {/* Fullscreen Thumbnails */}
 
             {totalImages > 1 && (
 
-              <div className="flex shrink-0 gap-3 overflow-x-auto border-t border-white/10 px-4 py-4">
+              <div ref={fullscreenThumbnailRef} className="flex min-w-0 shrink-0 gap-2 overflow-x-auto overscroll-x-contain border-t border-white/10 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] sm:gap-3 sm:px-4 sm:py-4">
 
                 {gallery.map((image, index) => (
 
@@ -627,7 +562,7 @@ export default function PropertyGallery({
                     onClick={() => setActiveIndex(index)}
                     aria-label={`View photo ${index + 1}`}
                     aria-pressed={currentIndex === index}
-                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 sm:h-20 sm:w-28 ${
+                    className={`relative h-12 w-[72px] shrink-0 overflow-hidden rounded-md border-2 sm:h-20 sm:w-28 ${
                       currentIndex === index
                         ? "border-champagne"
                         : "border-transparent opacity-60 hover:opacity-100"
