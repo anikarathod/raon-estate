@@ -38,7 +38,8 @@ export default function BuilderFilter({
   } | null>(null);
   const inventoryKey = JSON.stringify(builders.map(b => [b.id, b.name]));
 
-  const looping = overflow && !reducedMotion && !selectedName;
+  const autoScroll = overflow && !reducedMotion;
+  const direction = useRef(1);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -72,47 +73,37 @@ export default function BuilderFilter({
       : 0;
   }, [city, selectedName, inventoryKey]);
 
+  // Scroll through each builder once, then gently reverse direction.
+  // No duplicated logos or links are rendered.
   useEffect(() => {
-    if (!looping) return;
+    if (!autoScroll) return;
     let frame = 0;
     let previous = 0;
     let fractional = 0;
-
     const tick = (now: number) => {
       const el = viewport.current;
-      const row = firstRow.current;
       const dt = previous ? Math.min(now - previous, 50) : 0;
       previous = now;
-      if (
-        el && row && !hovered.current && !focused.current &&
-        !drag.current && now >= pauseUntil.current && !document.hidden
-      ) {
-        fractional += SPEED * dt / 1000;
-        const step = Math.floor(fractional);
-        fractional -= step;
-        const period = row.offsetWidth;
-        if (period > el.clientWidth && step > 0) {
-          let next = el.scrollLeft + step;
-          if (next >= period) next %= period;
-          el.scrollLeft = next;
+      if (el && !hovered.current && !focused.current && !drag.current &&
+          now >= pauseUntil.current && !document.hidden) {
+        const max = Math.max(0, el.scrollWidth - el.clientWidth);
+        if (max > 0) {
+          fractional += SPEED * dt / 1000;
+          const step = Math.floor(fractional);
+          fractional -= step;
+          if (step) {
+            const next = Math.max(0, Math.min(max, el.scrollLeft + step * direction.current));
+            el.scrollLeft = next;
+            if (next >= max - 1) direction.current = -1;
+            else if (next <= 1) direction.current = 1;
+          }
         }
-      } else {
-        fractional = 0;
-      }
+      } else fractional = 0;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [looping]);
-
-  useEffect(() => {
-    const el = viewport.current;
-    const row = firstRow.current;
-    if (!el || !row) return;
-    if (looping && el.scrollLeft >= row.offsetWidth) {
-      el.scrollLeft %= row.offsetWidth;
-    }
-  }, [looping, inventoryKey]);
+  }, [autoScroll]);
 
   const pause = () => {
     pauseUntil.current = performance.now() + RESUME_DELAY;
@@ -152,7 +143,7 @@ export default function BuilderFilter({
     pause();
   }
 
-  function renderCard(builder: Builder, duplicate = false) {
+  function renderCard(builder: Builder) {
     const selected = selectedName === builder.name;
     return (
       <Link
@@ -160,7 +151,6 @@ export default function BuilderFilter({
         href={builder.href}
         prefetch={false}
         aria-current={selected ? "page" : undefined}
-        tabIndex={duplicate ? -1 : undefined}
         draggable={false}
         className={`group flex h-[72px] w-[104px] shrink-0 select-none flex-col items-center
           justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-center transition-colors
@@ -258,11 +248,6 @@ export default function BuilderFilter({
               <div ref={firstRow} className="flex shrink-0 gap-2 py-1 pr-2 sm:gap-3 sm:pr-3">
                 {builders.map((builder) => renderCard(builder))}
               </div>
-              {looping && (
-                <div aria-hidden="true" className="flex shrink-0 gap-2 py-1 pr-2 sm:gap-3 sm:pr-3">
-                  {builders.map((builder) => renderCard(builder, true))}
-                </div>
-              )}
             </div>
           </div>
         ) : (

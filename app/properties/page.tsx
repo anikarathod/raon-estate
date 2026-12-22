@@ -498,7 +498,7 @@ export default async function PropertiesPage({
           <BuilderFilter
             city={displayCity}
             selectedName={selectedName}
-            allHref={`${propertiesHref()}#available-properties`}
+            allHref="#available-properties"
             builders={locationBuilders.map((builder) => {
               const logo = safeLogo(builder.logo_url);
               return {
@@ -506,7 +506,7 @@ export default async function PropertiesPage({
                 name: builder.name,
                 logo,
                 optimizeLogo: logo ? canOptimizeLogo(logo) : false,
-                href: `${propertiesHref(builder.name)}#builder-${builder.id}`,
+                href: `#builder-${builder.id}`,
               };
             })}
           />
@@ -627,7 +627,7 @@ export default async function PropertiesPage({
                       "other-properties" &&
                       !selectedName && (
                         <Link
-                          href={`${propertiesHref(group.name)}#builder-${group.id.replace("builder-", "")}`}
+                          href={`#${group.id}`}
                           prefetch={false}
                           className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-brand-green-dark px-3 py-2 text-xs font-semibold text-brand-green-dark transition-colors hover:bg-brand-green-dark hover:text-white sm:min-h-11 sm:w-auto sm:px-4 sm:text-sm"
                         >
