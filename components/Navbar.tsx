@@ -186,6 +186,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
             <Link
               key={link.href}
               href={link.href}
+              prefetch={link.href === "/properties" || link.href === "/builders" ? true : undefined}
               onClick={() => setIsOpen(false)}
               aria-current={
                 isActive(link.href)
@@ -304,6 +305,7 @@ function NavbarContent({ pathname }: { pathname: string }) {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={link.href === "/properties" || link.href === "/builders" ? true : undefined}
                 onClick={() => setIsOpen(false)}
                 aria-current={
                   isActive(link.href)

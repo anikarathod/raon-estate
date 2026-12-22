@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
 
 type HeroSlide = {
   city: string;
@@ -66,14 +65,29 @@ function slideKey(slide: HeroSlide, index: number) {
   return `${slide.type}-${slide.url}-${index}`;
 }
 
-export default function HeroSlideshow() {
-  const [slides, setSlides] =
-    useState<HeroSlide[]>(defaultSlides);
+type HeroSettings = {
+  hero_images?: unknown;
+  hero_slide_duration?: unknown;
+  hero_autoplay?: unknown;
+  hero_show_indicators?: unknown;
+};
+
+export default function HeroSlideshow({
+  settings,
+}: { settings?: HeroSettings } = {}) {
+  const configuredSlides = Array.isArray(settings?.hero_images)
+    ? settings.hero_images.filter(isValidSlide)
+    : [];
+  const slides = configuredSlides.length ? configuredSlides : defaultSlides;
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [slideDuration, setSlideDuration] = useState(5000);
-  const [autoplay, setAutoplay] = useState(true);
-  const [showIndicators, setShowIndicators] = useState(true);
+  const duration = settings?.hero_slide_duration;
+  const slideDuration =
+    typeof duration === "number" && duration >= 2000 && duration <= 30000
+      ? duration
+      : 5000;
+  const autoplay = settings?.hero_autoplay !== false;
+  const showIndicators = settings?.hero_show_indicators !== false;
   const [reducedMotion, setReducedMotion] = useState(true);
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -87,71 +101,6 @@ export default function HeroSlideshow() {
   const heroRef = useRef<HTMLDivElement>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  // ========================================
-  // LOAD HERO SETTINGS FROM SUPABASE
-  // ========================================
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadHeroSettings() {
-      try {
-        const { data, error } = await supabase
-          .from("homepage_settings")
-          .select(`
-            hero_images,
-            hero_slide_duration,
-            hero_autoplay,
-            hero_show_indicators
-          `)
-          .eq("id", 1)
-          .single();
-
-        if (cancelled) return;
-
-        if (error) throw error;
-
-        if (!data) return;
-
-        if (Array.isArray(data.hero_images)) {
-          const validSlides =
-            data.hero_images.filter(isValidSlide);
-
-          if (validSlides.length > 0) {
-            setSlides(validSlides);
-            setActiveIndex(0);
-            setLayers({ current: 0, outgoing: null });
-            setVideoFailed(false);
-          }
-        }
-
-        if (
-          typeof data.hero_slide_duration === "number" &&
-          data.hero_slide_duration >= 2000 &&
-          data.hero_slide_duration <= 30000
-        ) {
-          setSlideDuration(data.hero_slide_duration);
-        }
-
-        setAutoplay(data.hero_autoplay !== false);
-        setShowIndicators(
-          data.hero_show_indicators !== false
-        );
-      } catch (error) {
-        console.error(
-          "Unable to load hero settings:",
-          error
-        );
-      }
-    }
-
-    void loadHeroSettings();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // ========================================
   // ACCESSIBILITY AND PAGE VISIBILITY

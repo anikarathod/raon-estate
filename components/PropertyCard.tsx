@@ -228,7 +228,7 @@ export default function PropertyCard({
               alt={property.title}
               fill
               unoptimized={!canOptimiseCover(imageUrl)}
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
               quality={60}
               loading="lazy"
               className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
@@ -327,7 +327,6 @@ export default function PropertyCard({
 
             <Link
               href={propertyHref}
-              prefetch={false}
               className="flex min-h-12 items-center justify-center rounded-lg border border-[#1D1945] bg-[#1D1945] px-2 py-3 text-center text-xs font-semibold text-white transition-colors hover:bg-[#34305b] sm:text-sm"
             >
               View Details

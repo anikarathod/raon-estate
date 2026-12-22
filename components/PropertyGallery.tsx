@@ -1,12 +1,87 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 type PropertyGalleryProps = {
   images: string[];
   title: string;
 };
+
+// Match the existing Next.js remote image configuration. Other URLs
+// retain native image loading so previously uploaded photos still work.
+function canOptimiseGalleryImage(value: string): boolean {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) {
+      return false;
+    }
+
+    if (url.hostname === "images.unsplash.com" &&
+        url.pathname.startsWith("/photo-")) {
+      return true;
+    }
+
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!configured) return false;
+
+    return url.host === new URL(configured).host &&
+      url.pathname.startsWith("/storage/v1/object/public/") &&
+      url.search === "";
+  } catch {
+    return false;
+  }
+}
+
+function GalleryPreview({
+  source,
+  alt,
+  thumbnail = false,
+  highPriority = false,
+}: {
+  source: string;
+  alt: string;
+  thumbnail?: boolean;
+  highPriority?: boolean;
+}) {
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  const loading = thumbnail ? "lazy" : "eager";
+  const fetchPriority = highPriority ? "high" : thumbnail ? "low" : "auto";
+
+  if (canOptimiseGalleryImage(source) && failedSource !== source) {
+    return (
+      <Image
+        src={source}
+        alt={alt}
+        fill
+        sizes={thumbnail
+          ? "(min-width: 640px) 144px, 112px"
+          : "(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"}
+        quality={thumbnail ? 60 : 75}
+        loading={loading}
+        fetchPriority={fetchPriority}
+        draggable={false}
+        className="object-cover"
+        onError={() => setFailedSource(source)}
+      />
+    );
+  }
+
+  // A signed/external URL or optimisation error must not break the gallery.
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={source}
+      alt={alt}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      className="h-full w-full object-cover"
+      draggable={false}
+    />
+  );
+}
 
 export default function PropertyGallery({
   images,
@@ -16,10 +91,11 @@ export default function PropertyGallery({
     (image) =>
       typeof image === "string" &&
       image.trim().length > 0
-  );
+  ).map((image) => image.trim());
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [backgroundIndex, setBackgroundIndex] = useState(0);
 
   const thumbnailRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -32,6 +108,18 @@ export default function PropertyGallery({
     totalImages > 0
       ? activeIndex % totalImages
       : 0;
+
+  // Keep the background preview stable while the full-resolution modal
+  // is open, so navigating inside it does not download a second large
+  // preview for every selected photo.
+  const mainIndex = fullscreen && totalImages > 0
+    ? backgroundIndex % totalImages
+    : currentIndex;
+
+  function openFullscreen() {
+    setBackgroundIndex(currentIndex);
+    setFullscreen(true);
+  }
 
   // ========================================
   // NEXT IMAGE
@@ -251,18 +339,15 @@ export default function PropertyGallery({
 
         <button
           type="button"
-          onClick={() => setFullscreen(true)}
+          onClick={openFullscreen}
           aria-label="Open full-screen property gallery"
           className="absolute inset-0 block h-full w-full cursor-zoom-in"
         >
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={gallery[currentIndex]}
-            alt={`${title} - Image ${currentIndex + 1}`}
-            className="h-full w-full object-cover"
-            draggable={false}
-            fetchPriority="high"
+          <GalleryPreview
+            source={gallery[mainIndex]}
+            alt={`${title} - Image ${mainIndex + 1}`}
+            highPriority={mainIndex === 0}
           />
 
         </button>
@@ -340,7 +425,7 @@ export default function PropertyGallery({
 
         <button
           type="button"
-          onClick={() => setFullscreen(true)}
+          onClick={openFullscreen}
           className="absolute bottom-4 right-4 flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-charcoal shadow-md transition-colors hover:bg-champagne sm:text-sm"
         >
 
@@ -397,13 +482,10 @@ export default function PropertyGallery({
               }`}
             >
 
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={image}
+              <GalleryPreview
+                source={image}
                 alt={`${title} thumbnail ${index + 1}`}
-                loading="lazy"
-                className="h-full w-full object-cover"
-                draggable={false}
+                thumbnail
               />
 
               {index === 0 && (
@@ -545,19 +627,17 @@ export default function PropertyGallery({
                     onClick={() => setActiveIndex(index)}
                     aria-label={`View photo ${index + 1}`}
                     aria-pressed={currentIndex === index}
-                    className={`h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 sm:h-20 sm:w-28 ${
+                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 sm:h-20 sm:w-28 ${
                       currentIndex === index
                         ? "border-champagne"
                         : "border-transparent opacity-60 hover:opacity-100"
                     }`}
                   >
 
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={image}
+                    <GalleryPreview
+                      source={image}
                       alt={`Photo ${index + 1}`}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
+                      thumbnail
                     />
 
                   </button>

@@ -93,6 +93,8 @@ export default function BuilderMarquee({
   const startX = useRef(0);
   const lastX = useRef(0);
   const pauseUntil = useRef(0);
+  const trackWidth = useRef(0);
+  const syncAnimationRef = useRef<() => void>(() => {});
 
   const uniqueBuilders = Array.from(
     new Map(builders.map((builder) => {
@@ -115,80 +117,83 @@ export default function BuilderMarquee({
   useEffect(() => {
     const viewport = viewportRef.current;
     const list = listRef.current;
-
     if (!viewport || !list) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
-
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let animationFrame = 0;
-    let inView = false;
+    let resumeTimer: number | undefined;
+    let inView = typeof IntersectionObserver === "undefined";
     let lastTime = 0;
-    let position = list.offsetWidth;
+    let position = 0;
     let lastWritten = 0;
+    let speed = window.innerWidth < 640 ? 0.022 : 0.035;
 
-    viewport.scrollLeft = position;
-    lastWritten = viewport.scrollLeft;
+    // Measure only at setup and on resize, not on every animation frame.
+    function measure() {
+      trackWidth.current = list!.offsetWidth;
+      speed = window.innerWidth < 640 ? 0.022 : 0.035;
+      syncAnimation();
+    }
+
+    function stopFrame() {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      lastTime = 0;
+    }
+
+    function clearResumeTimer() {
+      if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      resumeTimer = undefined;
+    }
+
+    function isPaused() {
+      return !inView ||
+        document.hidden ||
+        reducedMotion.matches ||
+        isDragging.current ||
+        isHovering.current ||
+        isTouching.current ||
+        isFocused.current ||
+        trackWidth.current <= 0;
+    }
 
     function animate(time: number) {
       animationFrame = 0;
-      if (!viewport || !list || !inView || document.hidden || reducedMotion.matches) return;
-
-      const width = list.offsetWidth;
-
-      const delta = lastTime
-        ? Math.min(time - lastTime, 50)
-        : 0;
-
-      lastTime = time;
-
-      const canScroll =
-        !isDragging.current &&
-        !isHovering.current &&
-        !isTouching.current &&
-        !isFocused.current &&
-        !reducedMotion.matches &&
-        time > pauseUntil.current &&
-        !document.hidden;
-
-      if (canScroll && width > 0) {
-        if (
-          Math.abs(
-            viewport.scrollLeft - lastWritten
-          ) > 1
-        ) {
-          position = viewport.scrollLeft;
-        }
-
-        // Automatic right-to-left scrolling speed
-        position += delta * (window.innerWidth < 640 ? 0.022 : 0.035);
-
-        if (position >= width * 2) {
-          position -= width;
-        }
-
-        if (position < width) {
-          position += width;
-        }
-
-        viewport.scrollLeft = position;
-        lastWritten = viewport.scrollLeft;
-
-      } else {
-        position = viewport.scrollLeft;
-        lastWritten = position;
+      if (isPaused() || performance.now() < pauseUntil.current) {
+        syncAnimation();
+        return;
       }
 
-      animationFrame =
-        requestAnimationFrame(animate);
+      const width = trackWidth.current;
+      const delta = lastTime ? Math.min(time - lastTime, 50) : 0;
+      lastTime = time;
+
+      if (Math.abs(viewport!.scrollLeft - lastWritten) > 1) {
+        position = viewport!.scrollLeft;
+      }
+
+      position += delta * speed;
+
+      // Wrap into the middle copy, including after a large manual scroll.
+      position = width + (((position - width) % width) + width) % width;
+
+      viewport!.scrollLeft = position;
+      lastWritten = viewport!.scrollLeft;
+      animationFrame = requestAnimationFrame(animate);
     }
 
     function syncAnimation() {
-      if (!inView || document.hidden || reducedMotion.matches) {
-        if (animationFrame) cancelAnimationFrame(animationFrame);
-        animationFrame = 0;
-        lastTime = 0;
+      clearResumeTimer();
+
+      if (isPaused()) {
+        stopFrame();
+        return;
+      }
+
+      const remaining = pauseUntil.current - performance.now();
+      if (remaining > 0) {
+        stopFrame();
+        resumeTimer = window.setTimeout(syncAnimation, Math.ceil(remaining) + 1);
         return;
       }
 
@@ -200,20 +205,39 @@ export default function BuilderMarquee({
       }
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      syncAnimation();
-    }, { threshold: 0 });
+    syncAnimationRef.current = syncAnimation;
+    trackWidth.current = list.offsetWidth;
+    viewport.scrollLeft = trackWidth.current;
+    position = viewport.scrollLeft;
+    lastWritten = position;
 
-    observer.observe(viewport);
+    const intersection = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry]) => {
+          inView = entry.isIntersecting;
+          syncAnimation();
+        }, { threshold: 0 })
+      : null;
+
+    const resize = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(measure)
+      : null;
+
+    intersection?.observe(viewport);
+    resize?.observe(list);
+    window.addEventListener("resize", measure);
     document.addEventListener("visibilitychange", syncAnimation);
     reducedMotion.addEventListener("change", syncAnimation);
+    syncAnimation();
 
     return () => {
-      observer.disconnect();
+      intersection?.disconnect();
+      resize?.disconnect();
+      window.removeEventListener("resize", measure);
       document.removeEventListener("visibilitychange", syncAnimation);
       reducedMotion.removeEventListener("change", syncAnimation);
-      if (animationFrame) cancelAnimationFrame(animationFrame);
+      stopFrame();
+      clearResumeTimer();
+      syncAnimationRef.current = () => {};
     };
   }, [builderKey]);
 
@@ -227,7 +251,7 @@ export default function BuilderMarquee({
 
     if (!viewport || !list) return;
 
-    const width = list.offsetWidth;
+    const width = trackWidth.current || list.offsetWidth;
 
     if (width <= 0) return;
 
@@ -257,6 +281,7 @@ export default function BuilderMarquee({
     isDragging.current = true;
     startX.current = e.clientX;
     lastX.current = e.clientX;
+    syncAnimationRef.current();
   }
 
   function handlePointerMove(
@@ -320,6 +345,7 @@ export default function BuilderMarquee({
 
     pauseUntil.current =
       performance.now() + 2000;
+    syncAnimationRef.current();
   }
 
   function handleClickCapture(
@@ -395,6 +421,7 @@ export default function BuilderMarquee({
           onPointerEnter={(e) => {
             if (e.pointerType === "mouse") {
               isHovering.current = true;
+              syncAnimationRef.current();
             }
           }}
 
@@ -404,11 +431,13 @@ export default function BuilderMarquee({
             if (!hasDragged.current) {
               stopDragging(e);
             }
+            syncAnimationRef.current();
           }}
 
           onFocusCapture={(e) => {
             isFocused.current =
               e.target.matches(":focus-visible");
+            syncAnimationRef.current();
           }}
 
           onBlurCapture={(e) => {
@@ -418,12 +447,14 @@ export default function BuilderMarquee({
               )
             ) {
               isFocused.current = false;
+              syncAnimationRef.current();
             }
           }}
 
           onTouchStart={() => {
             isTouching.current = true;
             hasDragged.current = false;
+            syncAnimationRef.current();
           }}
 
           onTouchEnd={() => {
@@ -431,6 +462,7 @@ export default function BuilderMarquee({
 
             pauseUntil.current =
               performance.now() + 2500;
+            syncAnimationRef.current();
           }}
 
           onTouchCancel={() => {
@@ -438,17 +470,20 @@ export default function BuilderMarquee({
 
             pauseUntil.current =
               performance.now() + 2500;
+            syncAnimationRef.current();
           }}
 
           onScroll={() => {
             if (isTouching.current || performance.now() < pauseUntil.current) {
               pauseUntil.current = performance.now() + 2500;
+              syncAnimationRef.current();
             }
           }}
 
           onWheel={() => {
             pauseUntil.current =
               performance.now() + 1500;
+            syncAnimationRef.current();
           }}
 
           onClickCapture={handleClickCapture}

@@ -89,26 +89,32 @@ const getActiveBuilders = cache(unstable_cache(
   { revalidate: 60, tags: ["raon-homepage", "raon-builders"] }
 ));
 
-async function attachBuilderDetails<T extends { builder_id?: string | null }>(
-  properties: T[]
-): Promise<(T & { builder_name: string | null; builder_logo_url: string | null })[]> {
+// Reuse one normalized lookup per request and start it alongside listing
+// queries rather than waiting for the listings before fetching developers.
+const getBuilderLookup = cache(async () => {
   const builders = new Map<string, { name: string; logo_url: string | null }>();
-  if (properties.some(property => Boolean(property.builder_id))) {
-    try {
-      const data = await getActiveBuilders();
-      for (const builder of data) {
-        builders.set(builder.id, {
-          name: builder.name,
-          logo_url: typeof builder.logo_url === "string"
-            ? safeImage(builder.logo_url.trim()) || null
-            : null,
-        });
-      }
-    } catch (error) {
-      console.error("Homepage builder lookup:", error);
+
+  try {
+    const data = await getActiveBuilders();
+    for (const builder of data) {
+      builders.set(builder.id, {
+        name: builder.name,
+        logo_url: typeof builder.logo_url === "string"
+          ? safeImage(builder.logo_url.trim()) || null
+          : null,
+      });
     }
+  } catch (error) {
+    console.error("Homepage builder lookup:", error);
   }
 
+  return builders;
+});
+
+function attachBuilderDetails<T extends { builder_id?: string | null }>(
+  properties: T[],
+  builders: Awaited<ReturnType<typeof getBuilderLookup>>
+): (T & { builder_name: string | null; builder_logo_url: string | null })[] {
   return properties.map((property) => ({
     ...property,
     builder_name: builders.get(property.builder_id ?? "")?.name ?? null,
@@ -144,8 +150,12 @@ const getFeaturedData = unstable_cache(
 
 async function FeaturedProperties() {
   let data;
+  let builders;
   try {
-    data = await getFeaturedData();
+    [data, builders] = await Promise.all([
+      getFeaturedData(),
+      getBuilderLookup(),
+    ]);
   } catch (error) {
     console.error("Homepage featured properties:", error);
     return (
@@ -155,7 +165,7 @@ async function FeaturedProperties() {
     );
   }
 
-  const properties = await attachBuilderDetails(data);
+  const properties = attachBuilderDetails(data, builders);
 
   if (properties.length === 0) {
     return (
@@ -213,8 +223,12 @@ const getTrendingData = unstable_cache(async () => {
 
 async function HomepageTrendingProperties() {
   let data;
+  let builders;
   try {
-    data = await getTrendingData();
+    [data, builders] = await Promise.all([
+      getTrendingData(),
+      getBuilderLookup(),
+    ]);
   } catch (error) {
     console.error("Trending properties:", error);
     return (
@@ -239,7 +253,7 @@ async function HomepageTrendingProperties() {
     );
   }
 
-  const properties = await attachBuilderDetails(data);
+  const properties = attachBuilderDetails(data, builders);
 
   return (
     <TrendingProperties
@@ -310,13 +324,13 @@ function canOptimiseHomepageImage(value: string): boolean {
 const getHomepageSettings = unstable_cache(async () => {
   const { data, error } = await supabase
     .from("homepage_settings")
-    .select("hero_heading, hero_description, show_hyderabad, show_goa, show_bangalore, show_builders, show_trending, show_featured, show_why_choose_us, show_about, show_brand_quote, about_heading, about_description, about_image")
+    .select("hero_heading, hero_description, hero_images, hero_slide_duration, hero_autoplay, hero_show_indicators, show_hyderabad, show_goa, show_bangalore, show_builders, show_trending, show_featured, show_why_choose_us, show_about, show_brand_quote, about_heading, about_description, about_image")
     .eq("id", 1)
     .single();
 
   if (error) throw error;
   return data;
-}, ["raon-homepage-settings-v1"], {
+}, ["raon-homepage-settings-v2"], {
   revalidate: 60,
   tags: ["raon-homepage", "raon-homepage-settings"],
 });
@@ -325,6 +339,10 @@ async function getHeroContent() {
   const defaults = {
     hero_heading: "Discover Your Dream Home. Invest in Your Future.",
     hero_description: "Explore premium properties across Hyderabad, Goa and Bangalore with RAON ESTATE.",
+    hero_images: [] as unknown[],
+    hero_slide_duration: 5000,
+    hero_autoplay: true,
+    hero_show_indicators: true,
     show_hyderabad: true,
     show_goa: true,
     show_bangalore: true,
@@ -344,6 +362,12 @@ async function getHeroContent() {
     return {
       hero_heading: data.hero_heading?.trim() || defaults.hero_heading,
       hero_description: data.hero_description ?? defaults.hero_description,
+      hero_images: Array.isArray(data.hero_images) ? data.hero_images : [],
+      hero_slide_duration: typeof data.hero_slide_duration === "number"
+        ? data.hero_slide_duration
+        : defaults.hero_slide_duration,
+      hero_autoplay: data.hero_autoplay !== false,
+      hero_show_indicators: data.hero_show_indicators !== false,
       show_hyderabad: data.show_hyderabad !== false,
       show_goa: data.show_goa !== false,
       show_bangalore: data.show_bangalore !== false,
@@ -364,6 +388,12 @@ async function getHeroContent() {
 
 export default async function Home() {
   const hero = await getHeroContent();
+  const slideshowSettings = {
+    hero_images: hero.hero_images,
+    hero_slide_duration: hero.hero_slide_duration,
+    hero_autoplay: hero.hero_autoplay,
+    hero_show_indicators: hero.hero_show_indicators,
+  };
   const aboutImage = safeImage(hero.about_image) ||
     "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80";
   const visibleCities = heroCities.filter((city) =>
@@ -383,7 +413,7 @@ export default async function Home() {
 
         {/* AUTOMATIC BACKGROUND SLIDESHOW */}
 
-        <HeroSlideshow />
+        <HeroSlideshow key={JSON.stringify(slideshowSettings)} settings={slideshowSettings} />
 
         {/* HERO CONTENT */}
 
@@ -424,7 +454,6 @@ export default async function Home() {
                 <Link
                   key={city.value}
                   href={`/properties?city=${encodeURIComponent(city.value)}`}
-                  prefetch={false}
                   className="group flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-lg border border-[#087D23] bg-[#087D23] px-3 py-3 text-sm sm:min-h-[62px] sm:gap-3 sm:px-6 sm:py-4 sm:text-base font-bold text-white shadow-xl transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-white hover:bg-white hover:text-[#1D1945] hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
 

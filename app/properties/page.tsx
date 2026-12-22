@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import PropertiesLoading from "./loading";
 import Image from "next/image";
 import Link from "next/link";
 import { Globe, MapPin } from "lucide-react";
@@ -124,6 +126,20 @@ export default async function PropertiesPage({
 }: Props) {
   const params = await searchParams;
 
+  return (
+    <Suspense
+      key={JSON.stringify([params.city ?? "", params.builder ?? ""])}
+      fallback={<PropertiesLoading />}
+    >
+      <PropertiesContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PropertiesContent({
+  params,
+}: { params: Awaited<Props["searchParams"]> }) {
+
   const selectedName =
     typeof params.builder === "string"
       ? params.builder.trim()
@@ -154,141 +170,99 @@ export default async function PropertiesPage({
     return search ? `/properties?${search}` : "/properties";
   }
 
-  // ========================================
-  // FETCH ACTIVE BUILDERS
-  // ========================================
-
-  const {
-    data: builderData,
-    error: builderError,
-  } = await supabase
-    .from("builders")
-    .select("id, name, logo_url")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  const builders: Builder[] = builderData ?? [];
-
-  const selectedBuilder = builders.find(
-    (builder) => builder.name === selectedName
-  );
-
-  const unavailable = Boolean(
-    selectedName && !selectedBuilder
-  );
-
-  const cityProperties: Property[] = [];
-
-  let loadError = Boolean(builderError);
-
-  if (builderError) {
-    console.error(
-      "Unable to load builders:",
-      builderError.message
-    );
+  // Fetch independent data concurrently whenever possible.
+  // A builder-only request needs the builder ID before querying properties.
+  async function fetchBuilders() {
+    return supabase
+      .from("builders")
+      .select("id, name, logo_url")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
   }
 
-  // ========================================
-  // FETCH PROPERTIES
-  // ========================================
-
-  if (!loadError && (!unavailable || city)) {
+  async function fetchProperties(builderId?: string) {
     const batchSize = 500;
+    const createQuery = () =>
+      supabase.from("properties").select("*").eq("listing_type", "buy");
+    type PropertyRow = NonNullable<Awaited<ReturnType<typeof createQuery>>["data"]>[number];
+    const rows: PropertyRow[] = [];
+    for (let offset = 0; ; offset += batchSize) {
+      let query = createQuery();
 
-    for (
-      let offset = 0;
-      ;
-      offset += batchSize
-    ) {
-      let query = supabase
-        .from("properties")
-        .select("*")
-        .eq("listing_type", "buy");
-
-      // With a city selected, fetch its complete inventory first so the
-      // builder filter always knows every developer active in that location.
-      if (selectedBuilder && !city) {
-        query = query.eq(
-          "builder_id",
-          selectedBuilder.id
-        );
-      }
-
+      if (builderId) query = query.eq("builder_id", builderId);
       if (cityValues.length) {
         query = query.in("location_city", cityValues);
       }
 
       const { data, error } = await query
-        .order("created_at", {
-          ascending: false,
-        })
-        .order("id", {
-          ascending: false,
-        })
-        .range(
-          offset,
-          offset + batchSize - 1
-        );
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + batchSize - 1);
 
-      if (error) {
-        console.error(
-          "Unable to load properties:",
-          error.message
-        );
+      if (error) return { rows, error };
 
-        loadError = true;
-        break;
-      }
-
-      const rows = data ?? [];
-
-      cityProperties.push(
-        ...rows.map((property) => ({
-          ...property,
-
-          id: String(property.id),
-
-          location_city:
-            property.location_city ?? "",
-
-          location_area:
-            property.location_area ?? "",
-
-          price_label:
-            property.price_label ?? "",
-
-          bedrooms: property.bedrooms ?? 0,
-
-          bathrooms: property.bathrooms ?? 0,
-
-          area_sqft: property.area_sqft ?? 0,
-
-          images: property.images ?? [],
-
-          builder_name:
-            builders.find(
-              (builder) =>
-                builder.id === property.builder_id
-            )?.name ?? null,
-
-          builder_logo_url: safeLogo(
-            builders.find(
-              (builder) =>
-                builder.id === property.builder_id
-            )?.logo_url ?? null
-          ),
-        }))
-      );
-
-      if (rows.length < batchSize) break;
+      const batch = data ?? [];
+      rows.push(...batch);
+      if (batch.length < batchSize) break;
     }
+
+    return { rows, error: null };
   }
 
-  // ========================================
-  // GROUP PROPERTIES BY BUILDER
-  // ========================================
+  const canFetchInParallel = !selectedName || Boolean(city);
 
+  const [builderResult, initialPropertyResult] = await Promise.all([
+    fetchBuilders(),
+    canFetchInParallel ? fetchProperties() : Promise.resolve(null),
+  ]);
+
+  const builders: Builder[] = builderResult.data ?? [];
+  const buildersById = new Map(
+    builders.map((builder) => [builder.id, builder])
+  );
+  const selectedBuilder = builders.find(
+    (builder) => builder.name === selectedName
+  );
+  const unavailable = Boolean(selectedName && !selectedBuilder);
+
+  const propertyResult =
+    initialPropertyResult ??
+    (!builderResult.error && selectedBuilder
+      ? await fetchProperties(selectedBuilder.id)
+      : null);
+
+  const loadError = Boolean(builderResult.error || propertyResult?.error);
+
+  if (builderResult.error) {
+    console.error("Unable to load builders:", builderResult.error.message);
+  }
+  if (propertyResult?.error) {
+    console.error("Unable to load properties:", propertyResult.error.message);
+  }
+
+  const cityProperties: Property[] = (propertyResult?.rows ?? []).map(
+    (property) => {
+      const builder = property.builder_id
+        ? buildersById.get(property.builder_id)
+        : undefined;
+      return {
+        ...property,
+        id: String(property.id),
+        location_city: property.location_city ?? "",
+        location_area: property.location_area ?? "",
+        price_label: property.price_label ?? "",
+        bedrooms: property.bedrooms ?? 0,
+        bathrooms: property.bathrooms ?? 0,
+        area_sqft: property.area_sqft ?? 0,
+        images: property.images ?? [],
+        builder_name: builder?.name ?? null,
+        builder_logo_url: safeLogo(builder?.logo_url ?? null),
+      };
+    }
+  );
+
+  // Build the grouping index once rather than repeatedly scanning all rows.
   const cityBuilderIds = new Set(
     cityProperties.map((property) => property.builder_id)
   );
@@ -304,27 +278,26 @@ export default async function PropertiesPage({
     ? locationBuilders.filter((builder) => builder.id === selectedBuilder?.id)
     : locationBuilders;
 
-  const groups: BuilderGroup[] =
-    visibleBuilders.map((builder) => ({
-      id: `builder-${builder.id}`,
+  const projectsByBuilder = new Map<string, Property[]>();
+  const otherProjects: Property[] = [];
 
-      name: builder.name,
+  for (const property of properties) {
+    const builderId = property.builder_id;
+    if (builderId && buildersById.has(builderId)) {
+      const projects = projectsByBuilder.get(builderId) ?? [];
+      projects.push(property);
+      projectsByBuilder.set(builderId, projects);
+    } else {
+      otherProjects.push(property);
+    }
+  }
 
-      logo_url: builder.logo_url,
-
-      projects: properties.filter(
-        (property) =>
-          property.builder_id === builder.id
-      ),
-    }));
-
-  const otherProjects = properties.filter(
-    (property) =>
-      !builders.some(
-        (builder) =>
-          builder.id === property.builder_id
-      )
-  );
+  const groups: BuilderGroup[] = visibleBuilders.map((builder) => ({
+    id: `builder-${builder.id}`,
+    name: builder.name,
+    logo_url: builder.logo_url,
+    projects: projectsByBuilder.get(builder.id) ?? [],
+  }));
 
   if (!selectedName && otherProjects.length) {
     groups.push({
@@ -466,7 +439,6 @@ export default async function PropertiesPage({
                 <Link
                   key={value}
                   href={href}
-                  prefetch={false}
                   aria-current={active ? "true" : undefined}
                   className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23] sm:px-4 ${
                     active

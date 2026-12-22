@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -215,6 +216,99 @@ function SpecIcon({ type }: { type: string }) {
   );
 }
 
+type BuilderDetails = {
+  id: string;
+  name: string;
+  logo_url: string | null;
+};
+
+function readActiveBuilder(value: unknown): BuilderDetails | null {
+  const candidate: unknown = Array.isArray(value) ? value[0] : value;
+  if (!candidate || typeof candidate !== "object") return null;
+  const item = candidate as Record<string, unknown>;
+
+  if (item.is_active !== true || typeof item.id !== "string" ||
+      typeof item.name !== "string") {
+    return null;
+  }
+
+  return {
+    id: item.id,
+    name: item.name,
+    logo_url: typeof item.logo_url === "string" ? item.logo_url : null,
+  };
+}
+
+async function loadPropertyAndBuilder(slug: string) {
+  // The default embedded relation is a left join: properties without
+  // an active/visible builder remain available as before.
+  const joined = await supabase
+    .from("properties")
+    .select("*, related_builder:builders(id, name, logo_url, is_active)")
+    .eq("slug", slug)
+    .eq("listing_type", "buy")
+    .maybeSingle();
+
+  if (!joined.error) {
+    if (!joined.data) notFound();
+
+    const { related_builder, ...property } = joined.data;
+    return { property, builder: readActiveBuilder(related_builder) };
+  }
+
+  // Fall back to the previously working standalone queries if the
+  // relationship is unavailable, ambiguous, or cannot be queried.
+  console.warn("Property relationship query failed; using fallback:", joined.error.message);
+
+  const { data: property, error } = await supabase
+    .from("properties")
+    .select("*")
+    .eq("slug", slug)
+    .eq("listing_type", "buy")
+    .single();
+
+  if (error || !property) notFound();
+
+  let builder: BuilderDetails | null = null;
+
+  if (property.builder_id) {
+    const { data: builderData, error: builderError } = await supabase
+      .from("builders")
+      .select("id, name, logo_url")
+      .eq("id", property.builder_id)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!builderError && builderData) builder = builderData;
+  }
+
+  return { property, builder };
+}
+
+function SimilarPropertiesLoading() {
+  return (
+    <section aria-busy="true" className="min-w-0">
+      <p role="status" className="mb-4 text-sm text-[#687085]">
+        Loading similar properties…
+      </p>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-1 gap-4 motion-safe:animate-pulse sm:grid-cols-2 xl:grid-cols-3"
+      >
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="overflow-hidden rounded-2xl border border-border-main bg-white">
+            <div className="aspect-[4/3] bg-foreground/10" />
+            <div className="space-y-3 p-5">
+              <div className="h-5 w-3/4 rounded bg-foreground/10" />
+              <div className="h-4 w-1/2 rounded bg-foreground/10" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ========================================
 // MAIN PROPERTY PAGE
 // ========================================
@@ -224,40 +318,10 @@ export default async function PropertyDetailPage({
 }: PropertyDetailPageProps) {
   const { slug } = await params;
 
-  // FETCH PROPERTY
-
-  const { data: property, error } = await supabase
-    .from("properties")
-    .select("*")
-    .eq("slug", slug)
-    .eq("listing_type", "buy")
-    .single();
-
-  if (error || !property) {
-    notFound();
-  }
-
-  // FETCH BUILDER
-
-  let builder: {
-    id: string;
-    name: string;
-    logo_url: string | null;
-  } | null = null;
-
-  if (property.builder_id) {
-    const { data: builderData, error: builderError } =
-      await supabase
-        .from("builders")
-        .select("id, name, logo_url")
-        .eq("id", property.builder_id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-    if (!builderError && builderData) {
-      builder = builderData;
-    }
-  }
+  // Fetch the property and its developer together when the database
+  // exposes the foreign-key relationship. Preserve the original query as
+  // a fallback for databases without an unambiguous relationship.
+  const { property, builder } = await loadPropertyAndBuilder(slug);
 
   // ========================================
   // PREPARE PROPERTY DATA
@@ -1000,12 +1064,14 @@ export default async function PropertyDetailPage({
         {databaseCity && (
           <div className="mt-9 min-w-0 sm:mt-16">
 
-            <SimilarProperties
-              propertyId={propertyId}
-              city={databaseCity}
-              category={property.category}
-              limit={3}
-            />
+            <Suspense fallback={<SimilarPropertiesLoading />}>
+              <SimilarProperties
+                propertyId={propertyId}
+                city={databaseCity}
+                category={property.category}
+                limit={3}
+              />
+            </Suspense>
 
           </div>
         )}
