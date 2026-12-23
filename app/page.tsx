@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -11,11 +12,20 @@ import BrandQuote from "@/components/BrandQuote";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import PromotionalBanners from "@/components/PromotionalBanners";
 import Footer from "@/components/Footer";
+import SeoSchema from "@/components/SeoSchema";
 import { supabase } from "@/lib/supabase";
 
 // Revalidate public homepage content rather than forcing a fresh render
 // and database round trips on every visit.
 export const revalidate = 60;
+
+// Home-only canonical URL. The root layout supplies the site-wide SEO title,
+// description and social metadata.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "https://www.raonestate.in/",
+  },
+};
 
 // ========================================
 // HERO CITY BUTTONS
@@ -406,6 +416,7 @@ export default async function Home() {
   );
   return (
     <main className="flex min-h-dvh min-w-0 flex-col bg-background font-sans text-[#1D1945]">
+      <SeoSchema />
 
       <Suspense fallback={null}><AnnouncementBar /></Suspense>
 

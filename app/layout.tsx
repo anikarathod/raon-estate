@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 
@@ -24,14 +23,63 @@ const playfair = Playfair_Display({
 });
 
 /* ==========================================
+   GLOBAL SEO CONFIGURATION
+========================================== */
+
+const siteUrl = "https://www.raonestate.in";
+
+const siteTitle =
+  "RAON Estate | Luxury Properties in Hyderabad, Goa & Bangalore";
+
+const siteDescription =
+  "Explore premium apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad, Goa and Bangalore with RAON Estate.";
+
+/* ==========================================
    WEBSITE METADATA
 ========================================== */
 
 export const metadata: Metadata = {
-  title: "RAON ESTATE | Premium Real Estate",
+  metadataBase: new URL(siteUrl),
 
-  description:
-    "Discover exceptional properties in Hyderabad, Goa and Bangalore with RAON ESTATE.",
+  title: {
+    default: siteTitle,
+    template: "%s | RAON Estate",
+  },
+
+  description: siteDescription,
+
+  applicationName: "RAON Estate",
+
+  authors: [
+    {
+      name: "RAON Estate",
+      url: siteUrl,
+    },
+  ],
+
+  creator: "RAON Estate",
+
+  publisher: "RAON Estate",
+
+  category: "Real Estate",
+
+  /* SOCIAL MEDIA PREVIEW */
+
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: "RAON Estate",
+    title: siteTitle,
+    description: siteDescription,
+  },
+
+  /* TWITTER / X PREVIEW */
+
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+  },
 };
 
 /* ==========================================
@@ -57,7 +105,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       style={{ colorScheme: "only light" }}
     >
       <body
