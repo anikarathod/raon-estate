@@ -35,14 +35,23 @@ const heroCities = [
   {
     name: "Hyderabad",
     value: "Hyderabad",
+    guideHref: "/hyderabad",
+    coverImage: "/images/cities/hyderabad.webp",
+    guideDescription: "Apartments, luxury villas & plots",
   },
   {
     name: "Goa",
     value: "Goa",
+    guideHref: "/goa",
+    coverImage: "/images/cities/goa.webp",
+    guideDescription: "Villas, apartments & coastal homes",
   },
   {
     name: "Bangalore",
     value: "Bengaluru",
+    guideHref: "/bangalore",
+    coverImage: "/images/cities/bangalore.webp",
+    guideDescription: "Explore residential property options",
   },
 ];
 
@@ -333,6 +342,116 @@ function canOptimiseHomepageImage(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+// ========================================
+// CITY LANDING PAGE LINKS
+// ========================================
+
+function CityGuideCards({
+  cities,
+}: {
+  cities: typeof heroCities;
+}) {
+  if (!cities.length) return null;
+
+  // Give Hyderabad the featured position only when all three cities are shown.
+  // If any city is hidden in the admin settings, use a balanced layout.
+  const featuredLayout =
+    cities.length === 3 &&
+    cities.some((city) => city.value === "Hyderabad");
+
+  const gridClass = featuredLayout
+    ? "grid-cols-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:auto-rows-[180px]"
+    : cities.length === 1
+      ? "grid-cols-1"
+      : "grid-cols-1 sm:grid-cols-2";
+
+  return (
+    <section
+      aria-labelledby="city-guides-title"
+      className="border-t border-border-main bg-background px-3 py-6 sm:px-8 sm:py-12"
+    >
+      <div className="mx-auto max-w-7xl">
+        <h2
+          id="city-guides-title"
+          className="mb-4 font-serif text-2xl font-bold leading-tight text-[#1D1945] sm:mb-7 sm:text-4xl"
+        >
+          Explore Properties by City
+        </h2>
+
+        <div className={`grid w-full min-w-0 gap-2.5 sm:gap-4 ${gridClass}`}>
+          {cities.map((city) => {
+            const image = city.coverImage;
+            const isFeatured = featuredLayout && city.value === "Hyderabad";
+            const isSmall = featuredLayout && !isFeatured;
+
+            const cardSize = isFeatured
+              ? "col-span-2 h-[200px] sm:h-[260px] lg:col-span-1 lg:row-span-2 lg:h-full"
+              : isSmall
+                ? "h-[142px] sm:h-[180px] lg:h-full"
+                : "h-[190px] sm:h-[240px] lg:h-[300px]";
+
+            const imageSizes = isFeatured
+              ? "(min-width: 1280px) 700px, (min-width: 1024px) 56vw, 100vw"
+              : isSmall
+                ? "(min-width: 1280px) 560px, (min-width: 1024px) 44vw, 50vw"
+                : "(min-width: 640px) 50vw, 100vw";
+
+            return (
+              <Link
+                key={city.value}
+                href={city.guideHref}
+                prefetch={false}
+                aria-label={`Explore properties for sale in ${city.name}`}
+                className={`group relative isolate flex w-full min-w-0 max-w-full items-end overflow-hidden rounded-xl border border-[#1D1945]/15 bg-[#1D1945] text-white shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087D23] sm:rounded-2xl ${cardSize}`}
+              >
+                <Image
+                  src={image}
+                  alt=""
+                  fill
+                  loading="lazy"
+                  quality={60}
+                  unoptimized={!canOptimiseHomepageImage(image)}
+                  sizes={imageSizes}
+                  className="object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to top, rgba(10,12,24,.88) 0%, rgba(10,12,24,.57) 24%, rgba(10,12,24,.14) 55%, transparent 84%)",
+                  }}
+                />
+                <div className={`relative z-10 flex w-full min-w-0 items-end justify-between gap-1.5 ${isSmall ? "p-2.5 sm:p-4 lg:p-5" : "p-4 sm:p-6"}`}>
+                  <div className="min-w-0 drop-shadow-md">
+                    <h3
+                      className={`font-serif font-semibold leading-tight [overflow-wrap:anywhere] ${isFeatured ? "text-2xl sm:text-3xl lg:text-4xl" : isSmall ? "text-[clamp(1rem,4vw,1.25rem)] sm:text-2xl lg:text-3xl" : "text-xl sm:text-2xl lg:text-3xl"}`}
+                    >
+                      {city.name}
+                    </h3>
+                    <p
+                      className={`mt-1 break-words leading-relaxed text-white/90 ${isSmall ? "hidden lg:block lg:text-sm" : "text-xs sm:text-sm"}`}
+                    >
+                      {city.guideDescription}
+                    </p>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className={`flex shrink-0 items-center justify-center rounded-full border border-[#F2D927]/80 bg-[#1D1945]/55 text-[#F2D927] transition-colors group-hover:bg-[#F2D927] group-hover:text-[#1D1945] ${isSmall ? "h-7 w-7 text-base sm:h-9 sm:w-9 lg:h-10 lg:w-10" : "h-9 w-9 text-lg sm:h-11 sm:w-11"}`}
+                  >
+                    →
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-[#687085]">Illustrative city imagery.</p>
+      </div>
+    </section>
+  );
 }
 
 const getHomepageSettings = unstable_cache(async () => {
@@ -631,6 +750,9 @@ export default async function Home() {
 
       </section>
       )}
+
+      {/* CITY GUIDES — preserve the hero's existing property filters */}
+      {visibleCities.length > 0 && <CityGuideCards cities={visibleCities} />}
 
       {/* ========================================
           5. WHY CHOOSE RAON ESTATE

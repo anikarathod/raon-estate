@@ -118,8 +118,7 @@ export default async function CityLandingPage({ cityKey }: { cityKey: CityKey })
     };
   });
 
-  const heroImage = properties.flatMap(p => Array.isArray(p.images) ? p.images : [])
-    .map(publicImage).find(Boolean) || "/images/properties-background.png";
+  const heroImage = `/images/cities/${cityKey}.webp`;
   const pageUrl = `${SITE_URL}/${cityKey}`;
   const schema = {
     "@context": "https://schema.org",
@@ -142,7 +141,7 @@ export default async function CityLandingPage({ cityKey }: { cityKey: CityKey })
         </nav>
         <header className="relative isolate overflow-hidden rounded-2xl bg-[#1D1945] px-5 py-10 text-white sm:px-12 sm:py-20">
           <Image src={heroImage} alt="" fill sizes="(min-width:1280px) 1200px, 100vw" unoptimized className="-z-20 object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1D1945]/95 via-[#1D1945]/85 to-[#1D1945]/65" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101126]/85 via-[#101126]/65 to-[#101126]/35 md:from-[#101126]/90 md:via-[#101126]/65 md:to-transparent" />
           <h1 className="max-w-3xl font-serif text-3xl font-semibold leading-tight sm:text-5xl">Properties for Sale in {city.name}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-white/95 sm:text-base">{city.intro}</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -150,6 +149,7 @@ export default async function CityLandingPage({ cityKey }: { cityKey: CityKey })
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-white/70 bg-[#1D1945]/60 px-5 py-3 text-sm font-semibold">Enquire on WhatsApp</a>
           </div>
         </header>
+        <p className="mt-2 text-xs text-foreground/60">Illustrative city imagery.</p>
         <section className="mt-8 sm:mt-12" aria-labelledby="city-listings">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 id="city-listings" className="font-serif text-2xl font-semibold sm:text-3xl">Latest Listings in {city.name}</h2>

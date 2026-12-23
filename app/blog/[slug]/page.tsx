@@ -16,6 +16,19 @@ function safeImage(value: unknown) {
   try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.href : null; } catch { return null; }
 }
 const cityLabel = (city: string) => city === "Bengaluru" ? "Bangalore" : city;
+const cityGuides = [
+  { name: "Hyderabad", href: "/hyderabad", aliases: ["hyderabad"] },
+  { name: "Goa", href: "/goa", aliases: ["goa"] },
+  { name: "Bangalore", href: "/bangalore", aliases: ["bangalore", "bengaluru"] },
+];
+function cleanText(value: unknown): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+function isoDate(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
 const getArticle = cache(async (slug: string) => {
   const { data, error } = await supabase.from("blogs").select("*").eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
   if (error) { console.error("Blog load failed:", error.message); throw new Error("Unable to load article"); }
@@ -24,11 +37,26 @@ const getArticle = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await getArticle((await params).slug);
   if (!article) return { title: "Article not found | RAON ESTATE", robots: { index: false, follow: false } };
-  const title = article.seo_title || article.title;
-  const description = article.seo_description || article.excerpt || `Read ${article.title} on the RAON ESTATE Journal.`;
+  const baseTitle = cleanText(article.seo_title) || cleanText(article.title);
+  const title = /raon\s*estate/i.test(baseTitle) ? baseTitle : `${baseTitle} | RAON ESTATE`;
+  const description = cleanText(article.seo_description) || cleanText(article.excerpt) || `Read ${article.title} on the RAON ESTATE Journal.`;
   const url = `${site}/blog/${encodeURIComponent(article.slug)}`;
   const image = safeImage(article.cover_image);
-  return { title, description, alternates: { canonical: url }, openGraph: { type: "article", title, description, url, siteName: "RAON ESTATE", publishedTime: article.published_at, authors: [article.author], ...(image ? { images: [image] } : {}) }, twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) } };
+  const published = isoDate(article.published_at);
+  const modified = isoDate(article.updated_at);
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article", locale: "en_IN", title, description, url, siteName: "RAON ESTATE",
+      ...(published ? { publishedTime: published } : {}),
+      ...(modified ? { modifiedTime: modified } : {}),
+      ...(cleanText(article.category) ? { section: cleanText(article.category) } : {}),
+      ...(image ? { images: [{ url: image, alt: article.title }] } : {}),
+    },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
+  };
 }
 function Cover({ src, alt, hero = false }: { src: unknown; alt: string; hero?: boolean }) {
   const image = safeImage(src);
@@ -53,18 +81,50 @@ export default async function ArticlePage({ params }: Props) {
   const related: RelatedArticle[] = articleResult.data ?? [];
   const gallery = [...new Set<string>((Array.isArray(article.images) ? article.images : []).map(safeImage).filter((value: string | null): value is string => Boolean(value)))].filter(src => src !== safeImage(article.cover_image));
   const share = [ { name: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${article.title}\n${url}`)}` }, { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` }, { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` } ];
+  const byline = cleanText(article.author) || "RAON ESTATE";
+  const brandAuthor = /^raon\s*estate$/i.test(byline);
+  const image = safeImage(article.cover_image);
+  const published = isoDate(article.published_at);
+  const modified = isoDate(article.updated_at) || published;
+  const pageId = `${url}#webpage`;
+  const breadcrumbId = `${url}#breadcrumb`;
+  const articleId = `${url}#article`;
+  const guide = cityGuides.find(item => item.aliases.includes(cleanText(article.city).toLowerCase()));
+  const articleGuides = guide ? [guide] : cityGuides;
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: article.title,
-    description: article.seo_description || article.excerpt || article.title,
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    datePublished: article.published_at,
-    dateModified: article.updated_at || article.published_at,
-    author: { "@type": article.author === "RAON ESTATE" ? "Organization" : "Person", name: article.author || "RAON ESTATE" },
-    publisher: { "@type": "Organization", name: "RAON ESTATE", url: site, logo: { "@type": "ImageObject", url: `${site}/raon-logo.webp` } },
-    ...(safeImage(article.cover_image) ? { image: [safeImage(article.cover_image)] } : {}),
-    inLanguage: "en-IN",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList", "@id": breadcrumbId,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${site}/blog` },
+          { "@type": "ListItem", position: 3, name: article.title, item: url },
+        ],
+      },
+      {
+        "@type": "WebPage", "@id": pageId, url, name: article.title, inLanguage: "en-IN",
+        breadcrumb: { "@id": breadcrumbId },
+        mainEntity: { "@id": articleId },
+        isPartOf: { "@id": `${site}/#website` },
+      },
+      {
+        "@type": "BlogPosting", "@id": articleId,
+        url,
+        headline: article.title,
+        description: cleanText(article.seo_description) || cleanText(article.excerpt) || article.title,
+        mainEntityOfPage: { "@id": pageId },
+        ...(published ? { datePublished: published } : {}),
+        ...(modified ? { dateModified: modified } : {}),
+        author: brandAuthor
+          ? { "@type": "Organization", "@id": `${site}/#organization`, name: byline, url: `${site}/` }
+          : { "@type": "Person", name: byline },
+        publisher: { "@type": "Organization", "@id": `${site}/#organization`, name: "RAON ESTATE", url: `${site}/`, logo: { "@type": "ImageObject", url: `${site}/raon-logo.webp` } },
+        ...(image ? { image: [image] } : {}),
+        ...(cleanText(article.category) ? { articleSection: cleanText(article.category) } : {}),
+        inLanguage: "en-IN",
+      },
+    ],
   };
   return <main className="min-h-dvh bg-background text-foreground">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
@@ -75,7 +135,7 @@ export default async function ArticlePage({ params }: Props) {
           <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-brand-green-dark">{cityLabel(article.city)} · {article.category}</p>
           <h1 className="font-serif text-3xl font-semibold leading-tight text-brand-navy [overflow-wrap:anywhere] sm:text-5xl">{article.title}</h1>
           {article.excerpt && <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-foreground/70 sm:text-lg">{article.excerpt}</p>}
-          <p className="mt-5 text-sm text-foreground/60">{article.author} · <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-IN", {day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"})}</time> · {minutes} min read</p>
+          <p className="mt-5 text-sm text-foreground/60">{byline} · <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString("en-IN", {day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"})}</time> · {minutes} min read</p>
         </header>
         <Cover src={article.cover_image} alt={article.title} hero />
         <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border-main bg-white p-5 sm:p-10">
@@ -87,6 +147,12 @@ export default async function ArticlePage({ params }: Props) {
       </article>
       {properties.length > 0 && <section className="mt-12"><h2 className="mb-5 font-serif text-3xl text-brand-navy">Related Properties</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{properties.map(p => <Link key={p.id} href={`/properties/${encodeURIComponent(p.slug)}`} className="rounded-xl border border-border-main bg-white p-3"><Cover src={p.images?.[0]} alt={p.title}/><div className="p-3"><h3 className="font-serif text-xl text-brand-navy">{p.title}</h3><p className="mt-2 text-sm text-foreground/60">{cityLabel(p.location_city)}</p><p className="mt-2 font-semibold text-brand-green-dark">{p.price_label || "Price on request"}</p><p className="mt-3 text-sm font-semibold">View Property →</p></div></Link>)}</div></section>}
       {related.length > 0 && <section className="mt-12"><h2 className="mb-5 font-serif text-3xl text-brand-navy">Related Articles</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{related.map(post => <Link key={post.id} href={`/blog/${encodeURIComponent(post.slug)}`} className="rounded-xl border border-border-main bg-white p-3"><Cover src={post.cover_image} alt={post.title}/><div className="p-3"><p className="text-xs uppercase text-brand-green-dark">{post.category}</p><h3 className="mt-2 font-serif text-xl text-brand-navy">{post.title}</h3><p className="mt-3 text-sm font-semibold text-brand-green-dark">Read Article →</p></div></Link>)}</div></section>}
+      <section className="mt-10 border-t border-border-main pt-6" aria-labelledby="article-city-guides">
+        <h2 id="article-city-guides" className="font-serif text-2xl text-brand-navy">Explore Property Options</h2>
+        <nav aria-label="Relevant city property guides" className="mt-4 grid gap-3 sm:grid-cols-3">
+          {articleGuides.map(item => <Link key={item.href} href={item.href} className="rounded-xl border border-border-main bg-white px-4 py-4 text-sm font-semibold text-brand-green-dark hover:border-brand-green-dark">Properties in {item.name} →</Link>)}
+        </nav>
+      </section>
       <section className="mt-12 rounded-2xl bg-brand-navy p-6 text-center text-white sm:p-12"><h2 className="font-serif text-3xl">Find Your Dream Property</h2><p className="mt-3 text-white/80">Connect with RAON ESTATE for personalised property assistance.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/properties" className="rounded-lg bg-brand-yellow px-5 py-3 font-semibold text-brand-navy">Explore Properties</Link><a href={`https://wa.me/916305370324?text=${encodeURIComponent(`Hi Raon Estate, I read your article: ${article.title}. I would like more information.`)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/50 px-5 py-3 font-semibold">WhatsApp Us</a></div></section>
       <Link href="/blog" className="mt-8 inline-flex min-h-11 items-center font-semibold text-brand-green-dark">← Back to all articles</Link>
     </div>

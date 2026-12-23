@@ -4,11 +4,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Real Estate Insights | RAON ESTATE",
-  description: "Explore property buying guides, market insights and investment opportunities across Hyderabad, Goa and Bangalore.",
-};
-
+const site = "https://www.raonestate.in";
 const cities = ["Hyderabad", "Goa", "Bengaluru", "General"];
 const pageSize = 9;
 const columns = "id,title,slug,excerpt,cover_image,city,category,author,published_at,is_featured";
@@ -24,6 +20,32 @@ function href(city: string, q: string, page = 1) {
   if (q) params.set("q", q);
   if (page > 1) params.set("page", String(page));
   return `/blog${params.size ? `?${params}` : ""}`;
+}
+function readParams(params: Awaited<Props["searchParams"]>) {
+  const city = typeof params.city === "string" && cities.includes(params.city) ? params.city : "";
+  const q = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
+  const rawPage = typeof params.page === "string" ? Number(params.page) : 1;
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage,10000) : 1;
+  return { city, q, page };
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const params = await searchParams;
+  const { city, q, page } = readParams(params);
+  const label = q ? "Search Articles" : city && city !== "General" ? `${cityLabel(city)} Real Estate Insights` : city === "General" ? "Property Buying Guides" : "Real Estate Insights";
+  const title = `${label}${page > 1 ? ` – Page ${page}` : ""} | RAON ESTATE`;
+  const description = city && city !== "General"
+    ? `Explore real estate articles, property buying guides and market insights for ${cityLabel(city)} from RAON ESTATE.`
+    : "Explore property buying guides, market insights and investment opportunities across Hyderabad, Goa and Bangalore.";
+  const url = `${site}${href(city,q,page)}`;
+  const filtered = Boolean(city || q || (params.city && !city) || Array.isArray(params.q));
+  return {
+    title: { absolute: title },
+    description,
+    ...(filtered ? { robots: { index: false, follow: true } } : { alternates: { canonical: url } }),
+    openGraph: { type: "website", locale: "en_IN", title, description, url, siteName: "RAON ESTATE" },
+    twitter: { card: "summary", title, description },
+  };
 }
 function ArticleCard({ article, featured = false }: { article: Article; featured?: boolean }) {
   const src = safeImage(article.cover_image);
@@ -42,10 +64,7 @@ function ArticleCard({ article, featured = false }: { article: Article; featured
 }
 export default async function BlogPage({ searchParams }: Props) {
   const params = await searchParams;
-  const city = typeof params.city === "string" && cities.includes(params.city) ? params.city : "";
-  const q = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
-  const rawPage = typeof params.page === "string" ? Number(params.page) : 1;
-  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage,10000) : 1;
+  const { city, q, page } = readParams(params);
   const now = new Date().toISOString();
   let featured: Article | null = null;
   let failed = false;
@@ -62,7 +81,29 @@ export default async function BlogPage({ searchParams }: Props) {
   failed = failed || Boolean(error);
   const articles: Article[] = data ?? [];
   const totalPages = Math.max(1,Math.ceil((count ?? 0)/pageSize));
+  const blogUrl = `${site}/blog`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList", "@id": `${blogUrl}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
+          { "@type": "ListItem", position: 2, name: "Blog", item: blogUrl },
+        ],
+      },
+      {
+        "@type": "CollectionPage", "@id": `${blogUrl}#webpage`, url: blogUrl,
+        name: "Real Estate Insights", inLanguage: "en-IN",
+        description: "Property buying guides and real estate insights across Hyderabad, Goa and Bangalore.",
+        isPartOf: { "@id": `${site}/#website` },
+        publisher: { "@id": `${site}/#organization` },
+        breadcrumb: { "@id": `${blogUrl}#breadcrumb` },
+      },
+    ],
+  };
   return <main className="min-h-dvh bg-background text-foreground">
+    {!city && !q && page === 1 && !failed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-foreground/60"><Link href="/">Home</Link> / <span aria-current="page">Blog</span></nav>
       <header className="py-8 text-center sm:py-14">
@@ -94,6 +135,12 @@ export default async function BlogPage({ searchParams }: Props) {
           </nav>}
         </section>
       </>}
+      <section className="mt-10 border-t border-border-main pt-6" aria-labelledby="blog-city-guides">
+        <h2 id="blog-city-guides" className="font-serif text-2xl text-brand-navy sm:text-3xl">Explore Properties by City</h2>
+        <nav aria-label="City property guides" className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[{ name: "Hyderabad", href: "/hyderabad" }, { name: "Goa", href: "/goa" }, { name: "Bangalore", href: "/bangalore" }].map(item => <Link key={item.href} href={item.href} className="rounded-xl border border-border-main bg-white px-4 py-4 text-sm font-semibold text-brand-green-dark hover:border-brand-green-dark">Properties in {item.name} →</Link>)}
+        </nav>
+      </section>
       <section className="mt-14 rounded-2xl bg-brand-navy px-5 py-10 text-center text-white sm:py-14">
         <h2 className="font-serif text-3xl">Find Your Dream Property</h2>
         <p className="mt-3 text-sm text-white/75">Connect with our team for personalised property assistance.</p>
