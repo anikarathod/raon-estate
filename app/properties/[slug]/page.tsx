@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
+import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -239,7 +240,7 @@ function readActiveBuilder(value: unknown): BuilderDetails | null {
   };
 }
 
-async function loadPropertyAndBuilder(slug: string) {
+const loadPropertyAndBuilder = cache(async function (slug: string) {
   // The default embedded relation is a left join: properties without
   // an active/visible builder remain available as before.
   const joined = await supabase
@@ -283,6 +284,100 @@ async function loadPropertyAndBuilder(slug: string) {
   }
 
   return { property, builder };
+});
+
+// ========================================
+// DYNAMIC SEO — SHARED PROPERTY DATA
+// ========================================
+
+const SEO_SITE_URL = "https://www.raonestate.in";
+
+function seoText(value: unknown): string {
+  return getText(value).replace(/\s+/g, " ").trim();
+}
+
+function shortenSeoText(value: string, limit: number): string {
+  if (value.length <= limit) return value;
+  const clipped = value.slice(0, limit - 1);
+  const lastSpace = clipped.lastIndexOf(" ");
+  return (lastSpace > limit * 0.65 ? clipped.slice(0, lastSpace) : clipped).trimEnd() + "…";
+}
+
+function getSeoImage(value: unknown): string | undefined {
+  for (const image of getStringArray(value)) {
+    try {
+      // Accept public HTTPS URLs or same-site absolute paths.
+      if (!image.startsWith("https://") && !(image.startsWith("/") && !image.startsWith("//"))) continue;
+      const url = new URL(image, SEO_SITE_URL);
+      if (url.protocol === "https:" && !url.username && !url.password) {
+        if (image.startsWith("/") && url.origin !== SEO_SITE_URL) continue;
+        return url.href;
+      }
+    } catch {
+      // Skip malformed image URLs.
+    }
+  }
+  return undefined;
+}
+
+export async function generateMetadata({
+  params,
+}: PropertyDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const { property } = await loadPropertyAndBuilder(slug);
+
+  const name = seoText(property.title) || "Property for Sale";
+  const rawCity = seoText(property.location_city);
+  const city = rawCity.toLowerCase() === "bengaluru" ? "Bangalore" : rawCity;
+  const locality = seoText(property.location_area);
+  const location = [locality, city]
+    .filter((part, i, parts) => part && parts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === i)
+    .join(", ");
+  const category = categoryLabels[seoText(property.category)] || "Property";
+  const price = seoText(property.price_label);
+  const configuration = seoText(property.configuration) ||
+    (Number(property.bedrooms) > 0 ? `${property.bedrooms} BHK` : "");
+
+  const missingLocation = [locality, city].filter(
+    (part, i, parts) => part && !name.toLowerCase().includes(part.toLowerCase()) &&
+      parts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === i
+  ).join(", ");
+
+  const title = missingLocation ? `${name} – ${missingLocation}` : name;
+  const fullTitle = `${title} | RAON Estate`;
+  const description = shortenSeoText(
+    [
+      `${name}${location ? ` in ${location}` : ""}.`,
+      `${configuration ? `${configuration} ` : ""}${category} for sale.`,
+      price ? `Price: ${price}.` : "",
+      "Explore details and book a site visit with RAON Estate.",
+    ].filter(Boolean).join(" "),
+    160
+  );
+
+  const canonical = `${SEO_SITE_URL}/properties/${encodeURIComponent(seoText(property.slug) || slug)}`;
+  const image = getSeoImage(property.images);
+
+  return {
+    title: { absolute: fullTitle },
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      siteName: "RAON Estate",
+      title: fullTitle,
+      description,
+      url: canonical,
+      ...(image ? { images: [{ url: image, alt: name }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: fullTitle,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
+  };
 }
 
 function SimilarPropertiesLoading() {
