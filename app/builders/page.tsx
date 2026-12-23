@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import BuildersCTA from "@/components/BuildersCTA";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -417,41 +418,7 @@ export default async function BuildersPage({
 
         {/* CONTACT SECTION */}
 
-        <section className="mt-12 overflow-hidden rounded-2xl bg-[#1D1945] px-5 py-10 text-center text-white sm:mt-20 sm:px-12 sm:py-16">
-
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2D927] sm:text-xs">
-            Personalised Property Assistance
-          </p>
-
-          <h2 className="mb-5 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-5xl">
-            Find the Right Project for You
-          </h2>
-
-          <p className="mx-auto mb-8 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-            Looking for a particular developer or
-            project? Connect with our team for
-            property recommendations, pricing,
-            availability and site visits.
-          </p>
-
-          <div className="flex flex-col justify-center gap-3 sm:flex-row">
-
-            <Link
-              href="/properties"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#087D23] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-[#1D1945]"
-            >
-              Explore All Properties
-            </Link>
-
-            <Link
-              href="/contact"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/30 px-7 py-3 text-sm font-semibold text-white transition-colors hover:border-[#F2D927] hover:text-[#F2D927]"
-            >
-              Contact Our Team
-            </Link>
-
-          </div>
-        </section>
+        <BuildersCTA />
 
         {/* BACK TO HOME */}
 

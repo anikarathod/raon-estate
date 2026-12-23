@@ -552,37 +552,23 @@ export default async function PropertiesPage({
 
         {/* PROPERTY ASSISTANCE */}
 
-        <section className="mt-8 rounded-xl bg-[#102238] p-5 text-center text-white sm:mt-12 sm:p-8">
-
-          <h2 className="font-serif text-2xl sm:text-3xl">
-            Need Help Finding Your Property?
-          </h2>
-
-          <p className="mt-2 text-sm text-white/75">
-            Our specialists can help you find a
-            home that matches your requirements.
-          </p>
-
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-
-            <Link
-              href="/contact"
-              className="rounded-lg bg-[#E4C477] px-4 py-2.5 text-sm font-semibold text-[#102238]"
-            >
-              Contact Our Team
-            </Link>
-
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg border border-white/30 px-4 py-2.5 text-sm font-semibold"
-            >
-              WhatsApp Us
-            </a>
-
+        <section aria-labelledby="property-help-title" className="relative isolate mt-8 overflow-hidden rounded-xl bg-[#102238] px-5 py-7 text-center text-white sm:mt-10 sm:px-8 sm:py-10">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+            <Image
+              src="/images/properties-background.png"
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 1200px, 100vw"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0" style={{ background: "linear-gradient(110deg, rgba(16,34,56,.81), rgba(16,34,56,.73) 50%, rgba(16,34,56,.81))" }} />
           </div>
-
+          <h2 id="property-help-title" className="font-serif text-2xl leading-tight sm:text-3xl">Need Help Finding Your Property?</h2>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-white/90">Our specialists can help you find a property that matches your requirements.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+            <Link href="/contact" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E4C477] px-4 py-2.5 text-sm font-semibold text-[#102238] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Contact Our Team</Link>
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/60 bg-black/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">WhatsApp Us</a>
+          </div>
         </section>
 
       </div>

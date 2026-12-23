@@ -1,12 +1,6 @@
-
 export const TYPES = [
   ["residential", "Residential"],
-  ["apartment", "Apartments"],
-  ["villa", "Luxury Villas"],
-  ["independent_house", "Independent Houses"],
-  ["residential_plot", "Plots"],
   ["commercial", "Commercial"],
-  ["new_project", "New Projects"],
 ] as const;
 
 export const BUDGETS = [
@@ -73,6 +67,60 @@ function get(params: SearchParams, key: string) {
     : "";
 }
 
+const key = (value?: string | null) =>
+  (value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+
+// RESIDENTIAL AND COMMERCIAL CATEGORIES
+
+const RESIDENTIAL_TYPES = [
+  "residential",
+  "apartment",
+  "apartments",
+  "residential_apartment",
+  "villa",
+  "villas",
+  "luxury_villa",
+  "luxury_villas",
+  "gated_villa",
+  "independent_house",
+  "independent_houses",
+  "residential_plot",
+  "residential_plots",
+  "plot",
+  "plots",
+];
+
+const COMMERCIAL_TYPES = [
+  "commercial",
+  "commercial_property",
+  "commercial_properties",
+  "commercial_plot",
+  "office",
+  "office_space",
+  "retail",
+  "shop",
+  "showroom",
+  "warehouse",
+];
+
+function normalizePropertyType(value?: string | null) {
+  const type = key(value);
+
+  if (RESIDENTIAL_TYPES.includes(type)) {
+    return "residential";
+  }
+
+  if (COMMERCIAL_TYPES.includes(type)) {
+    return "commercial";
+  }
+
+  return "";
+}
+
 // READ FILTERS
 
 export function readFilters(
@@ -93,18 +141,8 @@ export function readFilters(
     q: get(params, "q").slice(0, 120),
 
     type:
-      choice("type", TYPES) ||
-      (TYPES.some(
-        ([v]) => v === get(params, "category")
-      )
-        ? get(params, "category")
-        : ({
-            luxury_villa: "villa",
-            plot: "residential_plot",
-            residential_apartment: "apartment",
-          } as Record<string, string>)[
-            get(params, "category")
-          ] || ""),
+      normalizePropertyType(get(params, "type")) ||
+      normalizePropertyType(get(params, "category")),
 
     budget: choice("budget", BUDGETS),
     bhk: choice("bhk", BHKS),
@@ -223,20 +261,12 @@ export function priceInRupees(
   return null;
 }
 
-const key = (value?: string | null) =>
-  (value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-
 // MATCH PROPERTY FILTERS
 
 export function matchesProperty(
   property: FilterableProperty,
   f: PropertyFilters
 ): boolean {
-
   // SEARCH
 
   if (f.q) {
@@ -268,48 +298,18 @@ export function matchesProperty(
 
   // PROPERTY CATEGORY
 
-  const aliases: Record<string, string> = {
-    apartment: "apartment",
-    apartments: "apartment",
-    residential_apartment: "apartment",
-
-    villa: "villa",
-    villas: "villa",
-    luxury_villa: "villa",
-    gated_villa: "villa",
-
-    independent_house: "independent_house",
-
-    residential_plot: "residential_plot",
-    plot: "residential_plot",
-
-    commercial: "commercial",
-    commercial_property: "commercial",
-
-    new_project: "new_project",
-  };
-
   if (f.type) {
     const types = [
-      key(property.property_type),
-      key(property.category),
-    ].map((t) => aliases[t] || t);
+      normalizePropertyType(property.property_type),
+      normalizePropertyType(property.category),
+    ];
 
-    if (f.type === "residential") {
-      if (
-        !types.some((t) =>
-          [
-            "residential",
-            "apartment",
-            "villa",
-            "independent_house",
-            "residential_plot",
-          ].includes(t)
-        )
-      ) {
-        return false;
-      }
-    } else if (!types.includes(f.type)) {
+    const selectedType = normalizePropertyType(f.type);
+
+    if (
+      selectedType &&
+      !types.includes(selectedType)
+    ) {
       return false;
     }
   }

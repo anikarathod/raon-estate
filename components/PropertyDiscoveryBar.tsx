@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 
 import {
-  TYPES,
   BUDGETS,
   BHKS,
   POSSESSIONS,
@@ -258,7 +257,8 @@ export default function PropertyDiscoveryBar({
 
             {[
               ["", "All Types"],
-              ...TYPES,
+              ["residential", "Residential"],
+              ["commercial", "Commercial"],
             ].map(([id, label]) => (
               <option
                 className="bg-card text-foreground"
