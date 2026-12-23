@@ -1,4 +1,5 @@
 
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import CompactPropertyCard, {
@@ -20,6 +21,106 @@ import {
 } from "@/lib/propertyDiscoveryFilters";
 
 export const dynamic = "force-dynamic";
+
+// ========================================
+// CITY-SPECIFIC SEO (NO DATABASE QUERIES)
+// ========================================
+
+const SEO_SITE_URL = "https://www.raonestate.in";
+
+function normalizeCity(value: unknown): string {
+  const requested = typeof value === "string"
+    ? value.trim().toLowerCase()
+    : "";
+
+  switch (requested) {
+    case "hyderabad": return "Hyderabad";
+    case "goa": return "Goa";
+    case "bangalore":
+    case "bengaluru": return "Bengaluru";
+    default: return "";
+  }
+}
+
+function hasNonemptyValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasNonemptyValue);
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isTrackingParam(key: string): boolean {
+  return key.startsWith("utm_") || [
+    "gclid", "gbraid", "wbraid", "fbclid", "msclkid",
+  ].includes(key);
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const city = normalizeCity(params.city);
+  const cityMetadata: Record<string, { title: string; description: string }> = {
+    Hyderabad: {
+      title: "Properties for Sale in Hyderabad",
+      description:
+        "Explore apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad. Compare projects and book a site visit with RAON Estate.",
+    },
+    Goa: {
+      title: "Properties for Sale in Goa",
+      description:
+        "Discover luxury villas, apartments, plots and commercial properties for sale in Goa. Explore available listings and arrange a site visit with RAON Estate.",
+    },
+    Bengaluru: {
+      title: "Properties for Sale in Bangalore",
+      description:
+        "Explore apartments, villas, plots and commercial properties for sale in Bangalore (Bengaluru). Find available projects and enquire with RAON Estate.",
+    },
+  };
+
+  const { title, description } = cityMetadata[city] ?? {
+    title: "Properties for Sale in Hyderabad, Goa & Bangalore",
+    description:
+      "Explore apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad, Goa and Bangalore with RAON Estate.",
+  };
+
+  const cleanUrl = new URL("/properties", SEO_SITE_URL);
+  if (city) cleanUrl.searchParams.set("city", city);
+
+  // Index the main inventory; dedicated city guides are indexed separately.
+  // Avoid indexing arbitrary combinations of search, sort, builder,
+  // budget, BHK, possession and other property filters.
+  const invalidCity = hasNonemptyValue(params.city) && !city;
+  const hasFilters = Object.entries(params).some(
+    ([key, value]) =>
+      key !== "city" && !isTrackingParam(key) && hasNonemptyValue(value)
+  );
+
+  const indexable = !invalidCity && !hasFilters && !city;
+  const fullTitle = `${title} | RAON Estate`;
+
+  return {
+    title: { absolute: fullTitle },
+    description,
+    ...(indexable
+      ? { alternates: { canonical: cleanUrl.href } }
+      : { robots: { index: false, follow: true } }),
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      siteName: "RAON Estate",
+      title: fullTitle,
+      description,
+      ...(indexable ? { url: cleanUrl.href } : {}),
+    },
+    twitter: {
+      card: "summary",
+      title: fullTitle,
+      description,
+    },
+  };
+}
+
 
 type Builder = {
   id: string;
@@ -76,18 +177,7 @@ export default async function PropertiesPage({
   const params = await searchParams;
   const filters = readFilters(params);
 
-  const requested =
-    typeof params.city === "string"
-      ? params.city.trim().toLowerCase()
-      : "";
-
-  const city =
-    ({
-      hyderabad: "Hyderabad",
-      goa: "Goa",
-      bangalore: "Bengaluru",
-      bengaluru: "Bengaluru",
-    } as Record<string, string>)[requested] ?? "";
+  const city = normalizeCity(params.city);
 
   const displayCity =
     city === "Bengaluru" ? "Bangalore" : city;
@@ -549,6 +639,26 @@ export default async function PropertiesPage({
           )}
 
         </section>
+
+        {/* CITY GUIDES: crawlable links to the dedicated landing pages */}
+        <nav aria-label="Explore city property guides" className="mt-8 border-t border-border-main pt-5">
+          <h2 className="font-serif text-xl font-semibold">Explore Real Estate by City</h2>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[
+              { name: "Hyderabad", href: "/hyderabad" },
+              { name: "Goa", href: "/goa" },
+              { name: "Bangalore", href: "/bangalore" },
+            ].map((guide) => (
+              <Link
+                key={guide.href}
+                href={guide.href}
+                className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm font-semibold text-brand-green-dark transition-colors hover:border-[#087D23]"
+              >
+                {guide.name} property guide →
+              </Link>
+            ))}
+          </div>
+        </nav>
 
         {/* PROPERTY ASSISTANCE */}
 

@@ -6,10 +6,68 @@ import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Our Builders & Developers | RAON ESTATE",
-  description:
-    "Explore leading real estate builders and developers across Goa, Hyderabad and Bangalore.",
+// ========================================
+// BUILDERS DIRECTORY SEO
+// ========================================
+
+const SITE_URL = "https://www.raonestate.in";
+
+const BUILDERS_URL = `${SITE_URL}/builders`;
+
+const SEO_TITLE =
+  "Real Estate Builders & Developers in Hyderabad, Goa & Bangalore | RAON Estate";
+
+const SEO_DESCRIPTION =
+  "Explore RAON Estate's network of real estate builders and developers in Hyderabad, Goa and Bangalore. Discover their available projects and properties for sale.";
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+
+  const hasSearch = Array.isArray(params.search)
+    ? params.search.some((value) => value.trim().length > 0)
+    : typeof params.search === "string" && params.search.trim().length > 0;
+
+  return {
+    title: { absolute: SEO_TITLE },
+    description: SEO_DESCRIPTION,
+    ...(hasSearch
+      ? { robots: { index: false, follow: true } }
+      : { alternates: { canonical: BUILDERS_URL } }),
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      siteName: "RAON Estate",
+      title: SEO_TITLE,
+      description: SEO_DESCRIPTION,
+      ...(hasSearch ? {} : { url: BUILDERS_URL }),
+    },
+    twitter: {
+      card: "summary",
+      title: SEO_TITLE,
+      description: SEO_DESCRIPTION,
+    },
+  };
+}
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Home",
+      item: `${SITE_URL}/`,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Our Builders",
+      item: BUILDERS_URL,
+    },
+  ],
 };
 
 type Builder = {
@@ -111,6 +169,12 @@ export default async function BuildersPage({
 
   return (
     <main className="min-h-dvh bg-background px-4 pb-16 pt-6 font-sans text-[#1D1945] sm:px-8 sm:pb-24 sm:pt-10 lg:px-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="mx-auto max-w-7xl">
 
         {/* BREADCRUMB */}

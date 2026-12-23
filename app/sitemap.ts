@@ -8,10 +8,19 @@ const BASE_URL = "https://www.raonestate.in";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     {
-      url: BASE_URL,
+      url: `${BASE_URL}/`,
     },
     {
       url: `${BASE_URL}/properties`,
+    },
+    {
+      url: `${BASE_URL}/hyderabad`,
+    },
+    {
+      url: `${BASE_URL}/goa`,
+    },
+    {
+      url: `${BASE_URL}/bangalore`,
     },
     {
       url: `${BASE_URL}/builders`,

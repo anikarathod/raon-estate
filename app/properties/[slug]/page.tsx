@@ -595,11 +595,99 @@ export default async function PropertyDetailPage({
   ].filter((section) => section.show);
 
   // ========================================
+  // PROPERTY STRUCTURED DATA (JSON-LD)
+  // ========================================
+
+  const canonical = `${SEO_SITE_URL}/properties/${encodeURIComponent(seoText(property.slug) || slug)}`;
+  const breadcrumbId = `${canonical}#breadcrumb`;
+  const listingId = `${canonical}#listing`;
+  const propertySchemaId = `${canonical}#property`;
+  const propertyImage = getSeoImage(images);
+  const breadcrumbPages = [
+    { name: "Home", item: `${SEO_SITE_URL}/` },
+    { name: "Properties", item: `${SEO_SITE_URL}/properties` },
+    ...(city ? [{ name: city, item: `${SEO_SITE_URL}${cityHref}` }] : []),
+    { name: propertyName, item: canonical },
+  ];
+  const propertyAttributes = [
+    { name: "Property type", value: category },
+    { name: "Locality", value: locality },
+    { name: "Configuration", value: configuration },
+    { name: "Unit size", value: sizeLabel },
+    { name: "Property status", value: possession },
+    { name: "Displayed price", value: getText(property.price_label) },
+  ].filter((attribute) => attribute.value);
+
+  const propertySchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": breadcrumbId,
+        itemListElement: breadcrumbPages.map((page, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: page.name,
+          item: page.item,
+        })),
+      },
+      {
+        "@type": "RealEstateListing",
+        "@id": listingId,
+        url: canonical,
+        name: propertyName,
+        description,
+        inLanguage: "en-IN",
+        isPartOf: { "@id": `${SEO_SITE_URL}/#website` },
+        publisher: { "@id": `${SEO_SITE_URL}/#organization` },
+        breadcrumb: { "@id": breadcrumbId },
+        mainEntity: { "@id": propertySchemaId },
+        ...(propertyImage ? { image: propertyImage } : {}),
+      },
+      {
+        "@type": "Place",
+        "@id": propertySchemaId,
+        name: propertyName,
+        description,
+        ...(propertyImage ? { image: propertyImage } : {}),
+        ...(city || locality ? {
+          address: {
+            "@type": "PostalAddress",
+            ...(city.toLowerCase() === "goa"
+              ? { addressRegion: city, ...(locality ? { addressLocality: locality } : {}) }
+              : { addressLocality: city || locality }),
+            addressCountry: "IN",
+          },
+        } : {}),
+        ...(reraNumber ? {
+          identifier: {
+            "@type": "PropertyValue",
+            propertyID: "RERA",
+            value: reraNumber,
+          },
+        } : {}),
+        additionalProperty: propertyAttributes.map((attribute) => ({
+          "@type": "PropertyValue",
+          name: attribute.name,
+          value: attribute.value,
+        })),
+      },
+    ],
+  };
+
+  // ========================================
   // PAGE DESIGN
   // ========================================
 
   return (
     <main className="raon-detail-page min-h-dvh min-w-0 bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] font-sans text-[#1D1945] sm:pb-[calc(7rem+env(safe-area-inset-bottom,0px))] xl:pb-16">
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(propertySchema).replace(/</g, "\\u003c"),
+        }}
+      />
 
       {/* Page-local mobile adjustments for section roots; desktop is unchanged. */}
       <style>{`
