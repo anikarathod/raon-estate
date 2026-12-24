@@ -191,12 +191,32 @@ export function cityMetadata(cityKey: CityKey): Metadata {
   const city = cities[cityKey];
   const url = `${SITE_URL}/${cityKey}`;
   const title = `${city.title} | RAON ESTATE`;
+  const image = `${SITE_URL}/images/cities/${cityKey}.webp`;
+
   return {
     title: { absolute: title },
     description: city.description,
     alternates: { canonical: url },
-    openGraph: { type: "website", locale: "en_IN", siteName: "RAON ESTATE", title, description: city.description, url },
-    twitter: { card: "summary", title, description: city.description },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      siteName: "RAON ESTATE",
+      title,
+      description: city.description,
+      url,
+      images: [
+        {
+          url: image,
+          alt: `RAON ESTATE — Illustrative property imagery for ${city.name}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: city.description,
+      images: [image],
+    },
   };
 }
 

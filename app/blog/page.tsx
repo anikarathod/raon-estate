@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 const site = "https://www.raonestate.in";
+const socialImage = `${site}/images/properties-background.png`;
 const cities = ["Hyderabad", "Goa", "Bengaluru", "General"];
 const pageSize = 9;
 const columns = "id,title,slug,excerpt,cover_image,city,category,author,published_at,is_featured";
@@ -29,6 +31,10 @@ function readParams(params: Awaited<Props["searchParams"]>) {
   return { city, q, page };
 }
 
+function isFiltered(params: Awaited<Props["searchParams"]>, city: string, q: string) {
+  return Boolean(city || q || (params.city && !city) || Array.isArray(params.q));
+}
+
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const params = await searchParams;
   const { city, q, page } = readParams(params);
@@ -38,13 +44,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     ? `Explore real estate articles, property buying guides and market insights for ${cityLabel(city)} from RAON ESTATE.`
     : "Explore property buying guides, market insights and investment opportunities across Hyderabad, Goa and Bangalore.";
   const url = `${site}${href(city,q,page)}`;
-  const filtered = Boolean(city || q || (params.city && !city) || Array.isArray(params.q));
+  const filtered = isFiltered(params, city, q);
   return {
     title: { absolute: title },
     description,
     ...(filtered ? { robots: { index: false, follow: true } } : { alternates: { canonical: url } }),
-    openGraph: { type: "website", locale: "en_IN", title, description, url, siteName: "RAON ESTATE" },
-    twitter: { card: "summary", title, description },
+    openGraph: {
+      type: "website", locale: "en_IN", title, description, url, siteName: "RAON ESTATE",
+      images: [{ url: socialImage, alt: "RAON ESTATE — Property imagery" }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [socialImage] },
   };
 }
 function ArticleCard({ article, featured = false }: { article: Article; featured?: boolean }) {
@@ -77,10 +86,13 @@ export default async function BlogPage({ searchParams }: Props) {
   if (city) query = query.eq("city",city);
   if (q) query = query.ilike("title",`%${q.replace(/[\\%_]/g,"\\$&")}%`);
   if (featured) query = query.neq("id",featured.id);
-  const {data,error,count} = await query.order("published_at",{ascending:false}).order("id").range((page-1)*pageSize,page*pageSize-1);
+  const {data,error,count,status} = await query.order("published_at",{ascending:false}).order("id").range((page-1)*pageSize,page*pageSize-1);
   failed = failed || Boolean(error);
   const articles: Article[] = data ?? [];
   const totalPages = Math.max(1,Math.ceil((count ?? 0)/pageSize));
+  const filtered = isFiltered(params, city, q);
+  // Valid archive pages self-canonicalise; nonexistent unfiltered pages are not indexable.
+  if (!filtered && page > 1 && (status === 416 || (!failed && count !== null && page > totalPages))) notFound();
   const blogUrl = `${site}/blog`;
   const structuredData = {
     "@context": "https://schema.org",
@@ -103,7 +115,7 @@ export default async function BlogPage({ searchParams }: Props) {
     ],
   };
   return <main className="min-h-dvh bg-background text-foreground">
-    {!city && !q && page === 1 && !failed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
+    {!filtered && page === 1 && !failed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-foreground/60"><Link href="/">Home</Link> / <span aria-current="page">Blog</span></nav>
       <header className="py-8 text-center sm:py-14">

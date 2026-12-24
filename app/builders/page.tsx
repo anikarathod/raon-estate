@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import BuildersCTA from "@/components/BuildersCTA";
 import { supabase } from "@/lib/supabase";
 
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://www.raonestate.in";
 
 const BUILDERS_URL = `${SITE_URL}/builders`;
+const SOCIAL_IMAGE = `${SITE_URL}/images/properties-background.png`;
 
 const SEO_TITLE =
   "Real Estate Builders & Developers in Hyderabad, Goa & Bangalore | RAON Estate";
@@ -20,14 +22,18 @@ const SEO_TITLE =
 const SEO_DESCRIPTION =
   "Explore RAON Estate's network of real estate builders and developers in Hyderabad, Goa and Bangalore. Discover their available projects and properties for sale.";
 
+function hasBuilderSearch(value: string | string[] | undefined): boolean {
+  return Array.isArray(value)
+    ? value.some(item => item.trim().length > 0)
+    : typeof value === "string" && value.trim().length > 0;
+}
+
 export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
   const params = await searchParams;
 
-  const hasSearch = Array.isArray(params.search)
-    ? params.search.some((value) => value.trim().length > 0)
-    : typeof params.search === "string" && params.search.trim().length > 0;
+  const hasSearch = hasBuilderSearch(params.search);
 
   return {
     title: { absolute: SEO_TITLE },
@@ -42,18 +48,20 @@ export async function generateMetadata({
       title: SEO_TITLE,
       description: SEO_DESCRIPTION,
       ...(hasSearch ? {} : { url: BUILDERS_URL }),
+      images: [{ url: SOCIAL_IMAGE, alt: "RAON ESTATE — Property imagery" }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: SEO_TITLE,
       description: SEO_DESCRIPTION,
+      images: [SOCIAL_IMAGE],
     },
   };
 }
 
 const breadcrumbSchema = {
-  "@context": "https://schema.org",
   "@type": "BreadcrumbList",
+  "@id": `${BUILDERS_URL}#breadcrumb`,
   itemListElement: [
     {
       "@type": "ListItem",
@@ -66,6 +74,24 @@ const breadcrumbSchema = {
       position: 2,
       name: "Our Builders",
       item: BUILDERS_URL,
+    },
+  ],
+};
+
+const directorySchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    breadcrumbSchema,
+    {
+      "@type": "CollectionPage",
+      "@id": `${BUILDERS_URL}#webpage`,
+      url: BUILDERS_URL,
+      name: SEO_TITLE,
+      description: SEO_DESCRIPTION,
+      inLanguage: "en-IN",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      breadcrumb: { "@id": `${BUILDERS_URL}#breadcrumb` },
     },
   ],
 };
@@ -99,6 +125,54 @@ function safeLogo(value: string | null) {
   }
 }
 
+// Cache public data only. Failed queries are not stored as empty directories.
+const getBuilders = unstable_cache(async (): Promise<Builder[]> => {
+  const { data, error } = await supabase.from("builders")
+    .select("id,name,logo_url,logo_scale")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(builder => ({ ...builder, id: String(builder.id) }));
+}, ["raon-builders-directory-v2"], {
+  revalidate: 60,
+  tags: ["raon-builders"],
+});
+
+// Count all available sale listings in batches instead of querying per builder.
+const getProjectCounts = unstable_cache(async () => {
+  const counts = new Map<string, number>();
+  const pageSize = 500;
+  let offset = 0;
+  let total: number | null = null;
+
+  while (true) {
+    const { data, error, count } = await supabase.from("properties")
+      .select("builder_id", { count: "exact" })
+      .eq("listing_type", "buy")
+      .eq("status", "available")
+      .not("builder_id", "is", null)
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    if (count !== null) total = count;
+    for (const row of rows) {
+      if (row.builder_id == null) continue;
+      const id = String(row.builder_id);
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    offset += rows.length;
+    if (!rows.length || (total !== null && offset >= total)) break;
+  }
+
+  return Array.from(counts.entries());
+}, ["raon-builder-project-counts-v2"], {
+  revalidate: 60,
+  tags: ["raon-properties", "raon-builders"],
+});
+
 export default async function BuildersPage({
   searchParams,
 }: PageProps) {
@@ -109,72 +183,44 @@ export default async function BuildersPage({
       ? params.search.trim().slice(0, 100)
       : "";
 
-  // FETCH ACTIVE BUILDERS
+  // Load the independent public queries concurrently.
+  const [builderResult, countsResult] = await Promise.allSettled([
+    getBuilders(),
+    getProjectCounts(),
+  ]);
 
-  const { data, error } = await supabase
-    .from("builders")
-    .select("id, name, logo_url, logo_scale")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  const builders: Builder[] = data ?? [];
-
-  if (error) {
-    console.error(
-      "Error fetching builders:",
-      error.message
-    );
+  const error = builderResult.status === "rejected";
+  const builders = builderResult.status === "fulfilled" ? builderResult.value : [];
+  if (builderResult.status === "rejected") {
+    console.error("Error fetching builders:", builderResult.reason);
+  }
+  if (countsResult.status === "rejected") {
+    console.error("Error fetching project counts:", countsResult.reason);
   }
 
-  // SEARCH BUILDERS
-
-  const filteredBuilders = builders.filter(
-    (builder) =>
-      builder.name
-        .toLowerCase()
-        .includes(search.toLowerCase())
+  const filteredBuilders = builders.filter(builder =>
+    builder.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  // FETCH PROJECT COUNTS
-
-  const projectCounts = new Map<
-    string,
-    number | null
-  >();
-
-  await Promise.all(
-    filteredBuilders.map(async (builder) => {
-      try {
-        const { count, error: countError } =
-          await supabase
-            .from("properties")
-            .select("id", {
-              count: "exact",
-              head: true,
-            })
-            .eq("builder_id", builder.id)
-            .eq("listing_type", "buy")
-            .eq("status", "available");
-
-        projectCounts.set(
-          builder.id,
-          countError ? null : count ?? 0
-        );
-      } catch {
-        projectCounts.set(builder.id, null);
-      }
-    })
+  const projectCounts = new Map<string, number | null>(
+    countsResult.status === "fulfilled" ? countsResult.value : []
   );
+  for (const builder of filteredBuilders) {
+    if (!projectCounts.has(builder.id)) {
+      projectCounts.set(builder.id, countsResult.status === "fulfilled" ? 0 : null);
+    }
+  }
 
   return (
     <main className="min-h-dvh bg-background px-4 pb-16 pt-6 font-sans text-[#1D1945] sm:px-8 sm:pb-24 sm:pt-10 lg:px-12">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c"),
-        }}
-      />
+      {!error && !hasBuilderSearch(params.search) && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(directorySchema).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className="mx-auto max-w-7xl">
 
         {/* BREADCRUMB */}

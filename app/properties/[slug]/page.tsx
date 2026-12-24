@@ -359,6 +359,24 @@ function seoText(value: unknown): string {
   return getText(value).replace(/\s+/g, " ").trim();
 }
 
+// Keep the visible property category and SEO description consistent.
+function getCategoryLabel(value: unknown): string {
+  const key = getText(value).toLowerCase().replace(/[\s-]+/g, "_");
+  return categoryLabels[key] || (key
+    ? key.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase())
+    : "Property");
+}
+
+function getCityGuideHref(value: string): string | null {
+  switch (value.trim().toLowerCase()) {
+    case "hyderabad": return "/hyderabad";
+    case "goa": return "/goa";
+    case "bangalore":
+    case "bengaluru": return "/bangalore";
+    default: return null;
+  }
+}
+
 function shortenSeoText(value: string, limit: number): string {
   if (value.length <= limit) return value;
   const clipped = value.slice(0, limit - 1);
@@ -396,7 +414,7 @@ export async function generateMetadata({
   const location = [locality, city]
     .filter((part, i, parts) => part && parts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === i)
     .join(", ");
-  const category = categoryLabels[seoText(property.category)] || "Property";
+  const category = getCategoryLabel(property.property_type || property.category);
   const price = seoText(property.price_label);
   const configuration = seoText(property.configuration) ||
     (Number(property.bedrooms) > 0 ? `${property.bedrooms} BHK` : "");
@@ -493,7 +511,7 @@ export default async function PropertyDetailPage({
   const databaseCity = getText(property.location_city);
 
   const city =
-    databaseCity === "Bengaluru"
+    databaseCity.toLowerCase() === "bengaluru"
       ? "Bangalore"
       : databaseCity;
 
@@ -503,8 +521,7 @@ export default async function PropertyDetailPage({
     .filter(Boolean)
     .join(", ");
 
-  const typeKey = getText(property.property_type || property.category).toLowerCase().replace(/[\s-]+/g, "_");
-  const category = categoryLabels[typeKey] || (typeKey ? typeKey.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase()) : "Property");
+  const category = getCategoryLabel(property.property_type || property.category);
 
   const price =
     getText(property.price_label) || "Price on Request";
@@ -549,9 +566,10 @@ export default async function PropertyDetailPage({
     ? `/properties?builder=${encodeURIComponent(builder.name)}`
     : "/properties";
 
-  const cityHref = databaseCity
+  const cityGuideHref = getCityGuideHref(databaseCity);
+  const cityHref = cityGuideHref ?? (databaseCity
     ? `/properties?city=${encodeURIComponent(databaseCity)}`
-    : "/properties";
+    : "/properties");
 
   const whatsappMessage = encodeURIComponent(
     `Hi Raon Estate, I am interested in ${propertyName} in ${location}. Please share pricing, availability and site visit details.`
@@ -667,7 +685,9 @@ export default async function PropertyDetailPage({
   const breadcrumbPages = [
     { name: "Home", item: `${SEO_SITE_URL}/` },
     { name: "Properties", item: `${SEO_SITE_URL}/properties` },
-    ...(city ? [{ name: city, item: `${SEO_SITE_URL}${cityHref}` }] : []),
+    ...(city && cityGuideHref
+      ? [{ name: city, item: `${SEO_SITE_URL}${cityGuideHref}` }]
+      : []),
     { name: propertyName, item: canonical },
   ];
   const propertyAttributes = [

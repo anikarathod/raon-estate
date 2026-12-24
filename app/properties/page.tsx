@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -53,6 +52,14 @@ function isTrackingParam(key: string): boolean {
   ].includes(key);
 }
 
+// Keep the main inventory indexable and leave city guides as their own pages.
+function isIndexableInventory(params: SearchParams): boolean {
+  return !hasNonemptyValue(params.city) &&
+    !Object.entries(params).some(([key, value]) =>
+      key !== "city" && !isTrackingParam(key) && hasNonemptyValue(value)
+    );
+}
+
 export async function generateMetadata({
   searchParams,
 }: {
@@ -90,13 +97,10 @@ export async function generateMetadata({
   // Index the main inventory; dedicated city guides are indexed separately.
   // Avoid indexing arbitrary combinations of search, sort, builder,
   // budget, BHK, possession and other property filters.
-  const invalidCity = hasNonemptyValue(params.city) && !city;
-  const hasFilters = Object.entries(params).some(
-    ([key, value]) =>
-      key !== "city" && !isTrackingParam(key) && hasNonemptyValue(value)
-  );
-
-  const indexable = !invalidCity && !hasFilters && !city;
+  const indexable = isIndexableInventory(params);
+  const image = city
+    ? `${SEO_SITE_URL}/images/cities/${city === "Bengaluru" ? "bangalore" : city.toLowerCase()}.webp`
+    : `${SEO_SITE_URL}/images/properties-background.png`;
   const fullTitle = `${title} | RAON Estate`;
 
   return {
@@ -112,11 +116,13 @@ export async function generateMetadata({
       title: fullTitle,
       description,
       ...(indexable ? { url: cleanUrl.href } : {}),
+      images: [{ url: image, alt: "RAON ESTATE — Property imagery" }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: fullTitle,
       description,
+      images: [image],
     },
   };
 }
@@ -362,8 +368,58 @@ export default async function PropertiesPage({
     }. Please share available options.`
   )}`;
 
+  // Describe only the unfiltered public inventory, not arbitrary filter URLs.
+  const pageUrl = `${SEO_SITE_URL}/properties`;
+  const showSchema = isIndexableInventory(params) && !loadError && !unavailable;
+  const slugs = [...new Set(
+    groups.flatMap(group => group.projects)
+      .map(property => property.slug)
+      .filter(slug => typeof slug === "string" && slug.trim().length > 0)
+  )];
+  const listItems = slugs.map((slug, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    url: `${pageUrl}/${encodeURIComponent(slug)}`,
+  }));
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SEO_SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Properties", item: pageUrl },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: "Properties for Sale in Hyderabad, Goa & Bangalore",
+        inLanguage: "en-IN",
+        isPartOf: { "@id": `${SEO_SITE_URL}/#website` },
+        publisher: { "@id": `${SEO_SITE_URL}/#organization` },
+        breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+        ...(listItems.length ? { mainEntity: { "@id": `${pageUrl}#listings` } } : {}),
+      },
+      ...(listItems.length ? [{
+        "@type": "ItemList",
+        "@id": `${pageUrl}#listings`,
+        numberOfItems: listItems.length,
+        itemListElement: listItems,
+      }] : []),
+    ],
+  };
+
   return (
     <main className="min-h-dvh min-w-0 bg-background font-sans text-foreground">
+      {showSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+        />
+      )}
 
       <div className="mx-auto max-w-7xl min-w-0 px-3 pb-12 pt-4 sm:px-8 sm:pt-6">
 
