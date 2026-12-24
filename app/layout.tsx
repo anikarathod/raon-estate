@@ -1,12 +1,12 @@
 
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 
 import Navbar from "@/components/Navbar";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import VercelAnalytics from "@/components/VercelAnalytics";
 
 /* ==========================================
    WEBSITE FONTS
@@ -118,10 +118,9 @@ export default function RootLayout({
 
         <WhatsAppButton />
 
-        {/* VERCEL COOKIELESS ANALYTICS */}
+        {/* PRIVACY-FRIENDLY VERCEL ANALYTICS */}
 
-        <Analytics />
-
+        <VercelAnalytics />
       </body>
     </html>
   );
