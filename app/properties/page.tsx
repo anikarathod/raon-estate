@@ -164,6 +164,10 @@ function optimizeLogo(value: string) {
 
     return Boolean(
       base &&
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        !url.port &&
         url.host === new URL(base).host &&
         url.pathname.startsWith(
           "/storage/v1/object/public/"
@@ -427,7 +431,7 @@ export default async function PropertiesPage({
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-2 flex flex-wrap gap-1.5 text-[11px] text-foreground/60"
+          className="mb-2 flex flex-wrap gap-1.5 text-[11px] text-foreground/80"
         >
           <Link href="/">Home</Link>
 
@@ -524,7 +528,7 @@ export default async function PropertiesPage({
 
               <div className="mt-3 space-y-6 sm:mt-4 sm:space-y-9">
 
-                {groups.map((group) => (
+                {groups.map((group, groupIndex) => (
                   <section
                     key={group.id}
                     id={group.id}
@@ -544,7 +548,7 @@ export default async function PropertiesPage({
                               src={group.logo}
                               alt=""
                               fill
-                              sizes="80px"
+                              sizes="(min-width: 640px) 80px, 64px"
                               unoptimized={
                                 !optimizeLogo(
                                   group.logo
@@ -562,7 +566,7 @@ export default async function PropertiesPage({
                             {group.name}
                           </h3>
 
-                          <p className="text-xs text-foreground/60">
+                          <p className="text-xs text-foreground/80">
                             {group.projects.length}{" "}
                             {group.projects.length === 1
                               ? "project"
@@ -596,13 +600,16 @@ export default async function PropertiesPage({
                     <ul className="raon-property-grid grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
 
                       {group.projects.map(
-                        (property) => (
+                        (property, propertyIndex) => (
                           <li
                             key={property.id}
                             className="min-w-0"
                           >
                             <CompactPropertyCard
                               property={property}
+                              priorityImage={
+                                groupIndex === 0 && propertyIndex === 0
+                              }
                             />
                           </li>
                         )
@@ -628,7 +635,7 @@ export default async function PropertiesPage({
                           } coming soon`}
                     </h3>
 
-                    <p className="mt-2 text-sm text-foreground/65">
+                    <p className="mt-2 text-sm text-foreground/80">
                       Tell us your requirements and
                       we will help you find available
                       options.

@@ -21,9 +21,35 @@ import PropertyEnquiryButton from "@/components/PropertyEnquiryButton";
 export const revalidate = 60;
 export const dynamicParams = true;
 
-// Render each property on its first visit rather than building all listings.
-export function generateStaticParams() {
-  return [];
+// Pre-render recent sale listings at build time.
+// New and older listings remain available through dynamicParams.
+const MAX_PREBUILT_PROPERTIES = 50;
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  const { data, error } = await supabase
+    .from("properties")
+    .select("slug")
+    .eq("listing_type", "buy")
+    .not("slug", "is", null)
+    .neq("slug", "")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(MAX_PREBUILT_PROPERTIES);
+
+  if (error) {
+    console.warn("Unable to pre-render property listings:", error.message);
+    return [];
+  }
+
+  const slugs = new Set<string>();
+
+  for (const row of data ?? []) {
+    if (typeof row.slug === "string" && row.slug.trim()) {
+      slugs.add(row.slug);
+    }
+  }
+
+  return Array.from(slugs, (slug) => ({ slug }));
 }
 
 type PropertyDetailPageProps = {

@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -342,8 +341,8 @@ export default function CompactBuilderFilter({
               src={builder.logo}
               alt={`${builder.name} logo`}
               fill
-              sizes="136px"
-              unoptimized
+              sizes="(min-width: 640px) 118px, 98px"
+              unoptimized={!builder.optimizeLogo}
               loading="lazy"
               draggable={false}
               style={{
@@ -523,7 +522,7 @@ export default function CompactBuilderFilter({
 
         ) : (
 
-          <p className="flex flex-1 items-center text-sm text-foreground/60">
+          <p className="flex flex-1 items-center text-sm text-foreground/80">
 
             No builders with listed projects
             {city ? ` in ${city}` : ""} yet.

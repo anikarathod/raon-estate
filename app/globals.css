@@ -22,7 +22,7 @@
   --accent: #087D23;
   --accent-light: #DCF5E0;
 
-  --muted: #687085;
+  --muted: #596276;
 
   --brand-navy: #1D1945;
   --brand-navy-light: #34305C;
@@ -101,7 +101,7 @@
 
 @theme {
   --color-charcoal: #1D1945;
-  --color-charcoal-light: #687085;
+  --color-charcoal-light: #596276;
 
   --color-warm-white: #F7F4ED;
   --color-beige: #EFEAE0;

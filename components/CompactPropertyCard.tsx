@@ -1,4 +1,3 @@
-
 import Image from "next/image";
 import Link from "next/link";
 
@@ -82,32 +81,22 @@ const possessionLabels: Record<string, string> = {
   upcoming: "Upcoming",
 };
 
-const areaFormatter =
-  new Intl.NumberFormat("en-IN");
+const areaFormatter = new Intl.NumberFormat("en-IN");
 
 function formatLabel(value: string) {
   return value
     .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (letter) =>
-      letter.toUpperCase()
-    );
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 // IMAGE OPTIMISATION
 
-function canOptimiseCover(
-  value: string
-): boolean {
-
-  if (
-    value.startsWith("/") &&
-    !value.startsWith("//")
-  ) {
+function canOptimiseCover(value: string): boolean {
+  if (value.startsWith("/") && !value.startsWith("//")) {
     return true;
   }
 
   try {
-
     const source = new URL(value);
 
     if (
@@ -120,15 +109,13 @@ function canOptimiseCover(
     }
 
     if (
-      source.hostname ===
-        "images.unsplash.com" &&
+      source.hostname === "images.unsplash.com" &&
       source.pathname.startsWith("/photo-")
     ) {
       return true;
     }
 
-    const configured =
-      process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
     if (!configured) return false;
 
@@ -136,12 +123,9 @@ function canOptimiseCover(
 
     return (
       source.host === supabase.host &&
-      source.pathname.startsWith(
-        "/storage/v1/object/public/"
-      ) &&
+      source.pathname.startsWith("/storage/v1/object/public/") &&
       source.search === ""
     );
-
   } catch {
     return false;
   }
@@ -152,11 +136,12 @@ function canOptimiseCover(
 export default function CompactPropertyCard({
   property,
   trending = false,
+  priorityImage = false,
 }: {
   property: Property;
   trending?: boolean;
+  priorityImage?: boolean;
 }) {
-
   // PROPERTY COVER IMAGE
 
   const imageUrl = property.images
@@ -166,13 +151,11 @@ export default function CompactPropertyCard({
   // LOCATION
 
   const city =
-    property.location_city?.trim() ===
-    "Bengaluru"
+    property.location_city?.trim() === "Bengaluru"
       ? "Bangalore"
       : property.location_city?.trim();
 
-  const locality =
-    property.location_area?.trim();
+  const locality = property.location_area?.trim();
 
   const location = [locality, city]
     .filter(Boolean)
@@ -206,9 +189,7 @@ export default function CompactPropertyCard({
 
   // BUILDER INFORMATION
 
-  const relatedBuilder = Array.isArray(
-    property.builders
-  )
+  const relatedBuilder = Array.isArray(property.builders)
     ? property.builders[0]
     : property.builders;
 
@@ -224,13 +205,11 @@ export default function CompactPropertyCard({
 
   // RERA NUMBER
 
-  const reraNumber =
-    property.rera_number?.trim() || "";
+  const reraNumber = property.rera_number?.trim() || "";
 
   // POSSESSION STATUS
 
-  const possession =
-    property.possession_status?.trim() || "";
+  const possession = property.possession_status?.trim() || "";
 
   const possessionKey = possession
     .toLowerCase()
@@ -243,13 +222,8 @@ export default function CompactPropertyCard({
 
   // PROPERTY SIZE
 
-  const minArea = Number(
-    property.min_area_sqft
-  );
-
-  const maxArea = Number(
-    property.max_area_sqft
-  );
+  const minArea = Number(property.min_area_sqft);
+  const maxArea = Number(property.max_area_sqft);
 
   const validArea = (value: number) =>
     Number.isFinite(value) && value > 0;
@@ -258,52 +232,34 @@ export default function CompactPropertyCard({
     validArea(minArea) &&
     validArea(maxArea) &&
     maxArea > minArea
-
       ? `${areaFormatter.format(minArea)}–${areaFormatter.format(maxArea)} Sq. Ft.`
-
-      : validArea(minArea) ||
-          validArea(maxArea)
-
+      : validArea(minArea) || validArea(maxArea)
         ? `${areaFormatter.format(
-            validArea(minArea)
-              ? minArea
-              : maxArea
+            validArea(minArea) ? minArea : maxArea
           )} Sq. Ft.`
-
-        : validArea(
-              Number(property.area_sqft)
-            )
-
+        : validArea(Number(property.area_sqft))
           ? `${areaFormatter.format(
               Number(property.area_sqft)
             )} Sq. Ft.`
-
           : "On Request";
 
   // BHK CONFIGURATION
 
   const configuration =
     property.configuration?.trim() ||
-    (
-      Number(property.bedrooms) > 0
-        ? `${property.bedrooms} BHK`
-        : ""
-    );
+    (Number(property.bedrooms) > 0
+      ? `${property.bedrooms} BHK`
+      : "");
 
-  const propertyHref =
-    `/properties/${encodeURIComponent(
-      property.slug
-    )}`;
+  const propertyHref = `/properties/${encodeURIComponent(
+    property.slug
+  )}`;
 
   const possessionTone =
     possessionKey === "ready_to_move"
-
       ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
-
       : possessionKey === "under_construction"
-
         ? "bg-amber-50 text-amber-900 ring-amber-200"
-
         : "bg-[#F1EEE6] text-[#66522D] ring-[#E0D7C5]";
 
   const isPlot = [
@@ -311,11 +267,9 @@ export default function CompactPropertyCard({
     "residential_plot",
   ].includes(typeKey);
 
-  const isCommercial =
-    typeKey === "commercial";
+  const isCommercial = typeKey === "commercial";
 
   return (
-
     <article className="raon-property-card group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-main bg-card text-foreground shadow-sm transition-[border-color,box-shadow] duration-300 sm:rounded-2xl [@media(hover:hover)]:hover:shadow-xl [@media(hover:hover)]:hover:border-[#CBAA6C]">
 
       {/* PROPERTY COVER */}
@@ -328,26 +282,20 @@ export default function CompactPropertyCard({
           aria-label={`View ${property.title}`}
           className="absolute inset-0 block focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CBAA6C]"
         >
-
           {imageUrl ? (
-
             <Image
               src={imageUrl}
               alt={property.title}
               fill
-              unoptimized={
-                !canOptimiseCover(imageUrl)
-              }
+              unoptimized={!canOptimiseCover(imageUrl)}
               sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
               quality={60}
-              loading="lazy"
+              loading={priorityImage ? "eager" : "lazy"}
+              fetchPriority={priorityImage ? "high" : undefined}
               className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.035]"
             />
-
           ) : (
-
             <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted">
-
               <Building2
                 size={28}
                 strokeWidth={1.4}
@@ -355,27 +303,20 @@ export default function CompactPropertyCard({
               />
 
               Property Image Coming Soon
-
             </div>
-
           )}
-
         </Link>
 
         {/* POSSESSION BADGE */}
 
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
-
           <span
             className={`rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-inset ${possessionTone}`}
           >
-
             {possession
               ? possessionLabel
               : "Possession on Request"}
-
           </span>
-
         </div>
 
         {/* PRICE OVERLAY */}
@@ -384,22 +325,17 @@ export default function CompactPropertyCard({
           aria-hidden="true"
           className="raon-compact-cover-price pointer-events-none absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-3"
         >
-
           <span className="inline-block max-w-full rounded-md bg-[#102238]/95 px-2.5 py-1.5 font-serif text-base font-semibold text-white [overflow-wrap:anywhere] sm:text-xl">
-
             {price}
-
           </span>
-
         </div>
-
       </div>
 
       {/* PROPERTY CATEGORY AND BUILDER */}
 
       <div className="raon-card-ribbon flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-border-main bg-background px-3 py-1.5 text-[10px] font-semibold sm:px-4 sm:text-[11px]">
 
-        <span className="flex min-w-0 items-center gap-1.5 text-[#A88949]">
+        <span className="flex min-w-0 items-center gap-1.5 text-[#76571C]">
 
           {trending && (
             <TrendingUp
@@ -410,25 +346,17 @@ export default function CompactPropertyCard({
           )}
 
           <span className="[overflow-wrap:anywhere]">
-
             {trending
               ? `Trending · ${typeLabel}`
               : typeLabel}
-
           </span>
-
         </span>
 
         {builderName && (
-
-          <span className="min-w-0 text-foreground/70 [overflow-wrap:anywhere]">
-
+          <span className="min-w-0 text-foreground/80 [overflow-wrap:anywhere]">
             {builderName}
-
           </span>
-
         )}
-
       </div>
 
       {/* PROPERTY INFORMATION */}
@@ -444,21 +372,15 @@ export default function CompactPropertyCard({
             prefetch={false}
             className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CBAA6C]"
           >
-
             <h3 className="raon-card-title font-serif text-lg font-semibold leading-tight text-foreground transition-colors [overflow-wrap:anywhere] hover:text-brand-green-dark min-[375px]:text-xl sm:text-2xl">
-
               {property.title}
-
             </h3>
-
           </Link>
 
           {/* LOCATION */}
 
           {location && (
-
             <p className="raon-card-location mt-1 flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
-
               <MapPin
                 size={16}
                 strokeWidth={1.7}
@@ -467,15 +389,10 @@ export default function CompactPropertyCard({
               />
 
               <span className="[overflow-wrap:anywhere]">
-
                 {location}
-
               </span>
-
             </p>
-
           )}
-
         </div>
 
         {/* PROPERTY SPECIFICATIONS */}
@@ -485,15 +402,11 @@ export default function CompactPropertyCard({
           <div className="raon-card-pricing">
 
             <p className="raon-card-price-label sr-only text-[10px] font-semibold uppercase tracking-wide text-muted">
-
               Price
-
             </p>
 
             <p className="raon-card-price sr-only mt-0.5 font-serif text-xl font-bold leading-tight text-foreground tabular-nums [overflow-wrap:anywhere] min-[375px]:text-2xl sm:mt-1 sm:text-2xl">
-
               {price}
-
             </p>
 
             <div
@@ -507,47 +420,34 @@ export default function CompactPropertyCard({
               {/* CONFIGURATION */}
 
               {configuration && (
-
                 <div className="flex min-w-0 items-start gap-1 sm:gap-2">
 
                   {isPlot || isCommercial ? (
-
                     <Building2
                       size={18}
                       strokeWidth={1.6}
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-[18px] sm:w-[18px]"
                       aria-hidden="true"
                     />
-
                   ) : (
-
                     <BedDouble
                       size={18}
                       strokeWidth={1.6}
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88949] sm:h-[18px] sm:w-[18px]"
                       aria-hidden="true"
                     />
-
                   )}
 
                   <div className="min-w-0">
-
                     <p className="raon-card-spec-label sr-only text-[10px] leading-tight text-muted">
-
                       Configuration
-
                     </p>
 
                     <p className="mt-0.5 text-xs font-semibold leading-snug [overflow-wrap:anywhere]">
-
                       {configuration}
-
                     </p>
-
                   </div>
-
                 </div>
-
               )}
 
               {/* PROPERTY AREA */}
@@ -564,51 +464,38 @@ export default function CompactPropertyCard({
                 <div className="min-w-0">
 
                   <p className="raon-card-spec-label sr-only text-[10px] leading-tight text-muted">
-
                     Size
-
                   </p>
 
                   <p className="mt-0.5 text-xs font-semibold leading-snug [overflow-wrap:anywhere]">
-
                     {area}
-
                   </p>
-
                 </div>
-
               </div>
-
             </div>
-
           </div>
 
           {/* RERA NUMBER */}
 
           {reraNumber && (
-
             <p className="raon-card-rera text-[10px] leading-relaxed text-muted [overflow-wrap:anywhere]">
-
               <span className="font-semibold">
                 RERA:
               </span>{" "}
-
               {reraNumber}
-
             </p>
-
           )}
 
           {/* PROPERTY ACTION BUTTONS */}
 
           <div className="raon-card-actions grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>*]:w-full sm:grid-cols-2 sm:gap-2">
 
+            {/* AUTOMATIC ROUTE PREFETCHING */}
+
             <Link
               href={propertyHref}
-              prefetch={false}
               className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-[#102238] bg-[#102238] px-1.5 py-2 text-center text-xs font-semibold text-white transition-colors hover:border-[#253B51] hover:bg-[#253B51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CBAA6C] sm:gap-1.5 sm:px-2.5 sm:py-2.5 sm:text-sm"
             >
-
               View Details
 
               <ArrowUpRight
@@ -616,31 +503,21 @@ export default function CompactPropertyCard({
                 className="hidden shrink-0 text-[#E4C477] sm:inline-block"
                 aria-hidden="true"
               />
-
             </Link>
 
             <PropertyCardEnquiry
               propertyId={String(property.id)}
               propertyName={property.title}
-              city={
-                property.location_city ||
-                undefined
-              }
+              city={property.location_city || undefined}
               location={location || undefined}
               price={price}
               image={imageUrl}
-              builderName={
-                builderName || undefined
-              }
+              builderName={builderName || undefined}
               builderLogo={builderLogo}
             />
-
           </div>
-
         </div>
-
       </div>
-
     </article>
   );
 }
