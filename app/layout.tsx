@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
+import { Suspense } from "react";
 
 import "./globals.css";
 
 import Navbar from "@/components/Navbar";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import Analytics from "@/components/Analytics";
 
 /* ==========================================
-   RAON ESTATE — WEBSITE FONTS
+   WEBSITE FONTS
 ========================================== */
 
 const inter = Inter({
@@ -23,7 +25,7 @@ const playfair = Playfair_Display({
 });
 
 /* ==========================================
-   GLOBAL SEO CONFIGURATION
+   GLOBAL SEO
 ========================================== */
 
 const siteUrl = "https://www.raonestate.in";
@@ -33,10 +35,6 @@ const siteTitle =
 
 const siteDescription =
   "Explore premium apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad, Goa and Bangalore with RAON Estate.";
-
-/* ==========================================
-   WEBSITE METADATA
-========================================== */
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -58,12 +56,8 @@ export const metadata: Metadata = {
   ],
 
   creator: "RAON Estate",
-
   publisher: "RAON Estate",
-
   category: "Real Estate",
-
-  /* SOCIAL MEDIA PREVIEW */
 
   openGraph: {
     type: "website",
@@ -73,8 +67,6 @@ export const metadata: Metadata = {
     description: siteDescription,
   },
 
-  /* TWITTER / X PREVIEW */
-
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
@@ -83,7 +75,7 @@ export const metadata: Metadata = {
 };
 
 /* ==========================================
-   RESPONSIVE MOBILE VIEWPORT
+   MOBILE VIEWPORT
 ========================================== */
 
 export const viewport: Viewport = {
@@ -125,6 +117,13 @@ export default function RootLayout({
         {children}
 
         <WhatsAppButton />
+
+        {/* GOOGLE ANALYTICS */}
+
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
+
       </body>
     </html>
   );
