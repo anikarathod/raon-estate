@@ -6,6 +6,7 @@ import Image from "next/image";
 type PropertyGalleryProps = {
   images: string[];
   title: string;
+  compact?: boolean;
 };
 
 // Match the existing Next.js remote image configuration. Other URLs
@@ -40,11 +41,13 @@ function GalleryPreview({
   alt,
   thumbnail = false,
   highPriority = false,
+  compact = false,
 }: {
   source: string;
   alt: string;
   thumbnail?: boolean;
   highPriority?: boolean;
+  compact?: boolean;
 }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const loading = thumbnail ? "lazy" : "eager";
@@ -58,7 +61,9 @@ function GalleryPreview({
         fill
         sizes={thumbnail
           ? "(min-width: 640px) 144px, 84px"
-          : "(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"}
+          : compact
+            ? "(min-width: 1280px) 824px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 24px)"
+            : "(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"}
         quality={thumbnail ? 60 : 75}
         loading={loading}
         fetchPriority={fetchPriority}
@@ -86,6 +91,7 @@ function GalleryPreview({
 export default function PropertyGallery({
   images,
   title,
+  compact = false,
 }: PropertyGalleryProps) {
   const gallery = images.filter(
     (image) =>
@@ -354,7 +360,7 @@ export default function PropertyGallery({
       ======================================== */}
 
       <div
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-card sm:aspect-auto sm:h-[450px] lg:h-[580px]"
+        className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-card sm:aspect-auto sm:h-[450px] ${compact ? "xl:h-[430px]" : "lg:h-[580px]"}`}
       >
 
         {/* Main Image */}
@@ -376,6 +382,7 @@ export default function PropertyGallery({
             source={gallery[mainIndex]}
             alt={`${title} - Image ${mainIndex + 1}`}
             highPriority={mainIndex === 0}
+            compact={compact}
           />
 
         </button>

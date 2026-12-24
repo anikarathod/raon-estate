@@ -1,4 +1,5 @@
 import { cache, Suspense } from "react";
+import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
@@ -16,7 +17,14 @@ import SimilarProperties from "@/components/SimilarProperties";
 import PropertyEnquiryPopup from "@/components/PropertyEnquiryPopup";
 import PropertyEnquiryButton from "@/components/PropertyEnquiryButton";
 
-export const dynamic = "force-dynamic";
+// Public property content is revalidated; enquiry/unlock API routes are unchanged.
+export const revalidate = 60;
+export const dynamicParams = true;
+
+// Render each property on its first visit rather than building all listings.
+export function generateStaticParams() {
+  return [];
+}
 
 type PropertyDetailPageProps = {
   params: Promise<{
@@ -27,6 +35,11 @@ type PropertyDetailPageProps = {
 const categoryLabels: Record<string, string> = {
   apartment: "Apartment",
   villa: "Luxury Villa",
+  luxury_villa: "Luxury Villa",
+  gated_villa: "Gated Villa",
+  residential_apartment: "Apartment",
+  residential_plot: "Residential Plot",
+  commercial_property: "Commercial Property",
   independent_house: "Independent House",
   plot: "Residential Plot",
   commercial: "Commercial Property",
@@ -240,7 +253,46 @@ function readActiveBuilder(value: unknown): BuilderDetails | null {
   };
 }
 
-const loadPropertyAndBuilder = cache(async function (slug: string) {
+// Whitelist public fields. Gated documents are represented solely by summaries.
+function publicSnapshot(item: Record<string, unknown>, builder: BuilderDetails | null) {
+  return {
+    property: {
+      id: getText(item.id),
+      slug: getText(item.slug),
+      title: getText(item.title),
+      location_city: getText(item.location_city),
+      location_area: getText(item.location_area),
+      property_type: getText(item.property_type),
+      category: getText(item.category),
+      price_label: getText(item.price_label),
+      images: getStringArray(item.images),
+      amenities: getStringArray(item.amenities),
+      selling_points: getStringArray(item.selling_points),
+      highlights: item.highlights,
+      nearby_places: item.nearby_places,
+      rera_number: getText(item.rera_number),
+      address: getText(item.address),
+      latitude: item.latitude,
+      longitude: item.longitude,
+      possession_status: item.possession_status,
+      possession: item.possession,
+      status: item.status,
+      configuration: getText(item.configuration),
+      bedrooms: item.bedrooms,
+      bathrooms: item.bathrooms,
+      min_area_sqft: item.min_area_sqft,
+      max_area_sqft: item.max_area_sqft,
+      area_sqft: item.area_sqft,
+      description: getText(item.description),
+      is_featured: item.is_featured === true,
+    },
+    builder,
+    floorPlans: getFloorPlans(item.floor_plans),
+    brochures: getBrochureSummaries(item.brochures, item.brochure_url),
+  };
+}
+
+const getCachedPropertyAndBuilder = unstable_cache(async function (slug: string) {
   // The default embedded relation is a left join: properties without
   // an active/visible builder remain available as before.
   const joined = await supabase
@@ -251,10 +303,10 @@ const loadPropertyAndBuilder = cache(async function (slug: string) {
     .maybeSingle();
 
   if (!joined.error) {
-    if (!joined.data) notFound();
+    if (!joined.data) return null;
 
     const { related_builder, ...property } = joined.data;
-    return { property, builder: readActiveBuilder(related_builder) };
+    return publicSnapshot(property, readActiveBuilder(related_builder));
   }
 
   // Fall back to the previously working standalone queries if the
@@ -266,9 +318,10 @@ const loadPropertyAndBuilder = cache(async function (slug: string) {
     .select("*")
     .eq("slug", slug)
     .eq("listing_type", "buy")
-    .single();
+    .maybeSingle();
 
-  if (error || !property) notFound();
+  if (error) throw new Error(error.message);
+  if (!property) return null;
 
   let builder: BuilderDetails | null = null;
 
@@ -280,10 +333,20 @@ const loadPropertyAndBuilder = cache(async function (slug: string) {
       .eq("is_active", true)
       .maybeSingle();
 
-    if (!builderError && builderData) builder = builderData;
+    if (builderError) throw new Error(builderError.message);
+    if (builderData) builder = builderData;
   }
 
-  return { property, builder };
+  return publicSnapshot(property, builder);
+}, ["raon-public-property-detail-v1"], {
+  revalidate: 60,
+  tags: ["raon-properties", "raon-builders"],
+});
+
+const loadPropertyAndBuilder = cache(async (slug: string) => {
+  const result = await getCachedPropertyAndBuilder(slug);
+  if (!result) notFound();
+  return result;
 });
 
 // ========================================
@@ -416,7 +479,7 @@ export default async function PropertyDetailPage({
   // Fetch the property and its developer together when the database
   // exposes the foreign-key relationship. Preserve the original query as
   // a fallback for databases without an unambiguous relationship.
-  const { property, builder } = await loadPropertyAndBuilder(slug);
+  const { property, builder, floorPlans, brochures } = await loadPropertyAndBuilder(slug);
 
   // ========================================
   // PREPARE PROPERTY DATA
@@ -440,8 +503,8 @@ export default async function PropertyDetailPage({
     .filter(Boolean)
     .join(", ");
 
-  const category =
-    categoryLabels[property.category] || "Property";
+  const typeKey = getText(property.property_type || property.category).toLowerCase().replace(/[\s-]+/g, "_");
+  const category = categoryLabels[typeKey] || (typeKey ? typeKey.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase()) : "Property");
 
   const price =
     getText(property.price_label) || "Price on Request";
@@ -454,7 +517,6 @@ export default async function PropertyDetailPage({
     property.selling_points
   );
 
-  const floorPlans = getFloorPlans(property.floor_plans);
 
   const highlights = getHighlights(property.highlights);
 
@@ -462,7 +524,6 @@ export default async function PropertyDetailPage({
     property.nearby_places
   );
 
-  const brochures = getBrochureSummaries(property.brochures, property.brochure_url);
 
   const reraNumber = getText(property.rera_number);
 
@@ -721,7 +782,7 @@ export default async function PropertyDetailPage({
         image={images[0]}
         builderName={builder?.name}
         builderLogo={builder?.logo_url?.trim() || null}
-        delay={2000}
+        delay={12000}
       />
 
       <div className="mx-auto w-full min-w-0 max-w-7xl px-3 pt-3 sm:px-8 sm:pt-10">
@@ -845,7 +906,7 @@ export default async function PropertyDetailPage({
 
             {/* PROPERTY PRICE */}
 
-            <div className="min-w-0 max-sm:mt-1 max-sm:rounded-xl max-sm:border max-sm:border-border-main max-sm:bg-white max-sm:px-3 max-sm:py-2.5 md:max-w-[40%] md:shrink-0 md:text-right">
+            <div className="min-w-0 xl:hidden max-sm:mt-1 max-sm:rounded-xl max-sm:border max-sm:border-border-main max-sm:bg-white max-sm:px-3 max-sm:py-2.5 md:max-w-[40%] md:shrink-0 md:text-right">
 
               <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-[#687085] sm:mb-2 sm:text-xs sm:tracking-widest">
                 Property Price
@@ -865,23 +926,33 @@ export default async function PropertyDetailPage({
 
         </header>
 
-        {/* PROPERTY GALLERY */}
-
-        <div className="min-w-0 w-full">
-          <PropertyGallery
-            key={propertyId}
-            images={images}
-            title={propertyName}
-          />
+        {/* Above-fold gallery and desktop contact card. */}
+        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-8">
+          <div className="min-w-0 w-full">
+            <PropertyGallery key={propertyId} images={images} title={propertyName} compact />
+          </div>
+          <aside aria-label="Property enquiry" className="hidden min-w-0 flex-col justify-center rounded-2xl border border-border-main bg-white p-6 shadow-sm xl:flex">
+            <p className="text-sm font-medium text-[#687085]">Property Price</p>
+            <p className="mt-2 break-words [overflow-wrap:anywhere] font-serif text-3xl font-semibold leading-tight text-[#087D23]">{price}</p>
+            <p className="mt-2 text-xs text-[#687085]">Confirm current pricing and availability with our team.</p>
+            {mobileSpecs.length > 0 && <dl className="mt-5 divide-y divide-border-main border-y border-border-main">
+              {mobileSpecs.map(item => <div key={item.label} className="flex items-start justify-between gap-3 py-3"><dt className="text-xs text-[#687085]">{item.label}</dt><dd className="min-w-0 break-words text-right text-sm font-semibold capitalize">{item.value}</dd></div>)}
+            </dl>}
+            <div className="mt-6 space-y-3">
+              <PropertyEnquiryButton label="Request Project Details" className="w-full" />
+              <a href="#site-visit" className="flex min-h-12 w-full items-center justify-center rounded-lg border border-[#087D23] px-4 py-3 text-center text-sm font-semibold text-[#087D23] hover:bg-[#E3F6E7]">Book a Site Visit</a>
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[#087D23] px-4 py-3 text-sm font-semibold text-white hover:bg-[#06651C]">Enquire on WhatsApp</a>
+            </div>
+          </aside>
         </div>
 
-        {/* Compact first-screen facts, using actual data only. */}
+        {/* Key facts stay visible immediately below the gallery on smaller screens. */}
         {mobileSpecs.length > 0 && (
-          <div className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:hidden" role="group" aria-label="Key property facts">
+          <div className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:mt-4 sm:grid-cols-4 xl:hidden" role="group" aria-label="Key property facts">
             {mobileSpecs.map(item => (
-              <div key={item.label} className="min-w-0 rounded-xl border border-border-main bg-white px-3 py-2.5">
-                <p className="text-[11px] font-medium text-[#687085]">{item.label}</p>
-                <p className="mt-1 break-words [overflow-wrap:anywhere] text-[13px] font-semibold leading-snug capitalize text-[#1D1945]">{item.value}</p>
+              <div key={item.label} className="min-w-0 rounded-xl border border-border-main bg-white px-3 py-2.5 sm:p-4">
+                <p className="text-[11px] font-medium text-[#687085] sm:text-xs">{item.label}</p>
+                <p className="mt-1 break-words [overflow-wrap:anywhere] text-[13px] font-semibold leading-snug capitalize text-[#1D1945] sm:text-sm">{item.value}</p>
               </div>
             ))}
           </div>
@@ -914,7 +985,7 @@ export default async function PropertyDetailPage({
 
           {/* LEFT COLUMN */}
 
-          <div className="min-w-0 space-y-4 sm:space-y-8 [&_section[id]]:scroll-mt-28 sm:[&_section[id]]:scroll-mt-32">
+          <div className="min-w-0 space-y-4 sm:space-y-8 [&_section[id]]:scroll-mt-28 sm:[&_section[id]]:scroll-mt-36 xl:[&_section[id]]:scroll-mt-48">
 
             {/* PROPERTY OVERVIEW */}
 
@@ -922,10 +993,6 @@ export default async function PropertyDetailPage({
               id="overview"
               className="rounded-xl border border-border-main bg-white p-3.5 shadow-sm sm:rounded-2xl sm:p-8"
             >
-
-              <p className="mb-2 hidden text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23] sm:block">
-                Discover Your Next Address
-              </p>
 
               <h2 className="break-words [overflow-wrap:anywhere] font-serif text-xl font-semibold sm:text-3xl">
                 Property Overview
@@ -1042,9 +1109,6 @@ export default async function PropertyDetailPage({
             {/* ABOUT PROPERTY */}
 
             <section className="rounded-xl border border-border-main bg-white p-3.5 shadow-sm sm:rounded-2xl sm:p-8">
-              <p className="mb-2 hidden text-xs font-semibold uppercase tracking-[0.2em] text-[#087D23] sm:block">
-                Exceptional Living
-              </p>
               <h2 className="break-words [overflow-wrap:anywhere] font-serif text-xl font-semibold sm:text-3xl">
                 About {propertyName}
               </h2>
@@ -1176,68 +1240,6 @@ export default async function PropertyDetailPage({
 
             <div className="space-y-3 sm:space-y-5 xl:sticky xl:top-28">
 
-              {/* QUICK ENQUIRY CARD */}
-
-              <section className="overflow-hidden rounded-2xl border border-border-main bg-white shadow-sm">
-
-                <div className="bg-[#1D1945] p-3.5 text-white sm:p-6">
-
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F2D927]">
-                    Exclusive Property Assistance
-                  </p>
-
-                  <h2 className="font-serif text-2xl font-semibold leading-tight">
-                    Interested in This Property?
-                  </h2>
-
-                  <p className="mt-3 text-sm leading-6 text-white/75">
-                    Get complete project details, updated
-                    pricing and personalised assistance.
-                  </p>
-
-                </div>
-
-                <div className="flex h-1">
-                  <span className="w-1/4 bg-[#FF0808]" />
-                  <span className="w-2/4 bg-[#12B51C]" />
-                  <span className="w-1/4 bg-[#F2D927]" />
-                </div>
-
-                <div className="space-y-2.5 p-3.5 sm:space-y-4 sm:p-5">
-
-                  <div>
-
-                    <p className="text-sm text-[#687085]">
-                      Property Price
-                    </p>
-
-                    <p className="mt-1 break-words [overflow-wrap:anywhere] font-serif text-2xl font-semibold text-[#087D23]">
-                      {price}
-                    </p>
-
-                  </div>
-
-                  <PropertyEnquiryButton
-                    label="Get Complete Details"
-                    className="w-full"
-                  />
-
-                  <a
-                    href="#site-visit"
-                    className="flex w-full items-center justify-center rounded-lg border border-[#087D23] px-4 py-3.5 text-sm font-semibold text-[#087D23] transition-colors hover:bg-[#E3F6E7]"
-                  >
-                    Schedule a Site Visit
-                  </a>
-
-                  <p className="text-center text-xs leading-5 text-[#687085]">
-                    Personalised assistance from our real
-                    estate specialists.
-                  </p>
-
-                </div>
-
-              </section>
-
               {/* EXISTING ENQUIRY FORM */}
 
               <section className="rounded-xl bg-[#1D1945] p-3.5 text-white shadow-sm sm:rounded-2xl sm:p-6">
@@ -1255,7 +1257,7 @@ export default async function PropertyDetailPage({
                   in touch with you.
                 </p>
 
-                <LeadForm propertyId={property.id} />
+                <LeadForm propertyId={propertyId} />
 
               </section>
 
@@ -1421,10 +1423,10 @@ export default async function PropertyDetailPage({
         <div className="mx-auto grid min-w-0 max-w-lg grid-cols-3 gap-1.5 [&>*]:min-w-0 [&>*]:min-h-11 [&>*]:w-full">
 
           <a
-            href="tel:+916305370324"
+            href="#site-visit"
             className="flex items-center justify-center rounded-lg border border-[#1D1945] px-2 py-2.5 text-xs font-semibold text-[#1D1945] sm:py-3.5 sm:text-sm"
           >
-            Call Now
+            Site Visit
           </a>
 
           <a

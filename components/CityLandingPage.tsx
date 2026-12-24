@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import Form from "next/form";
+import { unstable_cache } from "next/cache";
+import { Suspense } from "react";
 import CompactPropertyCard, { type Property } from "@/components/CompactPropertyCard";
 import { supabase } from "@/lib/supabase";
+import { BUDGETS } from "@/lib/propertyDiscoveryFilters";
 
 const SITE_URL = "https://www.raonestate.in";
 const cities = {
@@ -67,6 +71,122 @@ const cities = {
 
 type CityKey = keyof typeof cities;
 
+const cityLocalitySearch = {
+  hyderabad: [["Kokapet", "Neopolis"], ["Financial District", "Gachibowli"], ["Kondapur", "Narsingi"], ["Kollur", "Tellapur"]],
+  goa: [["Mapusa", "North Goa"], ["Old Goa", "Ribandar"], ["Reis Magos"], ["Sancoale", "South Goa"]],
+  bangalore: [["Whitefield"], ["Sarjapur Road"], ["Hebbal", "North Bangalore"], ["Electronic City"]],
+} as const;
+
+function withFilter(base: string, key: string, value: string) {
+  return base + "&" + new URLSearchParams({ [key]: value }).toString();
+}
+
+const selectClass = "mt-2 min-h-12 w-full min-w-0 rounded-lg border border-border-main bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-brand-green-dark";
+
+type CityBuilder = { id: string; name: string; logo_url: string | null };
+
+function CityBuilderFilters({
+  city, value, builders, unavailable,
+}: {
+  city: string;
+  value: string;
+  builders: CityBuilder[];
+  unavailable: boolean;
+}) {
+  return (
+    <section className="mt-6 rounded-2xl border border-border-main bg-card p-4 shadow-sm sm:mt-8 sm:p-6" aria-labelledby="city-builders">
+      <h2 id="city-builders" className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl">Builders in {city}</h2>
+      <Form action="/properties" className="mt-4">
+        <input type="hidden" name="city" value={value} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+          <label className="min-w-0 text-sm font-medium">Property type
+            <select name="type" className={selectClass} defaultValue="">
+              <option value="">All properties</option>
+              <option value="residential">Residential</option>
+              <option value="commercial">Commercial</option>
+            </select>
+          </label>
+          <label className="min-w-0 text-sm font-medium">Price range
+            <select name="budget" className={selectClass} defaultValue="">
+              <option value="">Any price</option>
+              {BUDGETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="min-h-12 rounded-lg bg-[#087D23] px-6 py-3 text-sm font-semibold text-white hover:bg-[#06641c]">View Properties →</button>
+        </div>
+
+        {builders.length > 0 ? (
+          <div className="mt-5 grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+            {builders.map(builder => {
+              const logo = publicImage(builder.logo_url);
+              return (
+                <button
+                  key={builder.id}
+                  type="submit"
+                  name="builder"
+                  value={builder.name}
+                  aria-label={"View properties by " + builder.name + " in " + city}
+                  className="group flex min-h-[104px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-border-main bg-white px-2 py-3 text-center text-[#1D1945] transition-colors hover:border-[#087D23] hover:bg-[#F3FAF3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23]"
+                >
+                  {logo ? (
+                    <span className="relative block h-11 w-full max-w-[112px]">
+                      <Image src={logo} alt="" fill unoptimized sizes="112px" className="object-contain" />
+                    </span>
+                  ) : (
+                    <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F2EFE6] font-serif text-xl font-semibold">{builder.name.charAt(0).toUpperCase()}</span>
+                  )}
+                  <span className="text-xs font-medium leading-snug [overflow-wrap:anywhere]">{builder.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : unavailable ? (
+          <p className="mt-4 text-sm text-foreground/65">Builder directory temporarily unavailable. You can still browse properties.</p>
+        ) : null}
+      </Form>
+    </section>
+  );
+}
+
+const getCityJournal = unstable_cache(async (cityKey: CityKey) => {
+  const names = cityKey === "bangalore" ? ["Bengaluru", "Bangalore"] : [cities[cityKey].name];
+  const { data, error } = await supabase.from("blogs")
+    .select("id,title,slug,excerpt,cover_image")
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
+    .in("city", names).not("slug", "is", null)
+    .order("published_at", { ascending: false }).order("id", { ascending: false }).limit(3);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}, ["raon-city-journal-v1"], { revalidate: 60, tags: ["raon-blogs"] });
+
+async function CityJournal({ cityKey }: { cityKey: CityKey }) {
+  const city = cities[cityKey];
+  let articles;
+  try { articles = await getCityJournal(cityKey); }
+  catch (error) { console.error("City journal:", cityKey, error); return null; }
+  if (!articles.length) return null;
+  return (
+    <section className="mt-12" aria-labelledby="city-journal">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h2 id="city-journal" className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl">{city.name} Property Insights</h2>
+        <Link href={"/blog?" + new URLSearchParams({ city: city.filterCity }).toString()} className="text-sm font-semibold text-brand-green-dark hover:underline">View articles →</Link>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {articles.map(article => {
+          const image = publicImage(article.cover_image);
+          return (
+            <Link key={article.id} href={"/blog/" + encodeURIComponent(article.slug)} className="group overflow-hidden rounded-xl border border-border-main bg-card hover:shadow-md">
+              {image && <div className="relative aspect-[16/9] overflow-hidden"><Image src={image} alt="" fill unoptimized sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" /></div>}
+              <div className="p-5"><h3 className="font-serif text-xl font-semibold text-brand-navy group-hover:text-brand-green-dark">{article.title}</h3>{article.excerpt && <p className="mt-2 line-clamp-2 text-sm text-foreground/70">{article.excerpt}</p>}<p className="mt-4 text-sm font-semibold text-brand-green-dark">Read article →</p></div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function cityMetadata(cityKey: CityKey): Metadata {
   const city = cities[cityKey];
   const url = `${SITE_URL}/${cityKey}`;
@@ -90,22 +210,105 @@ function publicImage(value: unknown): string | null {
   } catch { return null; }
 }
 
-export default async function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
+// Only successful public inventory queries are cached. CityKey is part of the cache key.
+const getCityProperties = unstable_cache(
+  async (cityKey: CityKey) => {
+    const { data, error } = await supabase.from("properties").select("*")
+      .eq("listing_type", "buy").in("location_city", [...cities[cityKey].dbNames])
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(9);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+  ["raon-city-properties-v2"],
+  { revalidate: 60, tags: ["raon-properties"] }
+);
+
+const getActiveCityBuilders = unstable_cache(
+  async () => {
+    const { data, error } = await supabase.from("builders")
+      .select("id,name,logo_url").eq("is_active", true);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+  ["raon-city-builders-v1"],
+  { revalidate: 60, tags: ["raon-builders"] }
+);
+
+const getCityBuilderIds = unstable_cache(
+  async (cityKey: CityKey) => {
+    const found = new Set<string>();
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("properties")
+        .select("builder_id")
+        .eq("listing_type", "buy")
+        .in("location_city", [...cities[cityKey].dbNames])
+        .not("builder_id", "is", null)
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw new Error(error.message);
+      for (const row of data ?? []) {
+        if (row.builder_id != null) found.add(String(row.builder_id));
+      }
+      if (!data || data.length < pageSize) break;
+    }
+    return Array.from(found);
+  },
+  ["raon-city-all-builder-ids-v1"],
+  { revalidate: 60, tags: ["raon-properties", "raon-builders"] }
+);
+
+function CityInventoryLoading({ cityName }: { cityName: string }) {
+  return (
+    <section className="mt-6 sm:mt-8" aria-busy="true" aria-label={"Loading builders and listings in " + cityName}>
+      <div aria-hidden="true" className="mb-8 rounded-2xl border border-border-main bg-card p-4 motion-safe:animate-pulse sm:p-6">
+        <div className="mb-4 h-7 w-40 rounded bg-foreground/10" />
+        <div className="grid gap-3 sm:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-12 rounded-lg bg-foreground/10" />)}</div>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-24 rounded-xl bg-foreground/10" />)}</div>
+      </div>
+      <h2 className="mb-4 font-serif text-2xl font-semibold sm:text-3xl">Properties in {cityName}</h2>
+      <p role="status" className="mb-4 text-sm text-foreground/65">Loading properties…</p>
+      <div aria-hidden="true" className="grid gap-3 motion-safe:animate-pulse sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="overflow-hidden rounded-xl border border-border-main bg-card">
+            <div className="aspect-[16/10] bg-foreground/10" />
+            <div className="space-y-3 p-4">
+              <div className="h-5 w-3/4 rounded bg-foreground/10" />
+              <div className="h-4 w-1/2 rounded bg-foreground/10" />
+              <div className="h-10 rounded bg-foreground/10" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+async function CityInventory({
+  cityKey, filterHref, whatsapp,
+}: { cityKey: CityKey; filterHref: string; whatsapp: string }) {
   const city = cities[cityKey];
-  const filterHref = `/properties?city=${encodeURIComponent(city.filterCity)}`;
-  const whatsapp = `https://wa.me/916305370324?text=${encodeURIComponent(`Hi RAON Estate, I am interested in properties for sale in ${city.name}. Please share available options and site visit details.`)}`;
-
-  const response = await supabase.from("properties").select("*")
-    .eq("listing_type", "buy").in("location_city", [...city.dbNames])
-    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(6);
-
-  const rows = response.error ? [] : (response.data ?? []);
-  const ids = Array.from(new Set(rows.flatMap(p => p.builder_id == null ? [] : [String(p.builder_id)])));
-  const builderResponse = ids.length ? await supabase.from("builders").select("id,name,logo_url")
-    .eq("is_active", true).in("id", ids) : null;
-  const builders = (builderResponse?.data ?? []).map(b => ({ ...b, id: String(b.id) }));
-  const byId = new Map(builders.map(b => [b.id, b]));
-  const properties: Property[] = rows.map(p => {
+  // Fetch in parallel so the builder directory never adds a sequential round trip.
+  const [propertyResult, builderResult, builderIdsResult] = await Promise.allSettled([
+    getCityProperties(cityKey),
+    getActiveCityBuilders(),
+    getCityBuilderIds(cityKey),
+  ]);
+  const loadError = propertyResult.status === "rejected";
+  if (propertyResult.status === "rejected") console.error("City listings:", cityKey, propertyResult.reason);
+  if (builderResult.status === "rejected") console.error("City builders:", builderResult.reason);
+  const rows = propertyResult.status === "fulfilled" ? propertyResult.value : [];
+  const orderedRows = [...rows].sort((a, b) => Number(b.is_featured === true) - Number(a.is_featured === true)).slice(0, 6);
+  if (builderIdsResult.status === "rejected") console.error("City builder IDs:", cityKey, builderIdsResult.reason);
+  const ids = new Set(builderIdsResult.status === "fulfilled"
+    ? builderIdsResult.value
+    : rows.flatMap(p => p.builder_id == null ? [] : [String(p.builder_id)]));
+  const builders = (builderResult.status === "fulfilled" ? builderResult.value : [])
+    .map(b => ({ ...b, id: String(b.id) }))
+    .filter(b => ids.has(b.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const byId = new Map((builderResult.status === "fulfilled" ? builderResult.value : []).map(b => [String(b.id), b]));
+  const properties: Property[] = orderedRows.map(p => {
     const id = p.builder_id == null ? null : String(p.builder_id);
     const builder = id ? byId.get(id) : undefined;
     return {
@@ -117,6 +320,35 @@ export default async function CityLandingPage({ cityKey }: { cityKey: CityKey })
       builder_logo_url: publicImage(builder?.logo_url),
     };
   });
+
+  return (
+    <>
+        <CityBuilderFilters city={city.name} value={city.filterCity} builders={builders} unavailable={builderResult.status === "rejected" || builderIdsResult.status === "rejected"} />
+        <section className="mt-8 sm:mt-12" aria-labelledby="city-listings">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="city-listings" className="font-serif text-2xl font-semibold sm:text-3xl">Properties in {city.name}</h2>
+            <Link href={filterHref} className="text-sm font-semibold text-brand-green-dark hover:underline">View all properties →</Link>
+          </div>
+          {properties.length ? (
+            <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+              {properties.map(p => <li key={p.id} className="min-w-0"><CompactPropertyCard property={p} /></li>)}
+            </ul>
+          ) : (
+            <div className="rounded-xl border border-border-main bg-card p-6">
+              <h3 className="font-serif text-xl font-semibold">{loadError ? "Listings temporarily unavailable" : "No properties currently listed"}</h3>
+              <p className="mt-2 text-sm text-foreground/70">Share your requirements with our team to enquire about current options.</p>
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-semibold text-brand-green-dark">Contact RAON ESTATE →</a>
+            </div>
+          )}
+        </section>
+    </>
+  );
+}
+
+export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
+  const city = cities[cityKey];
+  const filterHref = `/properties?city=${encodeURIComponent(city.filterCity)}`;
+  const whatsapp = `https://wa.me/916305370324?text=${encodeURIComponent(`Hi RAON Estate, I am interested in properties for sale in ${city.name}. Please share available options and site visit details.`)}`;
 
   const heroImage = `/images/cities/${cityKey}.webp`;
   const pageUrl = `${SITE_URL}/${cityKey}`;
@@ -139,61 +371,48 @@ export default async function CityLandingPage({ cityKey }: { cityKey: CityKey })
         <nav aria-label="Breadcrumb" className="mb-3 flex gap-2 text-xs text-foreground/65">
           <Link href="/" className="hover:underline">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{city.name}</span>
         </nav>
-        <header className="relative isolate overflow-hidden rounded-2xl bg-[#1D1945] px-5 py-10 text-white sm:px-12 sm:py-20">
-          <Image src={heroImage} alt="" fill sizes="(min-width:1280px) 1200px, 100vw" unoptimized className="-z-20 object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101126]/85 via-[#101126]/65 to-[#101126]/35 md:from-[#101126]/90 md:via-[#101126]/65 md:to-transparent" />
-          <h1 className="max-w-3xl font-serif text-3xl font-semibold leading-tight sm:text-5xl">Properties for Sale in {city.name}</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/95 sm:text-base">{city.intro}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={filterHref} className="inline-flex min-h-11 items-center rounded-lg bg-[#F2D927] px-5 py-3 text-sm font-semibold text-[#1D1945]">Browse Properties</Link>
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-white/70 bg-[#1D1945]/60 px-5 py-3 text-sm font-semibold">Enquire on WhatsApp</a>
+        <header className="overflow-hidden rounded-2xl border border-border-main bg-card lg:grid lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="flex min-w-0 flex-col justify-center px-5 py-9 sm:p-10 lg:pb-10">
+            <h1 className="max-w-xl font-serif text-3xl font-semibold leading-tight text-brand-navy sm:text-5xl">Properties for Sale in {city.name}</h1>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-foreground/75 sm:text-base">{city.intro}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={filterHref} className="inline-flex min-h-12 items-center rounded-lg bg-[#F2D927] px-5 py-3 text-sm font-semibold text-[#1D1945] hover:bg-[#e5cc1f]">Explore Properties →</Link>
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-lg border border-border-main px-5 py-3 text-sm font-semibold text-brand-green-dark hover:border-[#087D23]">Enquire on WhatsApp</a>
+            </div>
+          </div>
+          <div className="relative aspect-[16/9] min-h-44 overflow-hidden bg-card lg:aspect-auto lg:min-h-[410px]">
+            <Image src={heroImage} alt="" fill sizes="(min-width:1280px) 650px, (min-width:1024px) 52vw, 100vw" unoptimized loading="eager" className="object-cover" />
+            <span className="absolute bottom-3 right-3 rounded bg-black/60 px-2 py-1 text-[10px] text-white lg:bottom-3">Illustrative city imagery</span>
           </div>
         </header>
-        <p className="mt-2 text-xs text-foreground/60">Illustrative city imagery.</p>
-        <section className="mt-8 sm:mt-12" aria-labelledby="city-listings">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <h2 id="city-listings" className="font-serif text-2xl font-semibold sm:text-3xl">Latest Listings in {city.name}</h2>
-            <Link href={filterHref} className="text-sm font-semibold text-brand-green-dark hover:underline">View all properties →</Link>
-          </div>
-          {properties.length ? (
-            <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-              {properties.map(p => <li key={p.id} className="min-w-0"><CompactPropertyCard property={p} /></li>)}
-            </ul>
-          ) : (
-            <div className="rounded-xl border border-border-main bg-card p-6">
-              <h3 className="font-serif text-xl font-semibold">{response.error ? "Listings temporarily unavailable" : "No properties currently listed"}</h3>
-              <p className="mt-2 text-sm text-foreground/70">Share your requirements with our team to enquire about current options.</p>
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-semibold text-brand-green-dark">Contact RAON ESTATE →</a>
-            </div>
-          )}
-        </section>
-        {builders.length > 0 && <section className="mt-9" aria-labelledby="city-builders">
-          <h2 id="city-builders" className="font-serif text-2xl font-semibold">Developers in the Latest Listings</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {builders.map(b => <Link key={b.id} href={`${filterHref}&builder=${encodeURIComponent(b.name)}`} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border-main bg-card p-3 text-center hover:border-[#087D23]">
-              {publicImage(b.logo_url) && <span className="relative h-10 w-20"><Image src={publicImage(b.logo_url)!} alt="" fill unoptimized sizes="80px" className="object-contain" /></span>}
-              <span className="break-words text-sm font-medium">{b.name}</span>
-            </Link>)}
-          </div>
-        </section>}
-        <section className="mt-10" aria-labelledby="city-areas">
+        <Suspense fallback={<CityInventoryLoading cityName={city.name} />}>
+          <CityInventory cityKey={cityKey} filterHref={filterHref} whatsapp={whatsapp} />
+        </Suspense>
+        <section className="mt-12" aria-labelledby="city-areas">
           <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Localities to Explore in {city.name}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {city.areas.map(area => <article key={area.name} className="rounded-xl border border-border-main bg-card p-5">
-              <h3 className="font-serif text-xl font-semibold">{area.name}</h3><p className="mt-2 text-sm leading-6 text-foreground/75">{area.text}</p>
-            </article>)}
+            {city.areas.map((area, index) => (
+              <article key={area.name} className="rounded-xl border border-border-main bg-card p-5 sm:p-6">
+                <h3 className="font-serif text-xl font-semibold text-brand-navy">{area.name}</h3>
+                <p className="mt-2 text-sm leading-6 text-foreground/75">{area.text}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {cityLocalitySearch[cityKey][index]?.map(locality => <Link key={locality} href={withFilter(filterHref, "q", locality)} className="inline-flex min-h-10 items-center rounded-full border border-border-main px-3 py-2 text-sm font-medium text-brand-green-dark hover:border-[#087D23]">{locality} →</Link>)}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
-        <section className="mt-10" aria-labelledby="city-faq">
+        <Suspense fallback={null}><CityJournal cityKey={cityKey} /></Suspense>
+        <section className="mt-12" aria-labelledby="city-faq">
           <h2 id="city-faq" className="font-serif text-2xl font-semibold sm:text-3xl">Frequently Asked Questions</h2>
           <div className="mt-4 divide-y divide-border-main rounded-xl border border-border-main bg-card">
             {city.questions.map(faq => <details key={faq.question} className="p-4 sm:p-5"><summary className="cursor-pointer font-medium">{faq.question}</summary><p className="mt-3 text-sm leading-6 text-foreground/75">{faq.answer}</p></details>)}
           </div>
         </section>
         <section className="mt-10 rounded-2xl bg-[#1D1945] px-5 py-8 text-center text-white sm:px-10 sm:py-12">
-          <h2 className="font-serif text-2xl font-semibold sm:text-3xl">Find Your Next Home in {city.name}</h2>
+          <h2 className="font-serif text-2xl font-semibold sm:text-3xl">Arrange Your Property Visit in {city.name}</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/85">Share your requirements, shortlist projects and arrange a site visit with our team.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3"><a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold">WhatsApp RAON ESTATE</a><a href="tel:+916305370324" className="rounded-lg border border-white/65 px-5 py-3 text-sm font-semibold">Call +91 63053 70324</a></div>
+          <div className="mt-5 flex flex-wrap justify-center gap-3"><a href={"https://wa.me/916305370324?text=" + encodeURIComponent("Hi RAON Estate, I would like to arrange a property site visit in " + city.name + ".")} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold">Book a Site Visit on WhatsApp</a><a href="tel:+916305370324" className="rounded-lg border border-white/65 px-5 py-3 text-sm font-semibold">Call +91 63053 70324</a></div>
         </section>
         <nav aria-label="Other city property guides" className="mt-6 flex flex-wrap gap-3">
           {Object.entries(cities).filter(([key]) => key !== cityKey).map(([key, other]) => <Link key={key} href={`/${key}`} className="rounded-lg border border-border-main bg-card px-4 py-3 text-sm font-semibold text-brand-green-dark">{other.name} property guide →</Link>)}
