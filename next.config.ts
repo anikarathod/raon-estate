@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
 
     minimumCacheTTL: 86400,
 
+    // Responsive widths for logos and property cards.
+    imageSizes: [
+      32, 48, 64, 96, 128, 256,
+      384, 400, 480, 512,
+    ],
+
     remotePatterns: [
       ...(supabaseUrl
         ? [

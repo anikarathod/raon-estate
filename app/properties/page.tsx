@@ -7,7 +7,8 @@ import CompactPropertyCard, {
 import CompactBuilderFilter from "@/components/CompactBuilderFilter";
 import CompactPropertyResults from "@/components/CompactPropertyResults";
 import PropertyDiscoveryBar from "@/components/PropertyDiscoveryBar";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 
 import {
   buildPropertyHref,
@@ -19,7 +20,7 @@ import {
   type SearchParams,
 } from "@/lib/propertyDiscoveryFilters";
 
-export const dynamic = "force-dynamic";
+// Search parameters keep the page dynamic; public queries are cached separately.
 
 // ========================================
 // CITY-SPECIFIC SEO (NO DATABASE QUERIES)
@@ -179,6 +180,144 @@ function optimizeLogo(value: string) {
   }
 }
 
+// Isolated anonymous client: no request-specific auth or session data is cached.
+const publicSupabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  }
+);
+
+const INVENTORY_REVALIDATE_SECONDS = 60;
+
+const getPublicBuilders = unstable_cache(
+  async (): Promise<Builder[]> => {
+    const { data, error } = await publicSupabase
+      .from("builders")
+      .select("id,name,logo_url")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    if (error) throw new Error(error.message);
+
+    return (data ?? []).map((builder) => ({
+      id: String(builder.id),
+      name: builder.name,
+      logo_url: safeLogo(builder.logo_url),
+    }));
+  },
+  ["raon-public-inventory-builders-v1"],
+  {
+    revalidate: INVENTORY_REVALIDATE_SECONDS,
+    tags: ["raon-builders"],
+  }
+);
+
+// Explicitly select only the public fields used by cards and search filters.
+const PROPERTY_COLUMNS =
+  "id,title,slug,location_city,location_area,price_label,bedrooms,bathrooms,area_sqft,images,configuration,min_area_sqft,max_area_sqft,status,category,property_type,possession_status,builder_id,rera_number";
+
+function toPublicProperty(row: Record<string, unknown>): Property {
+  const text = (value: unknown) => typeof value === "string" ? value : "";
+  const optionalText = (value: unknown) =>
+    typeof value === "string" ? value : null;
+  const number = (value: unknown) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const area = (value: unknown) =>
+    typeof value === "number" || typeof value === "string" ? value : null;
+
+  return {
+    id: String(row.id),
+    title: text(row.title),
+    slug: text(row.slug),
+    location_city: text(row.location_city),
+    location_area: text(row.location_area),
+    price_label: text(row.price_label),
+    bedrooms: number(row.bedrooms),
+    bathrooms: number(row.bathrooms),
+    area_sqft: number(row.area_sqft),
+    images: Array.isArray(row.images)
+      ? row.images.filter((image): image is string => typeof image === "string")
+      : [],
+    configuration: optionalText(row.configuration),
+    min_area_sqft: area(row.min_area_sqft),
+    max_area_sqft: area(row.max_area_sqft),
+    status: optionalText(row.status),
+    category: optionalText(row.category),
+    property_type: optionalText(row.property_type),
+    possession_status: optionalText(row.possession_status),
+    builder_id: row.builder_id == null ? null : String(row.builder_id),
+    rera_number: optionalText(row.rera_number),
+  };
+}
+
+const getPublicInventory = unstable_cache(
+  async (city: string): Promise<Property[]> => {
+    const result: Property[] = [];
+    const batch = 500;
+    let columns = PROPERTY_COLUMNS;
+
+    const fetchBatch = (offset: number) => {
+      let query = publicSupabase
+        .from("properties")
+        .select(columns)
+        .eq("listing_type", "buy");
+
+      if (city === "Bengaluru") {
+        query = query.in("location_city", ["Bengaluru", "Bangalore"]);
+      } else if (city) {
+        query = query.eq("location_city", city);
+      }
+
+      return query
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + batch - 1);
+    };
+
+    for (let offset = 0; ; offset += batch) {
+      let response = await fetchBatch(offset);
+
+      // Compatibility with older schemas: project only the public fields
+      // even if the legacy database requires selecting all columns.
+      if (
+        offset === 0 &&
+        response.error &&
+        (response.error.code === "42703" ||
+          response.error.code === "PGRST204")
+      ) {
+        console.warn("Public inventory column selection failed; using compatibility fallback.");
+        columns = "*";
+        response = await fetchBatch(offset);
+      }
+
+      if (response.error) throw new Error(response.error.message);
+
+      const rows = response.data ?? [];
+      for (const row of rows) {
+        result.push(toPublicProperty(row as unknown as Record<string, unknown>));
+      }
+
+      if (rows.length < batch) break;
+    }
+
+    return result;
+  },
+  ["raon-public-inventory-properties-v1"],
+  {
+    revalidate: INVENTORY_REVALIDATE_SECONDS,
+    tags: ["raon-properties"],
+  }
+);
+
 export default async function PropertiesPage({
   searchParams,
 }: {
@@ -197,112 +336,46 @@ export default async function PropertiesPage({
       ? params.builder.trim()
       : "";
 
-  // FETCH ACTIVE BUILDERS
+  // Fetch independent public data in parallel. Only normalized city
+  // affects the inventory cache key; search, sorting and filters are
+  // applied to the cached result on every request.
+  const [builderResult, propertyResult] = await Promise.allSettled([
+    getPublicBuilders(),
+    getPublicInventory(city),
+  ]);
 
-  const response = await supabase
-    .from("builders")
-    .select("id,name,logo_url")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
+  const loadError =
+    builderResult.status === "rejected" ||
+    propertyResult.status === "rejected";
 
-  const builders: Builder[] = (
-    response.data ?? []
-  ).map((b) => ({
-    ...b,
-    id: String(b.id),
-  }));
+  if (builderResult.status === "rejected") {
+    console.error("Unable to load builders", builderResult.reason);
+  }
+  if (propertyResult.status === "rejected") {
+    console.error("Unable to load properties", propertyResult.reason);
+  }
 
-  const byId = new Map(
-    builders.map((b) => [b.id, b])
-  );
+  const builders =
+    builderResult.status === "fulfilled" ? builderResult.value : [];
 
-  const selectedBuilder = builders.find(
-    (b) => b.name === selectedName
-  );
+  const byId = new Map(builders.map((b) => [b.id, b]));
+  const selectedBuilder = builders.find((b) => b.name === selectedName);
+  const unavailable = Boolean(selectedName && !selectedBuilder);
 
-  const unavailable = Boolean(
-    selectedName && !selectedBuilder
-  );
-
-  let loadError = Boolean(response.error);
-
-  const inventory: Property[] = [];
-
-  // FETCH SALE PROPERTIES ONLY
-
-  if (!loadError) {
-    const batch = 500;
-
-    for (let offset = 0; ; offset += batch) {
-      let query = supabase
-        .from("properties")
-        .select("*")
-        .eq("listing_type", "buy");
-
-      if (city === "Bengaluru") {
-        query = query.in("location_city", [
-          "Bengaluru",
-          "Bangalore",
-        ]);
-      } else if (city) {
-        query = query.eq("location_city", city);
-      }
-
-      const { data, error } = await query
-        .order("created_at", {
-          ascending: false,
-        })
-        .order("id", {
-          ascending: false,
-        })
-        .range(offset, offset + batch - 1);
-
-      if (error) {
-        console.error(
-          "Unable to load properties",
-          error.message
-        );
-
-        loadError = true;
-        break;
-      }
-
-      const rows = data ?? [];
-
-      inventory.push(
-        ...rows.map((p) => {
-          const id =
-            p.builder_id == null
-              ? null
-              : String(p.builder_id);
-
-          const builder = id
-            ? byId.get(id)
+  const inventory: Property[] =
+    propertyResult.status === "fulfilled"
+      ? propertyResult.value.map((property) => {
+          const builder = property.builder_id
+            ? byId.get(property.builder_id)
             : undefined;
 
           return {
-            ...p,
-            id: String(p.id),
-            builder_id: id,
-            location_city: p.location_city ?? "",
-            location_area: p.location_area ?? "",
-            price_label: p.price_label ?? "",
-            bedrooms: p.bedrooms ?? 0,
-            bathrooms: p.bathrooms ?? 0,
-            area_sqft: p.area_sqft ?? 0,
-            images: p.images ?? [],
+            ...property,
             builder_name: builder?.name ?? null,
-            builder_logo_url: safeLogo(
-              builder?.logo_url
-            ),
+            builder_logo_url: safeLogo(builder?.logo_url),
           };
         })
-      );
-
-      if (rows.length < batch) break;
-    }
-  }
+      : [];
 
   // APPLY PROPERTY FILTERS
 
