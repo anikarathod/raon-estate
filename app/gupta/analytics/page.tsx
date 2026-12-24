@@ -8,9 +8,10 @@ import { supabase } from "@/lib/supabase";
 const ADMIN_UID = "66a86d97-2e73-4e76-ad7c-2f9fe91eea99";
 const cities = ["Hyderabad", "Goa", "Bengaluru"];
 const statuses = ["new", "contacted", "follow_up_required", "site_visit_scheduled", "site_visit_completed", "booking_confirmed", "not_interested", "cancelled"];
-type Property = { id: string | number; location_city: string | null; is_featured: boolean | null; is_trending: boolean | null };
+type Property = { id: string | number; title: string | null; slug: string | null; location_city: string | null; is_featured: boolean | null; is_trending: boolean | null };
 type Builder = { id: string; is_active: boolean };
 type WhatsAppDay = { day: string; clicks: number };
+type PropertyDailyStat = { day: string; property_id: string; views: number; whatsapp_clicks: number };
 type RequestRow = { id: string; city: string | null; status: string | null; created_at: string; follow_up_date: string | null; visit_date?: string | null };
 const day = (d: Date) => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const label = (s: string) => s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
@@ -27,6 +28,26 @@ async function readAll<T>(table: string, columns: string, sales = false): Promis
     offset += data.length;
   }
 }
+async function readPropertyStats(today: string): Promise<{rows:PropertyDailyStat[];error:string}> {
+  try {
+    const rows: PropertyDailyStat[] = [];
+    for(let offset=0;;){
+      const {data,error}=await supabase.from("property_daily_stats")
+        .select("day,property_id,views,whatsapp_clicks")
+        .lte("day",today)
+        .order("day",{ascending:true})
+        .order("property_id",{ascending:true})
+        .range(offset,offset+499);
+      if(error) throw new Error(error.message);
+      if(!data?.length) break;
+      rows.push(...data.map(row=>({day:row.day,property_id:String(row.property_id),views:Number(row.views)||0,whatsapp_clicks:Number(row.whatsapp_clicks)||0})));
+      offset+=data.length;
+    }
+    return {rows,error:""};
+  } catch(err){
+    return {rows:[],error:err instanceof Error?err.message:"Unable to load property analytics."};
+  }
+}
 export default function AnalyticsPage() {
   const router = useRouter();
   const [properties,setProperties] = useState<Property[]>([]);
@@ -35,6 +56,9 @@ export default function AnalyticsPage() {
   const [visits,setVisits] = useState<RequestRow[]>([]);
   const [whatsapp,setWhatsapp] = useState<WhatsAppDay[]>([]);
   const [whatsappError,setWhatsappError] = useState("");
+  const [propertyStats,setPropertyStats] = useState<PropertyDailyStat[]>([]);
+  const [propertyStatsError,setPropertyStatsError] = useState("");
+  const [propertySort,setPropertySort] = useState<"views"|"clicks">("views");
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [refresh,setRefresh] = useState(0);
@@ -50,17 +74,19 @@ export default function AnalyticsPage() {
         if(authError || !user){router.replace("/gupta/login");return;}
         if(user.id!==ADMIN_UID) throw new Error("Access denied. Administrator account required.");
         const now = Date.now();
-        const [p,b,e,v,w] = await Promise.all([
-          readAll<Property>("properties","id,location_city,is_featured,is_trending",true),
+        const [p,b,e,v,w,ps] = await Promise.all([
+          readAll<Property>("properties","id,title,slug,location_city,is_featured,is_trending",true),
           readAll<Builder>("builders","id,is_active"),
           readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date"),
           readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date"),
           supabase.from("whatsapp_daily_stats").select("day,clicks")
             .gte("day",day(new Date(now-30*86400000)))
-            .lte("day",day(new Date(now))).order("day",{ascending:true})
+            .lte("day",day(new Date(now))).order("day",{ascending:true}),
+          readPropertyStats(day(new Date(now)))
         ]);
         if(!cancelled){
           setReferenceTime(now);setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);
+          setPropertyStats(ps.rows);setPropertyStatsError(ps.error);
           if(w.error){
             setWhatsapp([]);setWhatsappError(w.error.message);
           }else{
@@ -92,6 +118,29 @@ export default function AnalyticsPage() {
   const filter=(r:RequestRow)=>cityMatch(r.city)&&(!cutoff||day(new Date(r.created_at))>=cutoff);
   const p=properties.filter(r=>cityMatch(r.location_city));
   const e=enquiries.filter(filter),v=visits.filter(filter);
+  const propertyIds=new Set(p.map(item=>String(item.id)));
+  const totalsByProperty=new Map<string,{views:number;clicks:number}>();
+  for(const stat of propertyStats){
+    if(!propertyIds.has(stat.property_id)||(cutoff&&stat.day<cutoff)||stat.day>today)continue;
+    const previous=totalsByProperty.get(stat.property_id)||{views:0,clicks:0};
+    totalsByProperty.set(stat.property_id,{views:previous.views+stat.views,clicks:previous.clicks+stat.whatsapp_clicks});
+  }
+  const propertyPerformance=p.map(item=>{
+    const total=totalsByProperty.get(String(item.id))||{views:0,clicks:0};
+    return {id:String(item.id),title:item.title||"Untitled property",slug:item.slug,city:item.location_city,...total};
+  }).filter(item=>item.views>0||item.clicks>0)
+    .sort((a,b)=>propertySort==="views"?b.views-a.views||b.clicks-a.clicks||a.title.localeCompare(b.title):b.clicks-a.clicks||b.views-a.views||a.title.localeCompare(b.title));
+  const totalPropertyViews=propertyPerformance.reduce((sum,row)=>sum+row.views,0);
+  const totalPropertyClicks=propertyPerformance.reduce((sum,row)=>sum+row.clicks,0);
+  const cityPerformance=Array.from(new Set(propertyPerformance.map(row=>row.city||"Unspecified"))).map(name=>{
+    const rows=propertyPerformance.filter(row=>(row.city||"Unspecified")===name);
+    return {name,views:rows.reduce((sum,row)=>sum+row.views,0),clicks:rows.reduce((sum,row)=>sum+row.clicks,0)};
+  }).sort((a,b)=>b.views-a.views||b.clicks-a.clicks);
+  const propertyMetrics=[
+    {name:"Property page views",value:totalPropertyViews},
+    {name:"Property WhatsApp clicks",value:totalPropertyClicks},
+    {name:"Properties with activity",value:propertyPerformance.length}
+  ];
   const booked=e.filter(r=>r.status==="booking_confirmed").length;
   const conversion=e.length?booked/e.length*100:0;
   const terminal=(r:RequestRow)=>["booking_confirmed","not_interested","cancelled","site_visit_completed"].includes(r.status||"");
@@ -108,7 +157,7 @@ export default function AnalyticsPage() {
     setLoading(true);setError("");setRefresh(n=>n+1);
   }
   function exportCSV(){
-    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...(whatsappError?[["WhatsApp stats","Unavailable"]]:whatsappMetrics.map(m=>[m.name+" (all cities)",String(m.value)])),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
+    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...(whatsappError?[["WhatsApp stats","Unavailable"]]:whatsappMetrics.map(m=>[m.name+" (all cities)",String(m.value)])),...(propertyStatsError?[["Property performance","Unavailable"]]:[...propertyMetrics.map(m=>[m.name,String(m.value)]),...propertyPerformance.flatMap(m=>[[`Property views - ${m.title} (${m.city||"Unspecified"})`,String(m.views)],[`Property WhatsApp clicks - ${m.title} (${m.city||"Unspecified"})`,String(m.clicks)]])]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
     const csv=rows.map(row=>row.map(value=>'"'+value.replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download=`raon-analytics-${today}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -123,9 +172,9 @@ export default function AnalyticsPage() {
       {loading?<p role="status" className={panel}>Loading analytics...</p>:error?<div role="alert" className={panel}><p className="text-red-700">{error}</p><button onClick={()=>refreshAnalytics()} className="btn-primary mt-4">Retry</button></div>:<>
         <section className={`${panel} flex flex-wrap items-end gap-4`}>
           <label className="text-sm">City<select value={city} onChange={ev=>setCity(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="">All Cities</option>{cities.map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select></label>
-          <label className="text-sm">Request date range<select value={range} onChange={ev=>setRange(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="all">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+          <label className="text-sm">Date range<select value={range} onChange={ev=>setRange(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="all">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
           <button onClick={()=>refreshAnalytics()} className="btn-outline">Refresh</button><button onClick={exportCSV} className="btn-green">Export CSV</button>
-          <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates only. Inventory, monthly trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
+          <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates and property performance. Inventory, general WhatsApp statistics, monthly enquiry trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
         </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(m=><div key={m.name} className={panel}><p className="text-sm text-muted">{m.name}</p><p className="mt-3 text-3xl font-bold text-brand-navy">{m.value}</p></div>)}</section>
         <section className={panel}>
@@ -158,6 +207,36 @@ export default function AnalyticsPage() {
               </div>
             </>
           )}
+        </section>
+        <section className={panel}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-2xl">Property Performance</h2>
+              <p className="mt-2 text-sm text-muted">Current sale listings · {city||"All cities"} · {range==="all"?"All recorded dates":range==="1"?"Today":`Last ${range} days`} · IST</p>
+            </div>
+            <label className="text-sm">Rank by
+              <select value={propertySort} onChange={event=>setPropertySort(event.target.value==="clicks"?"clicks":"views")} className="ml-2 rounded-lg border border-border-main bg-background p-2"><option value="views">Page views</option><option value="clicks">WhatsApp clicks</option></select>
+            </label>
+          </div>
+          {propertyStatsError ? <p className="mt-4 text-sm text-red-700" role="alert">Property analytics unavailable: {propertyStatsError}</p> : <>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {propertyMetrics.map(metric=><div key={metric.name} className="rounded-xl border border-border-main bg-background p-4"><p className="text-sm text-muted">{metric.name}</p><p className="mt-2 text-3xl font-bold text-brand-navy">{metric.value.toLocaleString("en-IN")}</p></div>)}
+            </div>
+            <h3 className="mt-6 font-serif text-xl">Top properties</h3>
+            {propertyPerformance.length===0?<p className="mt-3 text-sm text-muted">No recorded property activity for the selected filters.</p>:<div className="mt-3 divide-y divide-border-main">
+              {propertyPerformance.slice(0,15).map((row,index)=><div key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_110px_130px] sm:items-center">
+                <div className="min-w-0"><p className="text-xs text-muted">#{index+1} · {row.city||"Unspecified"}</p>{row.slug?<Link className="break-words font-medium text-brand-navy hover:underline" href={"/properties/"+encodeURIComponent(row.slug)} target="_blank" rel="noopener noreferrer">{row.title}</Link>:<p className="break-words font-medium">{row.title}</p>}</div>
+                <div className="text-right text-sm"><strong>{row.views.toLocaleString("en-IN")}</strong><p className="text-xs text-muted">Views</p></div>
+                <div className="col-start-2 text-right text-sm sm:col-start-auto"><strong className="text-brand-green-dark">{row.clicks.toLocaleString("en-IN")}</strong><p className="text-xs text-muted">WhatsApp clicks</p></div>
+              </div>)}
+            </div>}
+            {propertyPerformance.length>15&&<p className="mt-2 text-xs text-muted">Showing top 15 of {propertyPerformance.length}. Export CSV for the complete list.</p>}
+            {!city&&cityPerformance.length>0&&<div className="mt-6 border-t border-border-main pt-5">
+              <h3 className="font-serif text-xl">City-wise interest</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">{cityPerformance.map(row=><div key={row.name} className="rounded-xl border border-border-main p-3"><p className="font-semibold">{row.name==="Bengaluru"?"Bangalore":row.name}</p><p className="mt-1 text-sm text-muted">{row.views.toLocaleString("en-IN")} views · {row.clicks.toLocaleString("en-IN")} WhatsApp clicks</p></div>)}</div>
+            </div>}
+            <p className="mt-5 text-xs text-muted">Views are recorded page loads, not unique people. WhatsApp clicks are not confirmed messages. Property-specific clicks are already included in the general WhatsApp counter; do not add the two totals.</p>
+          </>}
         </section>
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={panel}><h2 className="font-serif text-2xl">Monthly Enquiries</h2><p className="mt-1 text-xs text-muted">Last six calendar months, including current month</p><div className="mt-6 flex h-56 items-end gap-2 sm:gap-4">{months.map(m=><div key={m.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-sm font-semibold">{m.count}</span><div className="w-full rounded-t-md bg-brand-green-dark" style={{height:`${m.count/maxMonth*75}%`,minHeight:m.count?4:0}}/><span className="whitespace-nowrap text-xs">{m.name}</span></div>)}</div></section>
