@@ -10,6 +10,7 @@ const cities = ["Hyderabad", "Goa", "Bengaluru"];
 const statuses = ["new", "contacted", "follow_up_required", "site_visit_scheduled", "site_visit_completed", "booking_confirmed", "not_interested", "cancelled"];
 type Property = { id: string | number; location_city: string | null; is_featured: boolean | null; is_trending: boolean | null };
 type Builder = { id: string; is_active: boolean };
+type WhatsAppDay = { day: string; clicks: number };
 type RequestRow = { id: string; city: string | null; status: string | null; created_at: string; follow_up_date: string | null; visit_date?: string | null };
 const day = (d: Date) => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const label = (s: string) => s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
@@ -32,6 +33,8 @@ export default function AnalyticsPage() {
   const [builders,setBuilders] = useState<Builder[]>([]);
   const [enquiries,setEnquiries] = useState<RequestRow[]>([]);
   const [visits,setVisits] = useState<RequestRow[]>([]);
+  const [whatsapp,setWhatsapp] = useState<WhatsAppDay[]>([]);
+  const [whatsappError,setWhatsappError] = useState("");
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [refresh,setRefresh] = useState(0);
@@ -46,19 +49,44 @@ export default function AnalyticsPage() {
         if(cancelled) return;
         if(authError || !user){router.replace("/gupta/login");return;}
         if(user.id!==ADMIN_UID) throw new Error("Access denied. Administrator account required.");
-        const [p,b,e,v] = await Promise.all([
+        const now = Date.now();
+        const [p,b,e,v,w] = await Promise.all([
           readAll<Property>("properties","id,location_city,is_featured,is_trending",true),
           readAll<Builder>("builders","id,is_active"),
           readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date"),
-          readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date")
+          readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date"),
+          supabase.from("whatsapp_daily_stats").select("day,clicks")
+            .gte("day",day(new Date(now-30*86400000)))
+            .lte("day",day(new Date(now))).order("day",{ascending:true})
         ]);
-        if(!cancelled){setReferenceTime(Date.now());setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);}
+        if(!cancelled){
+          setReferenceTime(now);setProperties(p);setBuilders(b);setEnquiries(e);setVisits(v);
+          if(w.error){
+            setWhatsapp([]);setWhatsappError(w.error.message);
+          }else{
+            setWhatsapp((w.data || []).map(row=>({day:row.day,clicks:Number(row.clicks)})));
+            setWhatsappError("");
+          }
+        }
       } catch(err){if(!cancelled)setError(err instanceof Error?err.message:"Unable to load analytics.");}
       finally{if(!cancelled)setLoading(false);}
     }
     void load();return()=>{cancelled=true;};
   },[router,refresh]);
   const today=day(new Date(referenceTime));
+  const whatsappTrend=Array.from({length:7},(_,i)=>{
+    const date=day(new Date(referenceTime-(6-i)*86400000));
+    return {date,clicks:whatsapp.find(row=>row.day===date)?.clicks||0};
+  });
+  const whatsappToday=whatsapp.find(row=>row.day===today)?.clicks||0;
+  const whatsappWeek=whatsappTrend.reduce((sum,row)=>sum+row.clicks,0);
+  const whatsappMonth=whatsapp.filter(row=>row.day.slice(0,7)===today.slice(0,7)).reduce((sum,row)=>sum+row.clicks,0);
+  const whatsappMax=Math.max(1,...whatsappTrend.map(row=>row.clicks));
+  const whatsappMetrics=[
+    {name:"WhatsApp clicks today",value:whatsappToday},
+    {name:"WhatsApp clicks (last 7 days)",value:whatsappWeek},
+    {name:"WhatsApp clicks (this month)",value:whatsappMonth}
+  ];
   const cutoff=range==="all"?"":day(new Date(referenceTime-(Number(range)-1)*86400000));
   const cityMatch=(value:string|null)=>!city||value===city;
   const filter=(r:RequestRow)=>cityMatch(r.city)&&(!cutoff||day(new Date(r.created_at))>=cutoff);
@@ -80,7 +108,7 @@ export default function AnalyticsPage() {
     setLoading(true);setError("");setRefresh(n=>n+1);
   }
   function exportCSV(){
-    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
+    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...(whatsappError?[["WhatsApp stats","Unavailable"]]:whatsappMetrics.map(m=>[m.name+" (all cities)",String(m.value)])),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
     const csv=rows.map(row=>row.map(value=>'"'+value.replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download=`raon-analytics-${today}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -100,6 +128,37 @@ export default function AnalyticsPage() {
           <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates only. Inventory, monthly trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
         </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(m=><div key={m.name} className={panel}><p className="text-sm text-muted">{m.name}</p><p className="mt-3 text-3xl font-bold text-brand-navy">{m.value}</p></div>)}</section>
+        <section className={panel}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-serif text-2xl">WhatsApp Analytics</h2>
+            <span className="rounded-full bg-background px-3 py-1 text-xs text-muted">All cities · IST</span>
+          </div>
+          <p className="mt-2 text-sm text-muted">Recorded button clicks, not confirmed enquiries or unique visitors. These totals are independent of the city and request date filters above.</p>
+          {whatsappError ? (
+            <p role="alert" className="mt-4 text-sm text-red-700">WhatsApp statistics unavailable: {whatsappError}</p>
+          ) : (
+            <>
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {whatsappMetrics.map(metric=>(
+                  <div key={metric.name} className="rounded-xl border border-border-main bg-background p-4">
+                    <p className="text-sm text-muted">{metric.name}</p>
+                    <p className="mt-2 text-3xl font-bold text-brand-navy">{metric.value.toLocaleString("en-IN")}</p>
+                  </div>
+                ))}
+              </div>
+              <h3 className="mt-6 text-sm font-semibold">Daily clicks — last 7 days</h3>
+              <div className="mt-4 flex h-44 items-end gap-2 sm:gap-4">
+                {whatsappTrend.map(row=>(
+                  <div key={row.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" aria-label={row.date+": "+row.clicks+" clicks"}>
+                    <span className="text-sm font-semibold">{row.clicks}</span>
+                    <div className="w-full rounded-t-md bg-brand-green-dark" style={{height:`${row.clicks/whatsappMax*70}%`,minHeight:row.clicks?4:0}}/>
+                    <span className="whitespace-nowrap text-xs">{row.date.slice(8,10)}/{row.date.slice(5,7)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={panel}><h2 className="font-serif text-2xl">Monthly Enquiries</h2><p className="mt-1 text-xs text-muted">Last six calendar months, including current month</p><div className="mt-6 flex h-56 items-end gap-2 sm:gap-4">{months.map(m=><div key={m.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-sm font-semibold">{m.count}</span><div className="w-full rounded-t-md bg-brand-green-dark" style={{height:`${m.count/maxMonth*75}%`,minHeight:m.count?4:0}}/><span className="whitespace-nowrap text-xs">{m.name}</span></div>)}</div></section>
           <section className={panel}><h2 className="font-serif text-2xl">City-wise Properties</h2><div className="mt-6 space-y-5">{distribution.map(m=><div key={m.name}><div className="mb-2 flex justify-between text-sm"><span>{m.name}</span><strong>{m.count}</strong></div><div className="h-3 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-brand-navy" style={{width:`${p.length?m.count/p.length*100:0}%`}}/></div></div>)}</div></section>
