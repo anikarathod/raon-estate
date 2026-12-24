@@ -16,6 +16,7 @@ import SiteVisitForm from "@/components/SiteVisitForm";
 import SimilarProperties from "@/components/SimilarProperties";
 import PropertyEnquiryPopup from "@/components/PropertyEnquiryPopup";
 import PropertyEnquiryButton from "@/components/PropertyEnquiryButton";
+import PropertyAnalytics, { TrackedPropertyWhatsApp } from "@/components/PropertyAnalytics";
 
 // Public property content is revalidated; enquiry/unlock API routes are unchanged.
 export const revalidate = 60;
@@ -788,6 +789,7 @@ export default async function PropertyDetailPage({
 
   return (
     <main className="raon-detail-page min-h-dvh min-w-0 bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] font-sans text-[#1D1945] sm:pb-[calc(7rem+env(safe-area-inset-bottom,0px))] xl:pb-16">
+      <PropertyAnalytics key={propertyId} propertyId={propertyId} />
 
       <script
         type="application/ld+json"
@@ -987,7 +989,7 @@ export default async function PropertyDetailPage({
             <div className="mt-6 space-y-3">
               <PropertyEnquiryButton label="Request Project Details" className="w-full" />
               <a href="#site-visit" className="flex min-h-12 w-full items-center justify-center rounded-lg border border-[#087D23] px-4 py-3 text-center text-sm font-semibold text-[#087D23] hover:bg-[#E3F6E7]">Book a Site Visit</a>
-              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[#087D23] px-4 py-3 text-sm font-semibold text-white hover:bg-[#06651C]">Enquire on WhatsApp</a>
+              <TrackedPropertyWhatsApp propertyId={propertyId} href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[#087D23] px-4 py-3 text-sm font-semibold text-white hover:bg-[#06651C]">Enquire on WhatsApp</TrackedPropertyWhatsApp>
             </div>
           </aside>
         </div>
@@ -1340,14 +1342,14 @@ export default async function PropertyDetailPage({
 
                   </a>
 
-                  <a
+                  <TrackedPropertyWhatsApp propertyId={propertyId}
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex w-full items-center justify-center rounded-lg bg-[#087D23] px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#06651C]"
                   >
                     WhatsApp Enquiry
-                  </a>
+                  </TrackedPropertyWhatsApp>
 
                   <a
                     href={`mailto:raonestate@gmail.com?subject=${encodeURIComponent(
@@ -1475,14 +1477,14 @@ export default async function PropertyDetailPage({
             Site Visit
           </a>
 
-          <a
+          <TrackedPropertyWhatsApp propertyId={propertyId}
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center rounded-lg bg-[#087D23] px-2 py-2.5 text-xs font-semibold text-white sm:py-3.5 sm:text-sm"
           >
             WhatsApp
-          </a>
+          </TrackedPropertyWhatsApp>
 
           <PropertyEnquiryButton
             label="Enquire"
