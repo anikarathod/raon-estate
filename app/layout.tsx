@@ -7,6 +7,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import VercelAnalytics from "@/components/VercelAnalytics";
+import LeadAttribution from "@/components/LeadAttribution";
 
 /* ==========================================
    WEBSITE FONTS
@@ -121,6 +122,11 @@ export default function RootLayout({
         {/* PRIVACY-FRIENDLY VERCEL ANALYTICS */}
 
         <VercelAnalytics />
+
+        {/* MARKETING CAMPAIGN ATTRIBUTION */}
+
+        <LeadAttribution />
+
       </body>
     </html>
   );

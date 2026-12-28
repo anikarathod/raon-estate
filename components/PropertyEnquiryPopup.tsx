@@ -5,6 +5,7 @@ import InternationalPhoneInput from "@/components/InternationalPhoneInput";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { getLeadAttribution } from "@/components/LeadAttribution";
 
 type Props = {
   propertyId: string;
@@ -197,6 +198,7 @@ export default function PropertyEnquiryPopup({
           configuration: null,
           budget: null,
           consent: false,
+          attribution: getLeadAttribution(),
         }),
       });
       const result = await response.json();
@@ -698,8 +700,9 @@ export default function PropertyEnquiryPopup({
                 </fieldset>
 
                 <p className="mt-4 text-center text-xs leading-relaxed text-[#687085]">
-                  Your details will be used for your
-                  property enquiry.
+                  Your details will be used for your property enquiry.
+                  If available, the campaign or referral source is recorded
+                  to improve our marketing.
                 </p>
 
                 {/* CONTINUE BROWSING */}
