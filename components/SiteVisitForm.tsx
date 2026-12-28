@@ -2,6 +2,7 @@
 
 import { useRef, useState, useId } from "react";
 import type { FormEvent } from "react";
+import { getLeadAttribution } from "@/components/LeadAttribution";
 
 import InternationalPhoneInput from "./InternationalPhoneInput";
 
@@ -156,6 +157,7 @@ export default function SiteVisitForm({
           visitTime,
           message: message.trim(),
           consent: false,
+          attribution: getLeadAttribution(),
         }),
       });
       const result = await response.json();
@@ -534,8 +536,9 @@ export default function SiteVisitForm({
             {/* CONFIRMATION NOTE */}
 
             <p className="text-center text-xs leading-relaxed text-[#687085]">
-              All visits are subject to confirmation
-              by our team.
+              All visits are subject to confirmation by our team.
+              If available, the campaign or referral source is recorded
+              to improve our marketing.
             </p>
 
           </form>
