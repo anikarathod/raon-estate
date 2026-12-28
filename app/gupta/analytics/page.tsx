@@ -12,9 +12,16 @@ type Property = { id: string | number; title: string | null; slug: string | null
 type Builder = { id: string; is_active: boolean };
 type WhatsAppDay = { day: string; clicks: number };
 type PropertyDailyStat = { day: string; property_id: string; views: number; whatsapp_clicks: number };
-type RequestRow = { id: string; city: string | null; status: string | null; created_at: string; follow_up_date: string | null; visit_date?: string | null };
+type RequestRow = { id: string; city: string | null; status: string | null; created_at: string; follow_up_date: string | null; visit_date?: string | null; marketing_source?: string | null; utm_source?: string | null; utm_medium?: string | null; utm_campaign?: string | null };
 const day = (d: Date) => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const label = (s: string) => s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const marketingLabels: Record<string,string> = {
+  instagram:"Instagram",facebook:"Facebook",google:"Google",whatsapp:"WhatsApp",
+  meta:"Meta",linkedin:"LinkedIn",youtube:"YouTube",bing:"Bing",
+  other_campaign:"Other campaign",other_referral:"Other referral",
+  direct_or_unknown:"Direct / unknown",unknown:"Not recorded"
+};
+const marketingLabel=(source:string)=>marketingLabels[source]||label(source);
 const panel = "rounded-2xl border border-border-main bg-card p-5 shadow-sm sm:p-6";
 async function readAll<T>(table: string, columns: string, sales = false): Promise<T[]> {
   const rows: T[] = [];
@@ -65,6 +72,7 @@ export default function AnalyticsPage() {
   const [referenceTime,setReferenceTime] = useState(0);
   const [range,setRange] = useState("all");
   const [city,setCity] = useState("");
+  const [hideTestCampaigns,setHideTestCampaigns] = useState(false);
   useEffect(()=>{
     let cancelled = false;
     async function load(){
@@ -77,7 +85,7 @@ export default function AnalyticsPage() {
         const [p,b,e,v,w,ps] = await Promise.all([
           readAll<Property>("properties","id,title,slug,location_city,is_featured,is_trending",true),
           readAll<Builder>("builders","id,is_active"),
-          readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date"),
+          readAll<RequestRow>("property_enquiries","id,city,status,created_at,follow_up_date,marketing_source,utm_source,utm_medium,utm_campaign"),
           readAll<RequestRow>("site_visit_requests","id,city,status,created_at,follow_up_date,visit_date"),
           supabase.from("whatsapp_daily_stats").select("day,clicks")
             .gte("day",day(new Date(now-30*86400000)))
@@ -118,6 +126,32 @@ export default function AnalyticsPage() {
   const filter=(r:RequestRow)=>cityMatch(r.city)&&(!cutoff||day(new Date(r.created_at))>=cutoff);
   const p=properties.filter(r=>cityMatch(r.location_city));
   const e=enquiries.filter(filter),v=visits.filter(filter);
+  const isTestCampaign=(row:RequestRow)=>/^test(?:_|-|$)/i.test(row.utm_campaign||"");
+  const marketingRows=e.filter(row=>!hideTestCampaigns||!isTestCampaign(row));
+  const sourceMap=new Map<string,number>();
+  const campaignMap=new Map<string,{name:string;source:string;medium:string;count:number}>();
+  let attributedEnquiries=0;
+  for(const row of marketingRows){
+    const source=row.marketing_source||"unknown";
+    sourceMap.set(source,(sourceMap.get(source)||0)+1);
+    if(source!=="unknown"&&source!=="direct_or_unknown")attributedEnquiries++;
+    if(row.utm_campaign){
+      const campaignSource=row.utm_source||marketingLabel(source);
+      const medium=row.utm_medium||"Unspecified";
+      const key=JSON.stringify([campaignSource,medium,row.utm_campaign]);
+      const current=campaignMap.get(key)||{name:row.utm_campaign,source:campaignSource,medium,count:0};
+      current.count++;
+      campaignMap.set(key,current);
+    }
+  }
+  const marketingSources=Array.from(sourceMap,([source,count])=>({source,name:marketingLabel(source),count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  const marketingCampaigns=Array.from(campaignMap.values()).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  const testCampaignCount=e.filter(isTestCampaign).length;
+  const marketingMetrics=[
+    {name:"Property enquiries in report",value:marketingRows.length},
+    {name:"Enquiries with a recorded source",value:attributedEnquiries},
+    {name:"Campaigns with enquiries",value:marketingCampaigns.length}
+  ];
   const propertyIds=new Set(p.map(item=>String(item.id)));
   const totalsByProperty=new Map<string,{views:number;clicks:number}>();
   for(const stat of propertyStats){
@@ -157,7 +191,7 @@ export default function AnalyticsPage() {
     setLoading(true);setError("");setRefresh(n=>n+1);
   }
   function exportCSV(){
-    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...(whatsappError?[["WhatsApp stats","Unavailable"]]:whatsappMetrics.map(m=>[m.name+" (all cities)",String(m.value)])),...(propertyStatsError?[["Property performance","Unavailable"]]:[...propertyMetrics.map(m=>[m.name,String(m.value)]),...propertyPerformance.flatMap(m=>[[`Property views - ${m.title} (${m.city||"Unspecified"})`,String(m.views)],[`Property WhatsApp clicks - ${m.title} (${m.city||"Unspecified"})`,String(m.clicks)]])]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
+    const rows=[["Metric","Value"],["City",city||"All cities"],["Request date range",range==="all"?"All time":`${range} days`],...metrics.map(m=>[m.name,String(m.value)]),...(whatsappError?[["WhatsApp stats","Unavailable"]]:whatsappMetrics.map(m=>[m.name+" (all cities)",String(m.value)])),...(propertyStatsError?[["Property performance","Unavailable"]]:[...propertyMetrics.map(m=>[m.name,String(m.value)]),...propertyPerformance.flatMap(m=>[[`Property views - ${m.title} (${m.city||"Unspecified"})`,String(m.views)],[`Property WhatsApp clicks - ${m.title} (${m.city||"Unspecified"})`,String(m.clicks)]])]),...marketingMetrics.map(m=>[m.name,String(m.value)]),["Marketing test campaigns",hideTestCampaigns?"Excluded":"Included"],...marketingSources.map(m=>["Marketing source - "+m.name,String(m.count)]),...marketingCampaigns.map(m=>[`Campaign - ${m.name} (${m.source} / ${m.medium})`,String(m.count)]),...distribution.map(m=>[`Properties - ${m.name}`,String(m.count)]),...months.map(m=>[`Enquiries - ${m.key}`,String(m.count)]),...statusCounts.map(m=>[`Enquiry status - ${m.name}`,String(m.count)])];
     const csv=rows.map(row=>row.map(value=>'"'+value.replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download=`raon-analytics-${today}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -174,9 +208,46 @@ export default function AnalyticsPage() {
           <label className="text-sm">City<select value={city} onChange={ev=>setCity(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="">All Cities</option>{cities.map(c=><option key={c} value={c}>{c==="Bengaluru"?"Bangalore":c}</option>)}</select></label>
           <label className="text-sm">Date range<select value={range} onChange={ev=>setRange(ev.target.value)} className="mt-2 block rounded-lg border border-border-main bg-background p-3"><option value="all">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
           <button onClick={()=>refreshAnalytics()} className="btn-outline">Refresh</button><button onClick={exportCSV} className="btn-green">Export CSV</button>
-          <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates and property performance. Inventory, general WhatsApp statistics, monthly enquiry trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
+          <p className="w-full text-xs text-muted">Date filter applies to enquiry and visit request creation dates, marketing performance and property performance. Inventory, general WhatsApp statistics, monthly enquiry trend, upcoming visits and due follow-ups use their own time scopes. Dates use IST.</p>
         </section>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(m=><div key={m.name} className={panel}><p className="text-sm text-muted">{m.name}</p><p className="mt-3 text-3xl font-bold text-brand-navy">{m.value}</p></div>)}</section>
+        <section className={panel}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-2xl">Marketing Performance</h2>
+              <p className="mt-2 text-sm text-muted">Property enquiry submissions · {city||"All cities"} · {range==="all"?"All recorded dates":range==="1"?"Today":`Last ${range} days`} · IST</p>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={hideTestCampaigns} onChange={event=>setHideTestCampaigns(event.target.checked)} className="h-4 w-4 accent-[#087D23]"/>
+              Hide test campaigns ({testCampaignCount})
+            </label>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {marketingMetrics.map(metric=><div key={metric.name} className="rounded-xl border border-border-main bg-background p-4"><p className="text-sm text-muted">{metric.name}</p><p className="mt-2 text-3xl font-bold text-brand-navy">{metric.value.toLocaleString("en-IN")}</p></div>)}
+          </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h3 className="font-serif text-xl">Enquiries by source</h3>
+              {!marketingSources.length?<p className="mt-3 text-sm text-muted">No enquiries for the selected filters.</p>:<div className="mt-4 space-y-4">
+                {marketingSources.map(row=><div key={row.source}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm"><span className="min-w-0 break-words">{row.name}</span><strong className="shrink-0">{row.count} <span className="font-normal text-xs text-muted">({(row.count/marketingRows.length*100).toFixed(0)}%)</span></strong></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-brand-green-dark" style={{width:`${row.count/marketingRows.length*100}%`}}/></div>
+                </div>)}
+              </div>}
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-serif text-xl">Top campaigns</h3>
+              {!marketingCampaigns.length?<p className="mt-3 text-sm text-muted">No tagged campaign enquiries for the selected filters.</p>:<div className="mt-3 divide-y divide-border-main">
+                {marketingCampaigns.slice(0,15).map(row=><div key={JSON.stringify([row.source,row.medium,row.name])} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0"><p className="break-words text-sm font-semibold">{row.name}</p><p className="break-words text-xs text-muted">{row.source} · {row.medium}</p></div>
+                  <div className="shrink-0 text-right"><strong className="text-brand-navy">{row.count.toLocaleString("en-IN")}</strong><p className="text-xs text-muted">Enquiries</p></div>
+                </div>)}
+              </div>}
+              {marketingCampaigns.length>15&&<p className="mt-2 text-xs text-muted">Showing top 15. Export CSV for all campaigns.</p>}
+            </div>
+          </div>
+          <p className="mt-5 text-xs leading-relaxed text-muted">Older records may be marked Not recorded. Direct / unknown means no identifiable source was available. Reports count enquiry submissions, not unique customers or confirmed sales. The marketing-only test filter hides campaigns named test, test_* or test-*; it does not remove records or change other dashboard totals.</p>
+        </section>
         <section className={panel}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-serif text-2xl">WhatsApp Analytics</h2>
