@@ -62,6 +62,7 @@ export default function SiteVisitForm({
   const [visitDate, setVisitDate] = useState("");
   const [visitTime, setVisitTime] = useState("");
   const [message, setMessage] = useState("");
+  const [contactConsent, setContactConsent] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -140,6 +141,11 @@ export default function SiteVisitForm({
       return;
     }
 
+    if (!contactConsent) {
+      setError("Please agree to be contacted about your site visit request.");
+      return;
+    }
+
     submittingRef.current = true;
     setLoading(true);
 
@@ -156,7 +162,7 @@ export default function SiteVisitForm({
           visitDate,
           visitTime,
           message: message.trim(),
-          consent: false,
+          consent: contactConsent,
           attribution: getLeadAttribution(),
         }),
       });
@@ -475,6 +481,21 @@ export default function SiteVisitForm({
               </p>
 
             )}
+
+            {/* CONTACT PERMISSION */}
+
+            <label className="flex items-start gap-3 rounded-lg border border-[#E5DFD3] bg-white p-3 text-xs leading-relaxed text-[#1D1945] sm:text-sm">
+              <input
+                type="checkbox"
+                name="contactConsent"
+                checked={contactConsent}
+                onChange={(event) => setContactConsent(event.target.checked)}
+                disabled={loading}
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#087D23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087D23]"
+              />
+              <span>I agree to be contacted by RAON ESTATE regarding my site visit request.</span>
+            </label>
 
             {/* SUBMIT BUTTON */}
 
