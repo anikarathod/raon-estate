@@ -30,6 +30,11 @@ import {
 
 const SEO_SITE_URL = "https://www.raonestate.in";
 
+// Distinguish the searchable inventory from the homepage and city guides.
+const INVENTORY_TITLE = "Compare Properties for Sale & Builder Projects";
+const INVENTORY_DESCRIPTION =
+  "Browse flats, villas, plots and commercial properties in Hyderabad, Goa and Bangalore. Filter by builder, budget and BHK, compare prices and enquire.";
+
 function normalizeCity(value: unknown): string {
   const requested = typeof value === "string"
     ? value.trim().toLowerCase()
@@ -89,9 +94,8 @@ export async function generateMetadata({
   };
 
   const { title, description } = cityMetadata[city] ?? {
-    title: "Properties for Sale in Hyderabad, Goa & Bangalore",
-    description:
-      "Explore apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad, Goa and Bangalore with RAON Estate.",
+    title: INVENTORY_TITLE,
+    description: INVENTORY_DESCRIPTION,
   };
 
   const cleanUrl = new URL("/properties", SEO_SITE_URL);
@@ -343,7 +347,7 @@ export default async function PropertiesPage({
       }`
     : displayCity
       ? `Properties for Sale in ${displayCity}`
-      : "Find Your Perfect Property";
+      : "Compare Properties for Sale";
 
   const whatsapp = `https://wa.me/916305370324?text=${encodeURIComponent(
     `Hi Raon Estate, I am interested in buying a property${
@@ -381,7 +385,8 @@ export default async function PropertiesPage({
         "@type": "CollectionPage",
         "@id": `${pageUrl}#webpage`,
         url: pageUrl,
-        name: "Properties for Sale in Hyderabad, Goa & Bangalore",
+        name: INVENTORY_TITLE,
+        description: INVENTORY_DESCRIPTION,
         inLanguage: "en-IN",
         isPartOf: { "@id": `${SEO_SITE_URL}/#website` },
         publisher: { "@id": `${SEO_SITE_URL}/#organization` },
@@ -706,7 +711,7 @@ export default async function PropertiesPage({
 
         {keywordCollections.length > 0 && (
           <section aria-labelledby="keyword-guides" className="mt-8 border-t border-border-main pt-5">
-            <h2 id="keyword-guides" className="font-serif text-xl font-semibold">Explore Properties by Type, Budget and BHK</h2>
+            <h2 id="keyword-guides" className="font-serif text-xl font-semibold">Explore Properties by Type, Budget, BHK and Possession</h2>
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
               {Object.entries(KEYWORD_CITIES).map(([key, item]) => {
                 const collections = keywordCollections.filter(collection => collection.city === key);
@@ -736,7 +741,7 @@ export default async function PropertiesPage({
             <div className="absolute inset-0" style={{ background: "linear-gradient(110deg, rgba(16,34,56,.81), rgba(16,34,56,.73) 50%, rgba(16,34,56,.81))" }} />
           </div>
           <h2 id="property-help-title" className="font-serif text-2xl leading-tight sm:text-3xl">Need Help Finding Your Property?</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-white/90">Our specialists can help you find a property that matches your requirements.</p>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-white/90">Looking to buy an apartment, villa, residential plot or commercial property? Share your preferred location, budget and configuration with our team to explore available listings and arrange a site visit.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
             <Link href="/contact" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E4C477] px-4 py-2.5 text-sm font-semibold text-[#102238] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Contact Our Team</Link>
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/60 bg-black/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">WhatsApp Us</a>

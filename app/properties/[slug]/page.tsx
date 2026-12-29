@@ -428,39 +428,98 @@ function getSeoImage(value: unknown): string | undefined {
   return undefined;
 }
 
+// Match whole words (including punctuated names) to avoid location duplication.
+function seoContains(value: string, term: string): boolean {
+  const normalize = (input: string) => input
+    .toLowerCase()
+    .replace(/\bbengaluru\b/g, "bangalore")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  const normalizedTerm = normalize(term);
+  return Boolean(normalizedTerm) &&
+    ` ${normalize(value)} `.includes(` ${normalizedTerm} `);
+}
+
+function buildPropertySeo(
+  property: ReturnType<typeof publicSnapshot>["property"],
+  builder: BuilderDetails | null,
+  hasFloorPlans: boolean,
+  hasBrochure: boolean
+) {
+  const name = seoText(property.title) || "Property";
+  const rawCity = seoText(property.location_city);
+  const city = rawCity.toLowerCase() === "bengaluru" ? "Bangalore" : rawCity;
+  const locality = seoText(property.location_area);
+  const places = [locality, city].filter(
+    (part, index, all) => part &&
+      all.findIndex(other => seoContains(other, part) && seoContains(part, other)) === index
+  );
+  const missingLocation = places.filter(
+    part => !seoContains(name, part) &&
+      !places.some(other => other !== part && seoContains(other, part))
+  ).join(", ");
+  const locationTitle = missingLocation ? `${name} – ${missingLocation}` : name;
+
+  const category = getCategoryLabel(property.property_type || property.category);
+  const configuration = seoText(property.configuration) ||
+    (Number(property.bedrooms) > 0 ? `${property.bedrooms} BHK` : "");
+  const price = seoText(property.price_label);
+  const developer = seoText(builder?.name).replace(/\s+(?:private\s+)?limited$/i, "");
+  const unavailable = [property.status, property.possession_status, property.possession]
+    .some(value => /^(sold|sold_out|unavailable|not_available|withdrawn|inactive)$/i.test(
+      seoText(value).replace(/[\s-]+/g, "_")
+    ));
+
+  // Add buyer-intent modifiers only when supported by actual listing data.
+  // Keep the project and location intact if a property has a longer name.
+  const titleSuffix = " | RAON Estate";
+  let title = locationTitle;
+  const modifiers = [
+    price && /\d/.test(price) ? "Price" : "",
+    hasFloorPlans ? "Floor Plans" : "",
+  ].filter(part => part && !seoContains(title, part));
+  if (!unavailable) {
+    for (const modifier of [modifiers.join(" & "), ...modifiers]) {
+      if (modifier && `${title} | ${modifier}${titleSuffix}`.length <= 80) {
+        title = `${title} | ${modifier}`;
+        break;
+      }
+    }
+  }
+
+  // Fit complete fact phrases into the description, rather than clipping a
+  // displayed price or configuration in half. No private document URL is used.
+  const opening = locationTitle + ".";
+  const propertyType = [configuration,
+    category === "Property" || seoContains(configuration, category) ? "" : category
+  ].filter(Boolean).join(" ");
+  const details = [
+    unavailable ? "Check current availability." : "",
+    propertyType ? `${propertyType}${unavailable ? "" : " for sale"}.` : "",
+    price ? `${/^price\b/i.test(price) ? "" : "Price: "}${price.replace(/\.+$/, "")}.` : "",
+    developer && !seoContains(name, developer) ? `By ${developer}.` : "",
+    hasFloorPlans && hasBrochure ? "Floor plans and brochure." :
+      hasFloorPlans ? "Floor plan details." : hasBrochure ? "Project brochure." : "",
+    unavailable ? "Contact RAON Estate." : "Request a site visit.",
+  ].filter(Boolean);
+
+  let description = shortenSeoText(opening, 160);
+  for (const detail of details) {
+    if (description.length + 1 + detail.length <= 160) {
+      description += " " + detail;
+    }
+  }
+
+  return { name, fullTitle: title + titleSuffix, description };
+}
+
 export async function generateMetadata({
   params,
 }: PropertyDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { property } = await loadPropertyAndBuilder(slug);
-
-  const name = seoText(property.title) || "Property for Sale";
-  const rawCity = seoText(property.location_city);
-  const city = rawCity.toLowerCase() === "bengaluru" ? "Bangalore" : rawCity;
-  const locality = seoText(property.location_area);
-  const location = [locality, city]
-    .filter((part, i, parts) => part && parts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === i)
-    .join(", ");
-  const category = getCategoryLabel(property.property_type || property.category);
-  const price = seoText(property.price_label);
-  const configuration = seoText(property.configuration) ||
-    (Number(property.bedrooms) > 0 ? `${property.bedrooms} BHK` : "");
-
-  const missingLocation = [locality, city].filter(
-    (part, i, parts) => part && !name.toLowerCase().includes(part.toLowerCase()) &&
-      parts.findIndex(p => p.toLowerCase() === part.toLowerCase()) === i
-  ).join(", ");
-
-  const title = missingLocation ? `${name} – ${missingLocation}` : name;
-  const fullTitle = `${title} | RAON Estate`;
-  const description = shortenSeoText(
-    [
-      `${name}${location ? ` in ${location}` : ""}.`,
-      `${configuration ? `${configuration} ` : ""}${category} for sale.`,
-      price ? `Price: ${price}.` : "",
-      "Explore details and book a site visit with RAON Estate.",
-    ].filter(Boolean).join(" "),
-    160
+  const { property, builder, floorPlans, brochures } = await loadPropertyAndBuilder(slug);
+  const { name, fullTitle, description } = buildPropertySeo(
+    property, builder, floorPlans.length > 0, brochures.length > 0
   );
 
   const canonical = `${SEO_SITE_URL}/properties/${encodeURIComponent(seoText(property.slug) || slug)}`;
@@ -724,6 +783,7 @@ export default async function PropertyDetailPage({
     { name: "Unit size", value: sizeLabel },
     { name: "Property status", value: possession },
     { name: "Displayed price", value: getText(property.price_label) },
+    { name: "Developer", value: builder?.name || "" },
   ].filter((attribute) => attribute.value);
 
   const propertySchema = {
@@ -1412,9 +1472,8 @@ export default async function PropertyDetailPage({
             </h2>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
-              Let our real estate specialists help you find
-              the right property and guide you through your
-              home-buying journey.
+              Enquire about {propertyName}{location ? ` in ${location}` : ""}.
+              Ask about current pricing, available configurations{floorPlans.length ? ", floor plans" : ""}{brochures.length ? ", project brochures" : ""} and site visits.
             </p>
 
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">

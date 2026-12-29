@@ -15,57 +15,63 @@ const cities = {
     name: "Hyderabad",
     dbNames: ["Hyderabad"],
     filterCity: "Hyderabad",
-    title: "Properties for Sale in Hyderabad | Apartments, Villas & Plots",
-    description: "Explore properties for sale in Hyderabad with RAON ESTATE. Compare apartments, villas, plots and projects across key localities and arrange a site visit.",
-    intro: "Find your next home in Hyderabad, from contemporary apartments to spacious villas and residential plots. Our main market is Hyderabad; explore current listings and speak with our team about your preferred location, budget and configuration.",
+    title: "Flats, Villas & Properties for Sale in Hyderabad",
+    description: "Explore Hyderabad real estate, from 2, 3 and 4 BHK flats to luxury villas and plots. Compare builders, new projects and ready-to-move homes.",
+    intro: "Looking to buy property in Hyderabad? Explore premium apartments, luxury villas and residential plots. Compare new residential projects and ready-to-move homes by builder, location, BHK configuration and budget, then enquire about current availability or arrange a site visit.",
     areas: [
-      { name: "Kokapet & Neopolis", text: "Compare high-rise projects, floor plans, access roads and the expected completion schedule." },
-      { name: "Financial District & Gachibowli", text: "Consider daily travel to work, nearby amenities, maintenance costs and available unit sizes." },
-      { name: "Kondapur & Narsingi", text: "Compare completed homes and new developments, checking possession dates and community facilities." },
-      { name: "Kollur & Tellapur", text: "Explore larger residential layouts and verify connectivity, approvals and project progress." },
+      { name: "Kokapet & Neopolis", text: "Shortlist luxury apartments and high-rise residential projects in Kokapet and Neopolis. Compare floor plans, access roads and expected completion dates." },
+      { name: "Financial District & Gachibowli", text: "When comparing apartments near the Financial District and Gachibowli, consider daily travel to work, nearby amenities, maintenance costs and unit sizes." },
+      { name: "Kondapur & Narsingi", text: "Compare ready-to-move flats and under-construction apartments in Kondapur and Narsingi, checking possession dates and community facilities." },
+      { name: "Kollur & Tellapur", text: "If you are looking for villas or spacious apartments in Kollur and Tellapur, compare layouts, connectivity, approvals and project progress." },
     ],
     questions: [
       { question: "How do I compare apartments in Hyderabad?", answer: "Shortlist projects by location, configuration, total purchase cost and possession date. Ask us for the latest available unit details and floor plans." },
       { question: "Can I arrange a project site visit?", answer: "Yes. Contact RAON ESTATE with your preferred project and date, and our team can coordinate a visit subject to availability." },
       { question: "Do you list ready-to-move and new projects?", answer: "Our listings display the possession status where provided. Confirm the actual handover timeline and current availability before booking." },
+      { question: "How can I find 2, 3 or 4 BHK flats for sale in Hyderabad?", answer: "Browse the property listings and use the BHK, budget and location filters to narrow your search. Compare usable space, floor plans, parking and the total purchase cost, and confirm unit availability with the developer." },
+      { question: "How do I compare builders and new residential projects in Hyderabad?", answer: "Use the builder directory above to explore listed projects. Compare the developer's delivery record, project location, possession schedule and available configurations. Check applicable RERA registration and project documents before booking." },
     ],
   },
   goa: {
     name: "Goa",
     dbNames: ["Goa"],
     filterCity: "Goa",
-    title: "Properties for Sale in Goa | Luxury Villas, Apartments & Plots",
-    description: "Discover Goa properties for sale, including villas, apartments and residential plots. Explore locations, compare project details and arrange a property visit with RAON ESTATE.",
-    intro: "Explore homes for sale in Goa, from coastal-inspired villas and apartments to residential plots. Whether you are considering a primary residence or a second home, compare the location, layout, access and ongoing upkeep before choosing a property.",
+    title: "Properties for Sale in Goa | Villas, Flats & Plots",
+    description: "Explore luxury villas, flats and residential plots for sale in Goa. Compare North Goa and South Goa properties, second homes and available projects.",
+    intro: "Looking to buy property in Goa? Explore luxury villas, apartments, residential plots and second-home options. Compare properties in North Goa and South Goa by location, price, layout and upkeep, and contact our team to confirm current availability.",
     areas: [
-      { name: "Mapusa & North Goa", text: "Compare homes by access to daily essentials, neighbourhood character and travel to your preferred destinations." },
-      { name: "Old Goa & Ribandar", text: "Consider river-facing or inland settings, road access, parking and the condition of the building." },
-      { name: "Reis Magos & Surrounding Areas", text: "Explore villa options and confirm actual views, privacy, access and maintenance requirements." },
-      { name: "Sancoale & South Goa", text: "Compare apartments, villas and plot developments, checking access and project documentation." },
+      { name: "Mapusa & North Goa", text: "When comparing apartments or homes in Mapusa and North Goa, review access to daily essentials, neighbourhood character and travel to your preferred destinations." },
+      { name: "Old Goa & Ribandar", text: "Explore property options in Old Goa and Ribandar, considering river-facing or inland settings, road access, parking and building condition. Verify any advertised view in person." },
+      { name: "Reis Magos & Surrounding Areas", text: "When shortlisting luxury villas near Reis Magos, confirm actual views, privacy, access and maintenance requirements." },
+      { name: "Sancoale & South Goa", text: "Compare apartments, villas and residential plots in the Sancoale–Vasco area of South Goa, checking access and project documentation." },
     ],
     questions: [
       { question: "What kinds of properties can I enquire about in Goa?", answer: "We focus on properties for sale, including apartments, villas and plots. Check current listings or share your preferred location and budget for available options." },
       { question: "How should I compare a villa or second home in Goa?", answer: "Check the actual property access, condition, upkeep, land documentation and applicable approvals with qualified local professionals before committing." },
       { question: "Can I book a property visit before travelling to Goa?", answer: "Contact our team with your travel dates and shortlist. We can help coordinate visits subject to property and developer availability." },
+      { question: "How can I compare properties for sale in North Goa and South Goa?", answer: "Start with your preferred neighbourhood, budget, daily travel and intended use. Compare actual property access, nearby services, upkeep and listings in each area rather than relying only on the North or South Goa label." },
+      { question: "How can I find 2 or 3 BHK apartments and luxury villas in Goa?", answer: "Browse the current Goa listings, use the property type and BHK filters, and enquire about available configurations. If a coastal or river view matters to you, confirm it for the specific unit during a site visit." },
     ],
   },
   bangalore: {
     name: "Bangalore",
     dbNames: ["Bengaluru", "Bangalore"],
     filterCity: "Bengaluru",
-    title: "Properties for Sale in Bangalore | Apartments, Villas & Plots",
-    description: "Explore Bangalore (Bengaluru) real estate with RAON ESTATE. Compare residential property options, locations and project details and enquire about available homes.",
-    intro: "Looking for a property in Bangalore? Start with your daily commute, preferred neighbourhood, space requirements and possession timeline. Browse current listings when available or contact us for assistance with your property search.",
+    title: "Residential Properties for Sale in Bangalore",
+    description: "Looking to buy residential property in Bangalore (Bengaluru)? Compare locations, apartments, villas and new projects, and enquire about availability.",
+    intro: "Looking to buy residential property in Bangalore (Bengaluru)? Compare apartments, villas and new residential projects by neighbourhood, daily commute, BHK configuration, budget and possession timeline. Browse current listings when available or share your requirements with our team.",
     areas: [
-      { name: "Whitefield", text: "Compare daily commute options, access to essentials, unit layouts and project completion dates." },
-      { name: "Sarjapur Road", text: "Review road access, work and school travel, building amenities and overall living costs." },
-      { name: "Hebbal & North Bangalore", text: "Explore neighbourhoods based on actual connectivity, community facilities and your travel needs." },
-      { name: "Electronic City", text: "Consider proximity to your workplace, practical transport options and the layout of available homes." },
+      { name: "Whitefield", text: "If you are searching for apartments in Whitefield, compare daily commute options, access to essentials, unit layouts and project completion dates." },
+      { name: "Sarjapur Road", text: "When considering residential projects on Sarjapur Road, review road access, work and school travel, amenities and overall living costs." },
+      { name: "Hebbal & North Bangalore", text: "Compare residential neighbourhoods around Hebbal and North Bangalore based on actual connectivity, community facilities and your travel needs." },
+      { name: "Electronic City", text: "For flats in Electronic City, consider proximity to your workplace, practical transport options and the layout of available homes." },
     ],
     questions: [
       { question: "How can I shortlist a property in Bangalore?", answer: "Start with your budget, preferred commute, BHK configuration and possession timeline, then compare projects using current property details." },
       { question: "What if no properties are currently listed?", answer: "Send our team your requirements. We can confirm whether suitable sale properties are available; an enquiry does not guarantee inventory." },
       { question: "Can I enquire about an apartment or villa?", answer: "Yes. Share your preferred property category, location and budget, and we will help you identify options where available." },
+      { question: "How can I compare 2, 3 and 4 BHK flats in Bangalore?", answer: "Compare usable space, total price, parking, maintenance charges and the commute from your preferred neighbourhood. Use the listing filters where inventory is available, or contact our team about your desired configuration." },
+      { question: "How do I compare builders and new residential projects in Bengaluru?", answer: "Review the builder's published project details, delivery record, available configurations and handover schedule. Check the applicable RERA registration and documentation, and confirm whether a suitable listing is available before arranging a visit." },
     ],
   },
 } as const;
@@ -96,7 +102,7 @@ function CityBuilderFilters({
 }) {
   return (
     <section className="mt-6 rounded-2xl border border-border-main bg-card p-4 shadow-sm sm:mt-8 sm:p-6" aria-labelledby="city-builders">
-      <h2 id="city-builders" className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl">Builders in {city}</h2>
+      <h2 id="city-builders" className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl">Real Estate Builders in {city}</h2>
       <Form action="/properties" className="mt-4">
         <input type="hidden" name="city" value={value} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
@@ -287,7 +293,7 @@ function CityInventoryLoading({ cityName }: { cityName: string }) {
         <div className="grid gap-3 sm:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-12 rounded-lg bg-foreground/10" />)}</div>
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-24 rounded-xl bg-foreground/10" />)}</div>
       </div>
-      <h2 className="mb-4 font-serif text-2xl font-semibold sm:text-3xl">Properties in {cityName}</h2>
+      <h2 className="mb-4 font-serif text-2xl font-semibold sm:text-3xl">Properties for Sale in {cityName}</h2>
       <p role="status" className="mb-4 text-sm text-foreground/65">Loading properties…</p>
       <div aria-hidden="true" className="grid gap-3 motion-safe:animate-pulse sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
@@ -347,7 +353,7 @@ async function CityInventory({
         <CityBuilderFilters city={city.name} value={city.filterCity} builders={builders} unavailable={builderResult.status === "rejected" || builderIdsResult.status === "rejected"} />
         <section className="mt-8 sm:mt-12" aria-labelledby="city-listings">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <h2 id="city-listings" className="font-serif text-2xl font-semibold sm:text-3xl">Properties in {city.name}</h2>
+            <h2 id="city-listings" className="font-serif text-2xl font-semibold sm:text-3xl">Properties for Sale in {city.name}</h2>
             <Link href={filterHref} className="text-sm font-semibold text-brand-green-dark hover:underline">View all properties →</Link>
           </div>
           {properties.length ? (
@@ -435,7 +441,7 @@ export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
         </Suspense>
         <Suspense fallback={null}><CityAreaLinks cityKey={cityKey} /></Suspense>
         <section className="mt-12" aria-labelledby="city-areas">
-          <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Localities to Explore in {city.name}</h2>
+          <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Property Locations to Explore in {city.name}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {city.areas.map((area, index) => (
               <article key={area.name} className="rounded-xl border border-border-main bg-card p-5 sm:p-6">
@@ -450,7 +456,7 @@ export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
         </section>
         <Suspense fallback={null}><CityJournal cityKey={cityKey} /></Suspense>
         <section className="mt-12" aria-labelledby="city-faq">
-          <h2 id="city-faq" className="font-serif text-2xl font-semibold sm:text-3xl">Frequently Asked Questions</h2>
+          <h2 id="city-faq" className="font-serif text-2xl font-semibold sm:text-3xl">Buying Property in {city.name}: FAQs</h2>
           <div className="mt-4 divide-y divide-border-main rounded-xl border border-border-main bg-card">
             {city.questions.map(faq => <details key={faq.question} className="p-4 sm:p-5"><summary className="cursor-pointer font-medium">{faq.question}</summary><p className="mt-3 text-sm leading-6 text-foreground/75">{faq.answer}</p></details>)}
           </div>

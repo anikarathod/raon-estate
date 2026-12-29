@@ -12,38 +12,67 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ city: string; keyword: string }> };
 
+function listedAreas(listings: readonly { location_area?: string | null }[]) {
+  const unique = new Map<string, string>();
+  for (const listing of listings) {
+    if (typeof listing.location_area !== "string") continue;
+    const value = listing.location_area.trim().replace(/\s+/g, " ");
+    const key = value.toLowerCase();
+    if (!value || /^(n\/?a|unknown|other|null|not specified)$/i.test(value)) continue;
+    if (!unique.has(key)) unique.set(key, value);
+  }
+  return [...unique.values()];
+}
+
+function keywordPageCopy(label: string, city: string, areas: string[]) {
+  const heading = `${label} in ${city}`;
+  // Keep BHK and Indian currency abbreviations intact for readability.
+  const lead = `Explore ${heading}.`;
+  const candidates = [
+    areas.length ? `${lead} Browse listings in ${areas.slice(0, 2).join(" and ")}${areas.length > 2 ? " and other locations" : ""}. Compare prices and request a site visit.` : "",
+    `${lead} Compare advertised prices, available listings and project details. Request a site visit.`,
+    `${lead} Compare prices and request a site visit.`,
+  ].filter(Boolean);
+  const description = candidates.find(value => value.length <= 160) || candidates[candidates.length - 1];
+  return { heading, title: `${heading} | RAON Estate`, description };
+}
+
 const loadPage = cache(async (cityValue: string, keyword: string) => {
   const city = keywordCity(cityValue);
   const topic = KEYWORD_TOPICS.find(item => item.slug === keyword);
   if (!city || !topic) notFound();
   const cityInfo = KEYWORD_CITIES[city];
   const inventory = await getPublicInventory(cityInfo.db);
+
+  // The shared helper applies the stricter rules for expanded collections.
+  // Never publish a landing page when its collection is ineligible.
   const listings = getKeywordListings(inventory, city, topic);
   if (listings.length < MIN_KEYWORD_LISTINGS) notFound();
   const related = getKeywordCollections(inventory).filter(item => item.city === city && item.slug !== topic.slug);
-  return { city, cityInfo, topic, listings, related };
+  const areas = listedAreas(listings);
+  return { city, cityInfo, topic, listings, related, areas };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: value, keyword } = await params;
-  const { city, cityInfo, topic } = await loadPage(value, keyword);
-  const title = `${topic.label} in ${cityInfo.name} | RAON Estate`;
-  const description = `Explore ${topic.label.toLowerCase()} in ${cityInfo.name} with RAON Estate. Compare listed properties, project details and advertised prices, and arrange a site visit.`;
+  const { city, cityInfo, topic, areas } = await loadPage(value, keyword);
+  const { title, description } = keywordPageCopy(topic.label, cityInfo.name, areas);
   const url = KEYWORD_SITE_URL + keywordHref(city, topic.slug);
+  const image = KEYWORD_SITE_URL + `/images/cities/${city}.webp`;
   return {
     title: { absolute: title }, description, alternates: { canonical: url },
-    openGraph: { type: "website", locale: "en_IN", siteName: "RAON Estate", title, description, url },
-    twitter: { card: "summary", title, description },
+    openGraph: { type: "website", locale: "en_IN", siteName: "RAON Estate", title, description, url, images: [{ url: image, alt: `Illustrative property imagery for ${cityInfo.name}` }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 
 export default async function Page({ params }: Props) {
   const { city: value, keyword } = await params;
-  const { city, cityInfo, topic, listings, related } = await loadPage(value, keyword);
-  const heading = `${topic.label} in ${cityInfo.name}`;
+  const { city, cityInfo, topic, listings, related, areas } = await loadPage(value, keyword);
+  const { heading, description } = keywordPageCopy(topic.label, cityInfo.name, areas);
   const canonical = KEYWORD_SITE_URL + keywordHref(city, topic.slug);
   const filteredHref = buildPropertyHref(cityInfo.db, "", { ...EMPTY_FILTERS, ...topic.filters });
-  const whatsapp = "https://wa.me/916305370324?text=" + encodeURIComponent(`Hi RAON Estate, I am interested in ${heading.toLowerCase()}. Please share available options.`);
+  const whatsapp = "https://wa.me/916305370324?text=" + encodeURIComponent(`Hi RAON Estate, I am interested in ${heading}. Please share available options.`);
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -52,7 +81,7 @@ export default async function Page({ params }: Props) {
         { "@type": "ListItem", position: 2, name: cityInfo.name, item: KEYWORD_SITE_URL + "/" + city },
         { "@type": "ListItem", position: 3, name: topic.label, item: canonical },
       ] },
-      { "@type": "CollectionPage", "@id": canonical + "#webpage", name: heading, url: canonical, inLanguage: "en-IN", breadcrumb: { "@id": canonical + "#breadcrumb" }, mainEntity: { "@id": canonical + "#listings" } },
+      { "@type": "CollectionPage", "@id": canonical + "#webpage", name: heading, description, url: canonical, inLanguage: "en-IN", breadcrumb: { "@id": canonical + "#breadcrumb" }, mainEntity: { "@id": canonical + "#listings" } },
       { "@type": "ItemList", "@id": canonical + "#listings", numberOfItems: listings.length, itemListElement: listings.map((p, i) => ({
         "@type": "ListItem", position: i + 1, name: p.title, url: KEYWORD_SITE_URL + "/properties/" + encodeURIComponent(p.slug),
       })) },
@@ -70,13 +99,18 @@ export default async function Page({ params }: Props) {
         <header className="rounded-2xl border border-border-main bg-card p-5 sm:p-10">
           <h1 className="font-serif text-3xl font-semibold leading-tight text-brand-navy sm:text-5xl">{heading}</h1>
           <p className="mt-3 text-sm text-foreground/75 sm:text-base">Compare {listings.length} matching property listings currently marked available with RAON Estate. {topic.guidance}</p>
+          {areas.length > 0 && (
+            <p className="mt-3 text-sm leading-6 text-foreground/75">
+              Matching listings are located in {areas.slice(0, 4).join(", ")}{areas.length > 4 ? " and other locations" : ""}.
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-3">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold text-white">Enquire on WhatsApp</a>
             <Link href={filteredHref} className="rounded-lg border border-border-main px-5 py-3 text-sm font-semibold text-brand-green-dark">Refine Your Search →</Link>
           </div>
         </header>
         <section className="mt-8" aria-labelledby="matching-listings">
-          <h2 id="matching-listings" className="mb-4 font-serif text-2xl font-semibold sm:text-3xl">Matching Properties</h2>
+          <h2 id="matching-listings" className="mb-4 font-serif text-2xl font-semibold sm:text-3xl">Matching Properties for Sale in {cityInfo.name}</h2>
           <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {listings.map((property, index) => <li key={property.id} className="min-w-0"><CompactPropertyCard property={property} priorityImage={index === 0} /></li>)}
           </ul>
@@ -89,10 +123,10 @@ export default async function Page({ params }: Props) {
           </ul>
         </section>}
         <section className="mt-10 rounded-2xl bg-[#1D1945] px-5 py-8 text-center text-white sm:p-10">
-          <h2 className="font-serif text-2xl font-semibold sm:text-3xl">Arrange Your Property Site Visit</h2>
-          <p className="mt-3 text-sm text-white/85">Share your preferred project and visit date with our team.</p>
+          <h2 className="font-serif text-2xl font-semibold sm:text-3xl">Arrange Your Property Site Visit in {cityInfo.name}</h2>
+          <p className="mt-3 text-sm text-white/85">Share your preferred project, configuration, budget and date with our team. Confirm current pricing and available units before your visit.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold">Enquire on WhatsApp</a>
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#087D23] px-5 py-3 text-sm font-semibold text-white">Enquire on WhatsApp</a>
             <Link href="/contact" className="rounded-lg border border-white/65 px-5 py-3 text-sm font-semibold">Contact Us</Link>
           </div>
         </section>

@@ -79,15 +79,42 @@ function cleanTitle(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
 
+// Search-friendly builder names. Keep the full database name visible on
+// the page, and fall back to it automatically for newly added builders.
+const builderSearchNames: Readonly<Record<string, string>> = {
+  "prestige-estates-projects-limited": "Prestige Group",
+  "godrej-properties-limited": "Godrej Properties",
+  "rajapushpa-properties-private-limited": "Rajapushpa Properties",
+  "ramky-estates-and-farms-limited": "Ramky Estates",
+  "lumbini-constructions-limited": "Lumbini Constructions",
+  "auro-realty-private-limited": "Auro Realty",
+  "sobha-limited": "SOBHA",
+};
+
+function builderSeoCopy(
+  slug: string,
+  fullName: string,
+  listings: Listing[],
+  cities: string[]
+) {
+  const name = cleanTitle(fullName);
+  const searchName = Object.prototype.hasOwnProperty.call(builderSearchNames, slug)
+    ? builderSearchNames[slug]
+    : name;
+  const locationText = cities.length ? ` in ${cities.join(", ")}` : "";
+  const pageTitle = `${searchName} Projects${locationText} | RAON Estate`;
+  const description = listings.length
+    ? `Explore ${searchName} projects and properties for sale${locationText}. Compare advertised prices and project details, and request a site visit.`
+    : `View ${searchName} on RAON Estate and contact our team to check current project availability.`;
+  return { name, searchName, locationText, pageTitle, description };
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const { builder, listings, cities } = await loadBuilder(slug);
-  const name = cleanTitle(builder.name);
-  const locations = cities.length ? cities.join(", ") : "";
-  const pageTitle = `${name} Projects${locations ? ` in ${locations}` : ""} | RAON Estate`;
-  const description = listings.length
-    ? `Explore available ${name} properties${locations ? ` in ${locations}` : ""} with RAON Estate. View listings, advertised prices and request a site visit.`
-    : `View the developer listing for ${name} on RAON Estate. Contact us for current project availability.`;
+  const { name, pageTitle, description } = builderSeoCopy(
+    slug, builder.name, listings, cities
+  );
   const canonical = BUILDER_SITE_URL + builder.href;
   const image = listings.find(item => item.image)?.image || safePublicImage(builder.logo_url);
   return {
@@ -112,6 +139,9 @@ export default async function BuilderDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const { builder, listings, cities } = await loadBuilder(slug);
   const logo = safePublicImage(builder.logo_url);
+  const { searchName, locationText, description } = builderSeoCopy(
+    slug, builder.name, listings, cities
+  );
   const canonical = BUILDER_SITE_URL + builder.href;
   const cityGroups = [...new Set(listings.map(item => item.city || "Other locations"))];
   const schema = {
@@ -130,7 +160,8 @@ export default async function BuilderDetailPage({ params }: PageProps) {
         "@type": "CollectionPage",
         "@id": canonical + "#webpage",
         url: canonical,
-        name: builder.name + " Projects",
+        name: searchName + " Projects" + locationText,
+        description,
         inLanguage: "en-IN",
         breadcrumb: { "@id": canonical + "#breadcrumb" },
         publisher: { "@id": BUILDER_SITE_URL + "/#organization" },
@@ -174,7 +205,7 @@ export default async function BuilderDetailPage({ params }: PageProps) {
             <h1 className="break-words font-serif text-3xl font-semibold leading-tight sm:text-4xl">{builder.name} Projects</h1>
             <p className="mt-3 text-sm leading-6 text-[#687085] sm:text-base">
               {listings.length
-                ? <>Explore {listings.length} listed {listings.length === 1 ? "property" : "properties"}{cities.length ? ` in ${cities.join(", ")}` : ""} with RAON Estate.</>
+                ? <>Explore {listings.length} {searchName} {listings.length === 1 ? "property" : "properties"} for sale{locationText}. Compare advertised prices and project details, and enquire about floor plans, available units and site visits with RAON Estate.</>
                 : "Contact our team to check current property availability."}
             </p>
             <p className="mt-2 text-xs text-[#687085]">RAON Estate is a property consultancy; this is not the developer's official website.</p>
@@ -190,7 +221,7 @@ export default async function BuilderDetailPage({ params }: PageProps) {
               <section key={city}>
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="min-w-0 break-words font-serif text-2xl font-semibold sm:text-3xl">
-                    {builder.name} properties{city === "Other locations" ? "" : ` in ${city}`}
+                    {searchName} properties for sale{city === "Other locations" ? "" : ` in ${city}`}
                   </h2>
                   {cityPage(city) && <Link href={cityPage(city)!} className="text-sm font-semibold text-[#087D23] underline underline-offset-4">Explore {city}</Link>}
                 </div>
