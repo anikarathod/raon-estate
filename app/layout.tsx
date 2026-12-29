@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 
@@ -32,10 +31,10 @@ const playfair = Playfair_Display({
 const siteUrl = "https://www.raonestate.in";
 
 const siteTitle =
-  "RAON Estate | Luxury Properties in Hyderabad, Goa & Bangalore";
+  "RAON Estate | Properties in Hyderabad, Goa & Bangalore";
 
 const siteDescription =
-  "Explore premium apartments, luxury villas, residential plots and commercial properties for sale in Hyderabad, Goa and Bangalore with RAON Estate.";
+  "Find properties for sale in Hyderabad, Goa and Bangalore with RAON Estate. Explore luxury apartments, villas, residential plots, commercial properties, leading builders and new residential projects. Compare properties and request site visits.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -57,7 +56,9 @@ export const metadata: Metadata = {
   ],
 
   creator: "RAON Estate",
+
   publisher: "RAON Estate",
+
   category: "Real Estate",
 
   openGraph: {
@@ -126,7 +127,6 @@ export default function RootLayout({
         {/* MARKETING CAMPAIGN ATTRIBUTION */}
 
         <LeadAttribution />
-
       </body>
     </html>
   );

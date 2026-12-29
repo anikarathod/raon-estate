@@ -19,11 +19,31 @@ import { supabase } from "@/lib/supabase";
 // and database round trips on every visit.
 export const revalidate = 60;
 
-// Home-only canonical URL. The root layout supplies the site-wide SEO title,
-// description and social metadata.
+// Homepage-specific SEO; other routes retain their own metadata.
+const homeTitle =
+  "Properties for Sale in Hyderabad, Goa & Bangalore | RAON Estate";
+
+const homeDescription =
+  "Explore apartments, luxury villas, plots and commercial properties for sale in Hyderabad, Goa and Bangalore. Compare projects and request site visits.";
+
 export const metadata: Metadata = {
+  title: { absolute: homeTitle },
+  description: homeDescription,
   alternates: {
     canonical: "https://www.raonestate.in/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: "RAON Estate",
+    url: "https://www.raonestate.in/",
+    title: homeTitle,
+    description: homeDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: homeTitle,
+    description: homeDescription,
   },
 };
 
@@ -37,21 +57,21 @@ const heroCities = [
     value: "Hyderabad",
     guideHref: "/hyderabad",
     coverImage: "/images/cities/hyderabad.webp",
-    guideDescription: "Apartments, luxury villas & plots",
+    guideDescription: "Apartments, luxury villas & residential plots",
   },
   {
     name: "Goa",
     value: "Goa",
     guideHref: "/goa",
     coverImage: "/images/cities/goa.webp",
-    guideDescription: "Villas, apartments & coastal homes",
+    guideDescription: "Luxury villas, apartments & coastal homes",
   },
   {
     name: "Bangalore",
     value: "Bengaluru",
     guideHref: "/bangalore",
     coverImage: "/images/cities/bangalore.webp",
-    guideDescription: "Explore residential property options",
+    guideDescription: "Residential properties in Bengaluru",
   },
 ];
 
@@ -70,7 +90,7 @@ const benefits = [
     number: "02",
     title: "Trusted Developers",
     description:
-      "Discover projects from established real estate developers.",
+      "Compare residential projects from established builders and real estate developers.",
   },
   {
     number: "03",
@@ -377,7 +397,7 @@ function CityGuideCards({
           id="city-guides-title"
           className="mb-4 font-serif text-2xl font-bold leading-tight text-[#1D1945] sm:mb-7 sm:text-4xl"
         >
-          Explore Properties by City
+          Properties for Sale by City
         </h2>
 
         <div className={`grid w-full min-w-0 gap-2.5 sm:gap-4 ${gridClass}`}>
@@ -471,7 +491,7 @@ const getHomepageSettings = unstable_cache(async () => {
 async function getHeroContent() {
   const defaults = {
     hero_heading: "Discover Your Dream Home. Invest in Your Future.",
-    hero_description: "Explore premium properties across Hyderabad, Goa and Bangalore with RAON ESTATE.",
+    hero_description: "Discover apartments, luxury villas and premium properties for sale in Hyderabad, Goa and Bangalore with RAON ESTATE.",
     hero_images: [] as unknown[],
     hero_slide_duration: 5000,
     hero_autoplay: true,
@@ -718,8 +738,8 @@ export default async function Home() {
               </h2>
 
               <p className="mt-2 text-sm leading-relaxed text-[#687085] sm:mt-4">
-                Discover our selection of premium homes
-                and investment opportunities.
+                Explore selected properties for sale, compare projects
+                and request a site visit with our team.
               </p>
 
             </div>
@@ -883,10 +903,11 @@ export default async function Home() {
 
             <p className="mb-4 text-sm leading-relaxed text-[#687085] sm:mb-8 sm:text-base">
 
-              Discover premium residential properties
-              and investment opportunities across
-              Hyderabad, Goa and Bangalore with
-              personalised assistance from our team.
+              Explore apartments, luxury villas, residential plots
+              and commercial properties for sale across Hyderabad,
+              Goa and Bangalore (Bengaluru). Compare locations,
+              developers and property options, with personalised
+              assistance from our team.
 
             </p>
               </>
