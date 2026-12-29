@@ -13,6 +13,17 @@ const columns = "id,title,slug,excerpt,cover_image,city,category,author,publishe
 type Article = { id: string; title: string; slug: string; excerpt: string | null; cover_image: string | null; city: string; category: string; author: string; published_at: string; is_featured: boolean };
 type Props = { searchParams: Promise<{ city?: string | string[]; q?: string | string[]; page?: string | string[] }> };
 const cityLabel = (city: string) => city === "Bengaluru" ? "Bangalore" : city;
+function normalizeCity(value: unknown) {
+  if (typeof value !== "string") return "";
+  switch (value.trim().toLowerCase()) {
+    case "hyderabad": return "Hyderabad";
+    case "goa": return "Goa";
+    case "bangalore":
+    case "bengaluru": return "Bengaluru";
+    case "general": return "General";
+    default: return "";
+  }
+}
 function safeImage(value: string | null) {
   try { const url = new URL(value ?? ""); return url.protocol === "https:" && !url.username && !url.password ? url.href : null; } catch { return null; }
 }
@@ -24,7 +35,7 @@ function href(city: string, q: string, page = 1) {
   return `/blog${params.size ? `?${params}` : ""}`;
 }
 function readParams(params: Awaited<Props["searchParams"]>) {
-  const city = typeof params.city === "string" && cities.includes(params.city) ? params.city : "";
+  const city = normalizeCity(params.city);
   const q = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
   const rawPage = typeof params.page === "string" ? Number(params.page) : 1;
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage,10000) : 1;
@@ -83,7 +94,8 @@ export default async function BlogPage({ searchParams }: Props) {
     failed = Boolean(result.error);
   }
   let query = supabase.from("blogs").select(columns,{count:"exact"}).eq("status","published").lte("published_at",now);
-  if (city) query = query.eq("city",city);
+  if (city === "Bengaluru") query = query.in("city", ["Bengaluru", "Bangalore"]);
+  else if (city) query = query.eq("city",city);
   if (q) query = query.ilike("title",`%${q.replace(/[\\%_]/g,"\\$&")}%`);
   if (featured) query = query.neq("id",featured.id);
   const {data,error,count,status} = await query.order("published_at",{ascending:false}).order("id").range((page-1)*pageSize,page*pageSize-1);
@@ -93,7 +105,13 @@ export default async function BlogPage({ searchParams }: Props) {
   const filtered = isFiltered(params, city, q);
   // Valid archive pages self-canonicalise; nonexistent unfiltered pages are not indexable.
   if (!filtered && page > 1 && (status === 416 || (!failed && count !== null && page > totalPages))) notFound();
-  const blogUrl = `${site}/blog`;
+  const blogUrl = `${site}${href("", "", page)}`;
+  const articleItems = [...(featured && page === 1 ? [featured] : []), ...articles]
+    .filter(article => typeof article.slug === "string" && article.slug.trim())
+    .map((article, i) => ({
+      "@type": "ListItem", position: i + 1,
+      name: article.title, url: `${site}/blog/${encodeURIComponent(article.slug)}`,
+    }));
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -101,23 +119,29 @@ export default async function BlogPage({ searchParams }: Props) {
         "@type": "BreadcrumbList", "@id": `${blogUrl}#breadcrumb`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
-          { "@type": "ListItem", position: 2, name: "Blog", item: blogUrl },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${site}/blog` },
+          ...(page > 1 ? [{ "@type": "ListItem", position: 3, name: `Page ${page}`, item: blogUrl }] : []),
         ],
       },
       {
         "@type": "CollectionPage", "@id": `${blogUrl}#webpage`, url: blogUrl,
-        name: "Real Estate Insights", inLanguage: "en-IN",
+        name: page > 1 ? `Real Estate Insights – Page ${page}` : "Real Estate Insights", inLanguage: "en-IN",
         description: "Property buying guides and real estate insights across Hyderabad, Goa and Bangalore.",
         isPartOf: { "@id": `${site}/#website` },
         publisher: { "@id": `${site}/#organization` },
         breadcrumb: { "@id": `${blogUrl}#breadcrumb` },
+        ...(articleItems.length ? { mainEntity: { "@id": `${blogUrl}#articles` } } : {}),
       },
+      ...(articleItems.length ? [{
+        "@type": "ItemList", "@id": `${blogUrl}#articles`,
+        numberOfItems: articleItems.length, itemListElement: articleItems,
+      }] : []),
     ],
   };
   return <main className="min-h-dvh bg-background text-foreground">
-    {!filtered && page === 1 && !failed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
+    {!filtered && !failed && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8 sm:pt-12">
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-foreground/60"><Link href="/">Home</Link> / <span aria-current="page">Blog</span></nav>
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-foreground/60"><Link href="/">Home</Link> / {page > 1 ? <><Link href="/blog">Blog</Link> / <span aria-current="page">Page {page}</span></> : <span aria-current="page">Blog</span>}</nav>
       <header className="py-8 text-center sm:py-14">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-green-dark">The RAON ESTATE Journal</p>
         <h1 className="mt-4 font-serif text-4xl text-brand-navy sm:text-6xl">Real Estate Insights</h1>
@@ -156,7 +180,7 @@ export default async function BlogPage({ searchParams }: Props) {
       <section className="mt-14 rounded-2xl bg-brand-navy px-5 py-10 text-center text-white sm:py-14">
         <h2 className="font-serif text-3xl">Find Your Dream Property</h2>
         <p className="mt-3 text-sm text-white/75">Connect with our team for personalised property assistance.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/properties" className="rounded-lg bg-brand-yellow px-6 py-3 font-semibold text-brand-navy">Explore Properties</Link><Link href="/contact" className="rounded-lg border border-white/50 px-6 py-3 font-semibold">Contact Us</Link></div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/properties" className="rounded-lg bg-brand-yellow px-6 py-3 font-semibold text-brand-navy">Explore Properties</Link><Link href="/contact" className="rounded-lg border border-white/50 px-6 py-3 font-semibold">Contact Us</Link><a href="https://wa.me/916305370324?text=Hi%20RAON%20Estate%2C%20I%20would%20like%20help%20finding%20a%20property." target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/50 px-6 py-3 font-semibold">WhatsApp Us</a></div>
       </section>
     </div>
   </main>;

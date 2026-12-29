@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import CompactPropertyCard, { type Property } from "@/components/CompactPropertyCard";
 import { supabase } from "@/lib/supabase";
 import { BUDGETS } from "@/lib/propertyDiscoveryFilters";
+import { areaPath, getLocationAreas } from "@/lib/locationSeo";
 
 const SITE_URL = "https://www.raonestate.in";
 const cities = {
@@ -365,6 +366,30 @@ async function CityInventory({
   );
 }
 
+async function CityAreaLinks({ cityKey }: { cityKey: CityKey }) {
+  const areas = await getLocationAreas(cityKey).catch(error => {
+    console.error("City locality directory:", cityKey, error instanceof Error ? error.message : "Query failed");
+    return [];
+  });
+  if (!areas.length) return null;
+  return (
+    <section className="mt-12" aria-labelledby="available-localities">
+      <h2 id="available-localities" className="font-serif text-2xl font-semibold sm:text-3xl">Browse Properties by Location in {cities[cityKey].name}</h2>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {areas.map(area => (
+          <Link key={area.slug} href={areaPath(cityKey, area.slug)} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border-main bg-card p-4 hover:border-[#087D23]">
+            <span className="min-w-0 break-words">
+              <span className="block font-semibold text-brand-green-dark">{area.name}</span>
+              <span className="mt-1 block text-xs text-foreground/65">{area.count} {area.count === 1 ? "property" : "properties"} for sale</span>
+            </span>
+            <span aria-hidden="true" className="text-brand-green-dark">→</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
   const city = cities[cityKey];
   const filterHref = `/properties?city=${encodeURIComponent(city.filterCity)}`;
@@ -408,6 +433,7 @@ export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
         <Suspense fallback={<CityInventoryLoading cityName={city.name} />}>
           <CityInventory cityKey={cityKey} filterHref={filterHref} whatsapp={whatsapp} />
         </Suspense>
+        <Suspense fallback={null}><CityAreaLinks cityKey={cityKey} /></Suspense>
         <section className="mt-12" aria-labelledby="city-areas">
           <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Localities to Explore in {city.name}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">

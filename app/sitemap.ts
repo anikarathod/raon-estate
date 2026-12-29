@@ -1,5 +1,10 @@
 import type { MetadataRoute } from "next";
 import { supabase } from "@/lib/supabase";
+import { builderRoutes, getPublicBuilders } from "@/lib/builderSeo";
+import { areaPath, areaSlug, locationCityKey } from "@/lib/locationSeo";
+
+import { getPublicInventory } from "@/lib/publicPropertyInventory";
+import { getKeywordCollections } from "@/lib/propertyKeywordSeo";
 
 export const revalidate = 3600;
 
@@ -18,12 +23,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const propertyPages: MetadataRoute.Sitemap = [];
+  const locationPaths = new Set<string>();
+  const activeListingBuilderIds = new Set<string>();
   const batchSize = 500;
 
   for (let offset = 0; ; offset += batchSize) {
     const { data, error } = await supabase
       .from("properties")
-      .select("slug")
+      .select("slug,builder_id,status,location_city,location_area")
       .eq("listing_type", "buy")
       .not("slug", "is", null)
       .order("id", { ascending: true })
@@ -37,18 +44,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const property of data ?? []) {
       if (property.slug?.trim()) {
         propertyPages.push({
-          url: `${BASE_URL}/properties/${encodeURIComponent(
-            property.slug
-          )}`,
+          url: `${BASE_URL}/properties/${encodeURIComponent(property.slug)}`,
         });
+        if (property.status === "available") {
+          const city = locationCityKey(property.location_city);
+          const slug = areaSlug(property.location_area);
+          if (city && slug) locationPaths.add(areaPath(city, slug));
+        }
+        if (property.status === "available" && property.builder_id != null) {
+          activeListingBuilderIds.add(String(property.builder_id));
+        }
       }
     }
 
     if (!data || data.length < batchSize) break;
   }
 
-  // Only published, publicly visible articles; scheduled future articles
-  // and drafts must not appear in the sitemap.
+  // Only active developers with at least one public, available sale listing
+  // appear in the sitemap. All routes share the directory's URL mapping.
+  let builderPages: MetadataRoute.Sitemap = [];
+  try {
+    const builders = builderRoutes(await getPublicBuilders());
+    builderPages = builders
+      .filter(builder => activeListingBuilderIds.has(builder.id))
+      .map(builder => ({ url: BASE_URL + builder.href }));
+  } catch (error) {
+    console.error("Builder sitemap error:", error instanceof Error ? error.message : "Unknown error");
+  }
+
   const blogPages: MetadataRoute.Sitemap = [];
   const now = new Date().toISOString();
 
@@ -64,7 +87,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (error) {
       console.error("Blog sitemap error:", error.message);
-      // Keep existing sitemap URLs available during a blog query failure.
       break;
     }
 
@@ -83,5 +105,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!data || data.length < batchSize) break;
   }
 
-  return [...pages, ...propertyPages, ...blogPages];
+  const areaPages = [...locationPaths].sort().map(path => ({ url: BASE_URL + path }));
+  // Keep only keyword routes with enough current sale listings.
+  let keywordPages: MetadataRoute.Sitemap = [];
+  try {
+    keywordPages = getKeywordCollections(await getPublicInventory(""))
+      .map(item => ({ url: BASE_URL + item.href }));
+  } catch (error) {
+    console.error("Keyword sitemap error:", error instanceof Error ? error.message : "Unknown error");
+  }
+  const allPages = [...pages, ...propertyPages, ...builderPages, ...areaPages, ...keywordPages, ...blogPages];
+  return Array.from(new Map(allPages.map(page => [page.url, page])).values());
 }

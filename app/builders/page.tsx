@@ -4,6 +4,7 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import BuildersCTA from "@/components/BuildersCTA";
 import { supabase } from "@/lib/supabase";
+import { builderRoutes, getPublicBuilders } from "@/lib/builderSeo";
 
 export const dynamic = "force-dynamic";
 
@@ -96,13 +97,6 @@ const directorySchema = {
   ],
 };
 
-type Builder = {
-  id: string;
-  name: string;
-  logo_url: string | null;
-  logo_scale: number | null;
-};
-
 type PageProps = {
   searchParams: Promise<{
     search?: string | string[];
@@ -124,20 +118,6 @@ function safeLogo(value: string | null) {
     return null;
   }
 }
-
-// Cache public data only. Failed queries are not stored as empty directories.
-const getBuilders = unstable_cache(async (): Promise<Builder[]> => {
-  const { data, error } = await supabase.from("builders")
-    .select("id,name,logo_url,logo_scale")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(builder => ({ ...builder, id: String(builder.id) }));
-}, ["raon-builders-directory-v2"], {
-  revalidate: 60,
-  tags: ["raon-builders"],
-});
 
 // Count all available sale listings in batches instead of querying per builder.
 const getProjectCounts = unstable_cache(async () => {
@@ -185,7 +165,7 @@ export default async function BuildersPage({
 
   // Load the independent public queries concurrently.
   const [builderResult, countsResult] = await Promise.allSettled([
-    getBuilders(),
+    getPublicBuilders(),
     getProjectCounts(),
   ]);
 
@@ -198,7 +178,7 @@ export default async function BuildersPage({
     console.error("Error fetching project counts:", countsResult.reason);
   }
 
-  const filteredBuilders = builders.filter(builder =>
+  const filteredBuilders = builderRoutes(builders).filter(builder =>
     builder.name.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -418,9 +398,7 @@ export default async function BuildersPage({
               return (
                 <Link
                   key={builder.id}
-                  href={`/properties?builder=${encodeURIComponent(
-                    builder.name
-                  )}`}
+                  href={builder.href}
                   className="group relative flex h-full min-w-0 flex-col items-center overflow-hidden rounded-xl border border-border-main bg-white p-2.5 text-center shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#087D23] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-[#087D23] sm:min-h-[300px] sm:rounded-2xl sm:p-6"
                 >
 
