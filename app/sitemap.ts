@@ -11,6 +11,10 @@ export const revalidate = 3600;
 const BASE_URL = "https://www.raonestate.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // ========================================
+  // STATIC WEBSITE PAGES
+  // ========================================
+
   const pages: MetadataRoute.Sitemap = [
     { url: `${BASE_URL}/` },
     { url: `${BASE_URL}/properties` },
@@ -20,7 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/builders` },
     { url: `${BASE_URL}/about` },
     { url: `${BASE_URL}/blog` },
+    { url: `${BASE_URL}/contact` },
   ];
+
+  // ========================================
+  // DYNAMIC PROPERTY PAGES
+  // ========================================
 
   const propertyPages: MetadataRoute.Sitemap = [];
   const locationPaths = new Set<string>();
@@ -46,13 +55,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         propertyPages.push({
           url: `${BASE_URL}/properties/${encodeURIComponent(property.slug)}`,
         });
+
         if (property.status === "available") {
           const city = locationCityKey(property.location_city);
           const slug = areaSlug(property.location_area);
-          if (city && slug) locationPaths.add(areaPath(city, slug));
+
+          if (city && slug) {
+            locationPaths.add(areaPath(city, slug));
+          }
         }
-        if (property.status === "available" && property.builder_id != null) {
-          activeListingBuilderIds.add(String(property.builder_id));
+
+        if (
+          property.status === "available" &&
+          property.builder_id != null
+        ) {
+          activeListingBuilderIds.add(
+            String(property.builder_id)
+          );
         }
       }
     }
@@ -60,17 +79,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!data || data.length < batchSize) break;
   }
 
-  // Only active developers with at least one public, available sale listing
-  // appear in the sitemap. All routes share the directory's URL mapping.
+  // ========================================
+  // BUILDER SEO PAGES
+  // ========================================
+
   let builderPages: MetadataRoute.Sitemap = [];
+
   try {
     const builders = builderRoutes(await getPublicBuilders());
+
     builderPages = builders
-      .filter(builder => activeListingBuilderIds.has(builder.id))
-      .map(builder => ({ url: BASE_URL + builder.href }));
+      .filter((builder) =>
+        activeListingBuilderIds.has(builder.id)
+      )
+      .map((builder) => ({
+        url: BASE_URL + builder.href,
+      }));
   } catch (error) {
-    console.error("Builder sitemap error:", error instanceof Error ? error.message : "Unknown error");
+    console.error(
+      "Builder sitemap error:",
+      error instanceof Error ? error.message : "Unknown error"
+    );
   }
+
+  // ========================================
+  // PUBLISHED BLOG PAGES
+  // ========================================
 
   const blogPages: MetadataRoute.Sitemap = [];
   const now = new Date().toISOString();
@@ -92,10 +126,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     for (const article of data ?? []) {
       if (!article.slug?.trim()) continue;
-      const value = article.updated_at || article.published_at;
+
+      const value =
+        article.updated_at || article.published_at;
+
       const modified = value ? new Date(value) : null;
+
       blogPages.push({
         url: `${BASE_URL}/blog/${encodeURIComponent(article.slug)}`,
+
         ...(modified && Number.isFinite(modified.getTime())
           ? { lastModified: modified }
           : {}),
@@ -105,15 +144,54 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!data || data.length < batchSize) break;
   }
 
-  const areaPages = [...locationPaths].sort().map(path => ({ url: BASE_URL + path }));
-  // Keep only keyword routes with enough current sale listings.
+  // ========================================
+  // LOCATION-BASED SEO PAGES
+  // ========================================
+
+  const areaPages: MetadataRoute.Sitemap = [
+    ...locationPaths,
+  ]
+    .sort()
+    .map((path) => ({
+      url: BASE_URL + path,
+    }));
+
+  // ========================================
+  // KEYWORD-BASED SEO COLLECTIONS
+  // ========================================
+
   let keywordPages: MetadataRoute.Sitemap = [];
+
   try {
-    keywordPages = getKeywordCollections(await getPublicInventory(""))
-      .map(item => ({ url: BASE_URL + item.href }));
+    keywordPages = getKeywordCollections(
+      await getPublicInventory("")
+    ).map((item) => ({
+      url: BASE_URL + item.href,
+    }));
   } catch (error) {
-    console.error("Keyword sitemap error:", error instanceof Error ? error.message : "Unknown error");
+    console.error(
+      "Keyword sitemap error:",
+      error instanceof Error ? error.message : "Unknown error"
+    );
   }
-  const allPages = [...pages, ...propertyPages, ...builderPages, ...areaPages, ...keywordPages, ...blogPages];
-  return Array.from(new Map(allPages.map(page => [page.url, page])).values());
+
+  // ========================================
+  // COMBINE ALL SEO PAGES
+  // ========================================
+
+  const allPages: MetadataRoute.Sitemap = [
+    ...pages,
+    ...propertyPages,
+    ...builderPages,
+    ...areaPages,
+    ...keywordPages,
+    ...blogPages,
+  ];
+
+  // Remove duplicate URLs
+  return Array.from(
+    new Map(
+      allPages.map((page) => [page.url, page])
+    ).values()
+  );
 }

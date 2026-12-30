@@ -473,7 +473,14 @@ function buildPropertySeo(
   // Add buyer-intent modifiers only when supported by actual listing data.
   // Keep the project and location intact if a property has a longer name.
   const titleSuffix = " | RAON Estate";
-  let title = locationTitle;
+  // Use recognised developer names only when the active builder record supports them.
+  // Avoid repeating an existing brand in the project title.
+  const shortDeveloper = developer.match(/^(Godrej|Prestige|Brigade|Candeur|Rajapushpa|Sattva|Lumbini)\b/i)?.[0] || developer;
+  const brandedLocationTitle = shortDeveloper && !seoContains(name, shortDeveloper) &&
+    `${shortDeveloper} ${locationTitle}${titleSuffix}`.length <= 80
+    ? `${shortDeveloper} ${locationTitle}`
+    : locationTitle;
+  let title = brandedLocationTitle;
   const modifiers = [
     price && /\d/.test(price) ? "Price" : "",
     hasFloorPlans ? "Floor Plans" : "",
@@ -489,7 +496,7 @@ function buildPropertySeo(
 
   // Fit complete fact phrases into the description, rather than clipping a
   // displayed price or configuration in half. No private document URL is used.
-  const opening = locationTitle + ".";
+  const opening = brandedLocationTitle + ".";
   const propertyType = [configuration,
     category === "Property" || seoContains(configuration, category) ? "" : category
   ].filter(Boolean).join(" ");
@@ -497,7 +504,7 @@ function buildPropertySeo(
     unavailable ? "Check current availability." : "",
     propertyType ? `${propertyType}${unavailable ? "" : " for sale"}.` : "",
     price ? `${/^price\b/i.test(price) ? "" : "Price: "}${price.replace(/\.+$/, "")}.` : "",
-    developer && !seoContains(name, developer) ? `By ${developer}.` : "",
+    developer && !seoContains(brandedLocationTitle, shortDeveloper) ? `By ${developer}.` : "",
     hasFloorPlans && hasBrochure ? "Floor plans and brochure." :
       hasFloorPlans ? "Floor plan details." : hasBrochure ? "Project brochure." : "",
     unavailable ? "Contact RAON Estate." : "Request a site visit.",
