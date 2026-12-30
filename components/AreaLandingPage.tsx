@@ -160,8 +160,11 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
   const listings = new Map<string, Listing>();
   const batchSize = 200;
   for (let offset = 0; ; offset += batchSize) {
-    const { data, error } = await supabase.from("properties")
-      .select("id,title,slug,price_label,images,property_type,category,configuration,bedrooms")
+    // `category` is the stored property type in this database. Avoid requesting
+    // the nonexistent `property_type` column, which caused runtime errors.
+    const query = () => supabase.from("properties");
+    const primary = await query()
+      .select("id,title,slug,price_label,images,category,configuration,bedrooms")
       .eq("listing_type", "buy")
       .eq("status", "available")
       .in("location_city", [...LOCATION_CITIES[city].dbNames])
@@ -170,11 +173,27 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(offset, offset + batchSize - 1);
-    if (error) throw new Error(error.message);
-    const rows = data ?? [];
+    // Some deployments may also lack the optional configuration column.
+    // Retry only for that missing-column error, keeping all other errors visible.
+    const missingConfiguration = primary.error?.code === "42703" &&
+      /\bconfiguration\b/i.test(primary.error.message);
+    const result = missingConfiguration
+      ? await query()
+        .select("id,title,slug,price_label,images,category,bedrooms")
+        .eq("listing_type", "buy")
+        .eq("status", "available")
+        .in("location_city", [...LOCATION_CITIES[city].dbNames])
+        .in("location_area", values)
+        .not("slug", "is", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + batchSize - 1)
+      : primary;
+    if (result.error) throw new Error(result.error.message);
+    const rows = result.data ?? [];
     for (const row of rows) {
       if (typeof row.slug !== "string" || !row.slug.trim() || listings.has(row.slug)) continue;
-      const type = propertyTypeLabel(row.property_type, row.category);
+      const type = propertyTypeLabel(row.category);
       const isNonResidential = type?.label === "Residential Plot" || type?.label === "Commercial Property";
       listings.set(row.slug, {
         id: String(row.id),
@@ -184,13 +203,13 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
         image: Array.isArray(row.images) ? row.images.map(safePublicImage).find(Boolean) : undefined,
         typeLabel: type?.label || "",
         typePlural: type?.plural || "",
-        configuration: isNonResidential ? "" : configurationLabel(row.configuration, row.bedrooms),
+        configuration: isNonResidential ? "" : configurationLabel("configuration" in row ? row.configuration : undefined, row.bedrooms),
       });
     }
     if (rows.length < batchSize) break;
   }
   return [...listings.values()];
-}, ["raon-locality-listings-v2"], { revalidate: 60, tags: ["raon-properties"] });
+}, ["raon-locality-listings-v3"], { revalidate: 60, tags: ["raon-properties"] });
 
 const loadArea = cache(async (cityKey: LocationCityKey, slug: string) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
