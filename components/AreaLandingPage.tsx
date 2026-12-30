@@ -95,6 +95,67 @@ function areaSeoCopy(area: string, city: string, listings: Listing[]) {
   return { location, title, description, typeSummary, hasTypes: types.length > 0 };
 }
 
+// Editorial buyer guides are maintained for selected locations only.
+// Keep these specific to the locality rather than generating generic SEO text.
+const HYDERABAD_BUYER_GUIDES: Readonly<Record<string, { heading: string; paragraphs: string[] }>> = {
+  kokapet: {
+    heading: "Comparing apartments in Kokapet",
+    paragraphs: [
+      "When shortlisting high-rise apartments in Kokapet, compare the layout of the actual unit, its orientation, balcony privacy and the distance between towers. A larger advertised area does not necessarily mean a larger usable living space.",
+      "Visit the project entrance during your usual commuting hours. Ask the sales team to clarify parking allocation, floor-related charges, clubhouse costs and the expected monthly maintenance before comparing the final quoted prices.",
+    ],
+  },
+  neopolis: {
+    heading: "What to check when exploring Neopolis residences",
+    paragraphs: [
+      "For new luxury apartment projects in Neopolis, distinguish the developer's proposed amenities and future views from what exists at the site today. Compare tower plans, open spaces, lift provision and the position of your shortlisted unit.",
+      "If you are comparing projects with different completion timelines, ask for the current construction progress, payment milestones and estimated handover date. Request a written cost sheet for the configuration that interests you.",
+    ],
+  },
+  kondapur: {
+    heading: "Comparing ready and upcoming homes in Kondapur",
+    paragraphs: [
+      "When reviewing a home in Kondapur for everyday living, check the actual approach roads, your weekday commute and access to the services your household uses. Compare usable room sizes and ventilation rather than relying only on the quoted square footage.",
+      "If a shortlisted home is ready to occupy, inspect the common areas, parking, water supply and lift operation. For a project still under construction, ask which facilities will be operational at handover.",
+    ],
+  },
+  tellapur: {
+    heading: "Choosing between apartments and villas in Tellapur",
+    paragraphs: [
+      "If you are comparing apartments and villas in Tellapur, think about the kind of space your household needs. For villas, inspect the outdoor space, staircase layout and privacy; for apartments, compare floor plans, balconies and shared facilities.",
+      "During your visit, check the route from the development to your regular destinations and ask about the maintenance responsibilities for the individual home and common facilities. Request the full purchase cost for the specific unit.",
+    ],
+  },
+  kollur: {
+    heading: "What to inspect in a Kollur villa project",
+    paragraphs: [
+      "When exploring villas in Kollur, ask to see the site plan as well as the house floor plan. Compare plot dimensions, setbacks, outdoor areas, parking and the amount of space provided on each level.",
+      "Check the actual access to the community and ask how shared infrastructure and services will be maintained. If the villa is under construction, distinguish the features included in the quoted price from optional finishes or upgrades.",
+    ],
+  },
+  kukatpally: {
+    heading: "Shortlisting residential apartments in Kukatpally",
+    paragraphs: [
+      "If daily convenience is a priority, visit shortlisted Kukatpally projects at the times you normally travel. Walk through the available unit and check its natural light, storage, noise levels and the route from parking to the apartment.",
+      "For a family apartment, compare usable bedroom dimensions and the availability of practical common facilities. Ask for the detailed cost sheet and check which amenities and parking spaces are included in the price.",
+    ],
+  },
+  narsingi: {
+    heading: "Comparing residential communities in Narsingi",
+    paragraphs: [
+      "When exploring apartments in Narsingi, compare the project entrance and internal circulation along with the apartment itself. Check how visitors, deliveries and resident vehicles access the community, and consider the unit's position within the tower.",
+      "For projects with different possession schedules, ask what is currently complete and what remains planned. Compare the expected maintenance charges, unit specifications and the full quoted cost before arranging a second visit.",
+    ],
+  },
+  "financial-district": {
+    heading: "Shortlisting homes near the Financial District",
+    paragraphs: [
+      "If you want to live near your workplace, test the actual route from each shortlisted property rather than comparing straight-line distances. Check the commute in both directions and consider everyday grocery, school and healthcare trips relevant to your household.",
+      "Compare apartment layouts for your working and living needs, including space for a desk, storage and ventilation. Ask whether advertised amenities, parking and access arrangements are already available or planned for a later phase.",
+    ],
+  },
+};
+
 const getAreaListings = unstable_cache(async (city: LocationCityKey, values: string[]): Promise<Listing[]> => {
   const listings = new Map<string, Listing>();
   const batchSize = 200;
@@ -157,6 +218,7 @@ export async function areaMetadata(cityKey: LocationCityKey, slug: string): Prom
 export default async function AreaLandingPage({ cityKey, slug }: { cityKey: LocationCityKey; slug: string }) {
   const { city, area, listings, areas } = await loadArea(cityKey, slug);
   const { location, description, typeSummary, hasTypes } = areaSeoCopy(area.name, city, listings);
+  const buyerGuide = cityKey === "hyderabad" ? HYDERABAD_BUYER_GUIDES[area.slug] : undefined;
   const canonical = LOCATION_SITE_URL + areaPath(cityKey, area.slug);
   const whatsapp = "https://wa.me/916305370324?text=" + encodeURIComponent(`Hi RAON Estate, I am interested in properties for sale in ${location}. Please share available options and site visit details.`);
   const propertyHref = (value: string) => "/properties/" + encodeURIComponent(value);
@@ -216,6 +278,14 @@ export default async function AreaLandingPage({ cityKey, slug }: { cityKey: Loca
           </ul>
           <p className="mt-4 text-xs text-foreground/65">Prices and availability may change. Confirm details before booking.</p>
         </section>
+        {buyerGuide && (
+          <section className="mt-10 rounded-2xl border border-border-main bg-card p-5 sm:p-8" aria-labelledby="area-buyer-guide">
+            <h2 id="area-buyer-guide" className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl">{buyerGuide.heading}</h2>
+            <div className="mt-4 max-w-3xl space-y-3 text-sm leading-7 text-foreground/75 sm:text-base">
+              {buyerGuide.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+          </section>
+        )}
         {areas.length > 1 && <section className="mt-10" aria-labelledby="other-areas">
           <h2 id="other-areas" className="font-serif text-2xl font-semibold">More property locations in {city}</h2>
           <div className="mt-4 flex flex-wrap gap-2">
