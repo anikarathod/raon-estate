@@ -165,6 +165,16 @@ export async function GET(req: Request) {
   const token = query.get("hub.verify_token");
   const challenge = query.get("hub.challenge");
 
+  console.info("[META VERIFY]", {
+    configured: Boolean(verifyToken),
+    modeValid: mode === "subscribe",
+    tokenPresent: Boolean(token),
+    challengePresent: Boolean(challenge),
+    tokenMatches: Boolean(
+      token && verifyToken && equalText(token, verifyToken)
+    ),
+  });
+
   if (!verifyToken) {
     return new Response("Not configured", {
       status: 503,
