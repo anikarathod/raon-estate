@@ -785,7 +785,7 @@ export default async function Home() {
 
           <div className="mb-4 text-center sm:mb-12">
 
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] sm:mb-3 text-[#087D23]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] sm:mb-3 text-[#065F1B]">
               The RAON ESTATE Advantage
             </p>
 
@@ -799,7 +799,7 @@ export default async function Home() {
               <span className="w-1/4 bg-[#F2D927]" />
             </div>
 
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#687085] sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#485266] sm:text-base">
               Your property journey deserves
               professional guidance and a personalised
               approach.
