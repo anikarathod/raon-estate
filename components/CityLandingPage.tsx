@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import CompactPropertyCard, { type Property } from "@/components/CompactPropertyCard";
 import { supabase } from "@/lib/supabase";
 import { BUDGETS } from "@/lib/propertyDiscoveryFilters";
-import { areaPath, getLocationAreas } from "@/lib/locationSeo";
+import { areaPath, areaSlug, getLocationAreas } from "@/lib/locationSeo";
 import { getPublicInventory } from "@/lib/publicPropertyInventory";
 import { getKeywordCollections } from "@/lib/propertyKeywordSeo";
 
@@ -425,13 +425,59 @@ async function CityKeywordLinks({ cityKey }: { cityKey: CityKey }) {
   );
 }
 
-async function CityAreaLinks({ cityKey }: { cityKey: CityKey }) {
+type CityDirectoryAreas = Awaited<ReturnType<typeof getLocationAreas>>;
+
+function CityLocalityGuide({
+  cityKey, filterHref, areas,
+}: {
+  cityKey: CityKey;
+  filterHref: string;
+  areas: CityDirectoryAreas;
+}) {
+  const city = cities[cityKey];
+  const aliases: Partial<Record<CityKey, Record<string, string>>> = {
+    hyderabad: { neopolis: "neopolis-kokapet" },
+    goa: { mapusa: "karaswada-mapusa", sancoale: "sancoale-vasco" },
+  };
+
+  function localityHref(locality: string) {
+    const slug = areaSlug(locality);
+    if (!slug) return withFilter(filterHref, "q", locality);
+    const alias = aliases[cityKey]?.[slug];
+    const matched = areas.find(area => area.slug === slug && area.count > 0)
+      ?? (alias ? areas.find(area => area.slug === alias && area.count > 0) : undefined);
+
+    return matched
+      ? areaPath(cityKey, matched.slug)
+      : withFilter(filterHref, "q", locality);
+  }
+
+  return (
+    <section className="mt-12" aria-labelledby="city-areas">
+          <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Property Locations to Explore in {city.name}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {city.areas.map((area, index) => (
+              <article key={area.name} className="rounded-xl border border-border-main bg-card p-5 sm:p-6">
+                <h3 className="font-serif text-xl font-semibold text-brand-navy">{area.name}</h3>
+                <p className="mt-2 text-sm leading-6 text-foreground/75">{area.text}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {cityLocalitySearch[cityKey][index]?.map(locality => <Link key={locality} href={localityHref(locality)} className="inline-flex min-h-10 items-center rounded-full border border-border-main px-3 py-2 text-sm font-medium text-brand-green-dark hover:border-[#087D23]">{locality} →</Link>)}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+  );
+}
+
+async function CityAreaLinks({ cityKey, filterHref }: { cityKey: CityKey; filterHref: string }) {
   const areas = await getLocationAreas(cityKey).catch(error => {
     console.error("City locality directory:", cityKey, error instanceof Error ? error.message : "Query failed");
     return [];
   });
-  if (!areas.length) return null;
   return (
+    <>
+    {areas.length > 0 && (
     <section className="mt-12" aria-labelledby="available-localities">
       <h2 id="available-localities" className="font-serif text-2xl font-semibold sm:text-3xl">Browse Properties by Location in {cities[cityKey].name}</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -446,6 +492,9 @@ async function CityAreaLinks({ cityKey }: { cityKey: CityKey }) {
         ))}
       </div>
     </section>
+    )}
+    <CityLocalityGuide cityKey={cityKey} filterHref={filterHref} areas={areas} />
+    </>
   );
 }
 
@@ -493,21 +542,7 @@ export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
           <CityInventory cityKey={cityKey} filterHref={filterHref} whatsapp={whatsapp} />
         </Suspense>
         <Suspense fallback={null}><CityKeywordLinks cityKey={cityKey} /></Suspense>
-        <Suspense fallback={null}><CityAreaLinks cityKey={cityKey} /></Suspense>
-        <section className="mt-12" aria-labelledby="city-areas">
-          <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Property Locations to Explore in {city.name}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {city.areas.map((area, index) => (
-              <article key={area.name} className="rounded-xl border border-border-main bg-card p-5 sm:p-6">
-                <h3 className="font-serif text-xl font-semibold text-brand-navy">{area.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-foreground/75">{area.text}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {cityLocalitySearch[cityKey][index]?.map(locality => <Link key={locality} href={withFilter(filterHref, "q", locality)} className="inline-flex min-h-10 items-center rounded-full border border-border-main px-3 py-2 text-sm font-medium text-brand-green-dark hover:border-[#087D23]">{locality} →</Link>)}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+        <Suspense fallback={<CityLocalityGuide cityKey={cityKey} filterHref={filterHref} areas={[]} />}><CityAreaLinks cityKey={cityKey} filterHref={filterHref} /></Suspense>
         <Suspense fallback={null}><CityJournal cityKey={cityKey} /></Suspense>
         <section className="mt-12" aria-labelledby="city-faq">
           <h2 id="city-faq" className="font-serif text-2xl font-semibold sm:text-3xl">Buying Property in {city.name}: FAQs</h2>
