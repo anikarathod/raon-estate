@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { areaPath, areaSlug, getLocationAreas, locationCityKey } from "@/lib/locationSeo";
 
 import LeadForm from "@/components/LeadForm";
 import PropertyGallery from "@/components/PropertyGallery";
@@ -664,6 +665,27 @@ export default async function PropertyDetailPage({
     ? `/properties?city=${encodeURIComponent(databaseCity)}`
     : "/properties");
 
+  // Link only to localities recognised by the same public directory used
+  // by the locality routes. Missing areas must not generate broken links.
+  const localityCity = locationCityKey(databaseCity);
+  const localitySlug = areaSlug(locality);
+  let localityLink: { name: string; href: string } | null = null;
+  if (localityCity && localitySlug) {
+    try {
+      const areas = await getLocationAreas(localityCity);
+      const matchedArea = areas.find(area => area.slug === localitySlug);
+      if (matchedArea && matchedArea.count > 0) {
+        localityLink = {
+          name: matchedArea.name,
+          href: areaPath(localityCity, matchedArea.slug),
+        };
+      }
+    } catch (error) {
+      // A directory lookup failure should not prevent the property opening.
+      console.warn("Unable to resolve property locality breadcrumb:", error);
+    }
+  }
+
   const whatsappMessage = encodeURIComponent(
     `Hi Raon Estate, I am interested in ${propertyName} in ${location}. Please share pricing, availability and site visit details.`
   );
@@ -780,6 +802,9 @@ export default async function PropertyDetailPage({
     { name: "Properties", item: `${SEO_SITE_URL}/properties` },
     ...(city && cityGuideHref
       ? [{ name: city, item: `${SEO_SITE_URL}${cityGuideHref}` }]
+      : []),
+    ...(localityLink
+      ? [{ name: localityLink.name, item: `${SEO_SITE_URL}${localityLink.href}` }]
       : []),
     { name: propertyName, item: canonical },
   ];
@@ -933,6 +958,19 @@ export default async function PropertyDetailPage({
                 className="hover:text-[#087D23]"
               >
                 {city}
+              </Link>
+            </>
+          )}
+
+          {localityLink && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={localityLink.href}
+                prefetch={false}
+                className="transition-colors hover:text-[#087D23]"
+              >
+                {localityLink.name}
               </Link>
             </>
           )}
