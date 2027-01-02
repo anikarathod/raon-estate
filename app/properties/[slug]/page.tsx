@@ -475,7 +475,7 @@ function buildPropertySeo(
   const titleSuffix = " | RAON Estate";
   // Use recognised developer names only when the active builder record supports them.
   // Avoid repeating an existing brand in the project title.
-  const shortDeveloper = developer.match(/^(Godrej|Prestige|Brigade|Candeur|Rajapushpa|Sattva|Lumbini)\b/i)?.[0] || developer;
+  const shortDeveloper = developer.match(/^(Godrej|Prestige|Brigade|Candeur|Rajapushpa|Sattva|Lumbini|Fairmount)\b/i)?.[0] || developer;
   const brandedLocationTitle = shortDeveloper && !seoContains(name, shortDeveloper) &&
     `${shortDeveloper} ${locationTitle}${titleSuffix}`.length <= 80
     ? `${shortDeveloper} ${locationTitle}`
