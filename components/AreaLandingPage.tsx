@@ -105,7 +105,7 @@ const HYDERABAD_BUYER_GUIDES: Readonly<Record<string, { heading: string; paragra
       "Visit the project entrance during your usual commuting hours. Ask the sales team to clarify parking allocation, floor-related charges, clubhouse costs and the expected monthly maintenance before comparing the final quoted prices.",
     ],
   },
-  neopolis: {
+  "neopolis-kokapet": {
     heading: "What to check when exploring Neopolis residences",
     paragraphs: [
       "For new luxury apartment projects in Neopolis, distinguish the developer's proposed amenities and future views from what exists at the site today. Compare tower plans, open spaces, lift provision and the position of your shortlisted unit.",
@@ -152,6 +152,37 @@ const HYDERABAD_BUYER_GUIDES: Readonly<Record<string, { heading: string; paragra
     paragraphs: [
       "If you want to live near your workplace, test the actual route from each shortlisted property rather than comparing straight-line distances. Check the commute in both directions and consider everyday grocery, school and healthcare trips relevant to your household.",
       "Compare apartment layouts for your working and living needs, including space for a desk, storage and ventilation. Ask whether advertised amenities, parking and access arrangements are already available or planned for a later phase.",
+    ],
+  },
+  "financial-district-narsingi": {
+    heading: "Comparing homes on the Financial District and Narsingi side",
+    paragraphs: [
+      "When a listing describes its location as Financial District–Narsingi, confirm the exact project entrance on the map. Compare your door-to-door commute to your workplace from each shortlisted community, rather than assuming every project with the same locality label offers the same access.",
+      "At the site visit, review the apartment layout, its orientation and the approach to the assigned parking space. Compare completed facilities with proposed facilities, and ask for a cost sheet for the exact unit and floor you are considering.",
+    ],
+  },
+};
+
+const GOA_BUYER_GUIDES: Readonly<Record<string, { heading: string; paragraphs: string[] }>> = {
+  "karaswada-mapusa": {
+    heading: "Shortlisting homes in Karaswada, Mapusa",
+    paragraphs: [
+      "When choosing a home in Karaswada, Mapusa, consider how often you need to travel into Mapusa for work, shopping or daily services. Visit the actual building entrance and check the approach road, parking access and walking routes rather than judging the property only from its location pin.",
+      "For apartments, compare the usable floor plan, balcony orientation, natural light and storage. During your visit, ask about water supply, power backup, lift maintenance and how rainwater is drained around the building, particularly if you plan to live there year-round.",
+    ],
+  },
+  "old-goa": {
+    heading: "What to inspect when buying a villa in Old Goa",
+    paragraphs: [
+      "If you are exploring a villa such as Zive Villas in Old Goa, compare the house plan with the actual plot and outdoor space. Check how much privacy the garden and terraces offer, whether bedrooms suit your household, and how visitors and vehicles reach the entrance.",
+      "For a home you intend to use throughout the year, ask how the property is maintained during the monsoon. Inspect roof drainage, covered outdoor areas, ventilation and the condition of exterior finishes, and clarify which features and maintenance services come with the quoted home.",
+    ],
+  },
+  "sancoale-vasco": {
+    heading: "Comparing properties in Sancoale and Vasco",
+    paragraphs: [
+      "When exploring homes listed in Sancoale or Vasco, confirm the property's exact address and test the routes to the destinations you visit regularly. If a project advertises a valley, river or sea view, inspect the view from the specific unit and floor rather than relying on a general project visual.",
+      "Compare the layouts of shortlisted apartments or villas with your intended use, whether as a primary residence or a second home. Ask about the current construction stage, access roads, water supply, parking and maintenance arrangements; for sloping sites, check how pedestrian access and drainage are handled.",
     ],
   },
 };
@@ -237,7 +268,9 @@ export async function areaMetadata(cityKey: LocationCityKey, slug: string): Prom
 export default async function AreaLandingPage({ cityKey, slug }: { cityKey: LocationCityKey; slug: string }) {
   const { city, area, listings, areas } = await loadArea(cityKey, slug);
   const { location, description, typeSummary, hasTypes } = areaSeoCopy(area.name, city, listings);
-  const buyerGuide = cityKey === "hyderabad" ? HYDERABAD_BUYER_GUIDES[area.slug] : undefined;
+  const buyerGuide = cityKey === "hyderabad"
+    ? (HYDERABAD_BUYER_GUIDES[area.slug] ?? (area.slug === "neopolis" ? HYDERABAD_BUYER_GUIDES["neopolis-kokapet"] : undefined))
+    : cityKey === "goa" ? GOA_BUYER_GUIDES[area.slug] : undefined;
   const canonical = LOCATION_SITE_URL + areaPath(cityKey, area.slug);
   const whatsapp = "https://wa.me/916305370324?text=" + encodeURIComponent(`Hi RAON Estate, I am interested in properties for sale in ${location}. Please share available options and site visit details.`);
   const propertyHref = (value: string) => "/properties/" + encodeURIComponent(value);
