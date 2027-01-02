@@ -8,6 +8,8 @@ import CompactPropertyCard, { type Property } from "@/components/CompactProperty
 import { supabase } from "@/lib/supabase";
 import { BUDGETS } from "@/lib/propertyDiscoveryFilters";
 import { areaPath, getLocationAreas } from "@/lib/locationSeo";
+import { getPublicInventory } from "@/lib/publicPropertyInventory";
+import { getKeywordCollections } from "@/lib/propertyKeywordSeo";
 
 const SITE_URL = "https://www.raonestate.in";
 const cities = {
@@ -372,6 +374,57 @@ async function CityInventory({
   );
 }
 
+// Use the same inventory and eligibility rules as the keyword landing
+// pages and sitemap. Link only to collections eligible at render time.
+async function CityKeywordLinks({ cityKey }: { cityKey: CityKey }) {
+  const city = cities[cityKey];
+  const collections = await (async () => {
+    try {
+      const inventory = await getPublicInventory(city.filterCity);
+      return getKeywordCollections(inventory).filter(
+        collection => collection.city === cityKey
+      );
+    } catch (error) {
+      console.error("City keyword directory:", cityKey, error instanceof Error ? error.message : "Query failed");
+      return [];
+    }
+  })();
+
+  if (!collections.length) return null;
+
+  return (
+    <section className="mt-12" aria-labelledby="city-property-searches">
+      <h2 id="city-property-searches" className="font-serif text-2xl font-semibold sm:text-3xl">
+        Explore Properties for Sale in {city.name} by Type and Budget
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-foreground/75">
+        Browse matching listings by property type, configuration, advertised price or possession status.
+      </p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {collections.map(collection => (
+          <li key={collection.href} className="min-w-0">
+            <Link
+              href={collection.href}
+              prefetch={false}
+              className="flex h-full min-w-0 items-center justify-between gap-3 rounded-xl border border-border-main bg-card p-4 hover:border-[#087D23] hover:underline focus-visible:outline-2 focus-visible:outline-brand-green-dark"
+            >
+              <span className="min-w-0 break-words">
+                <span className="block font-semibold text-brand-green-dark">
+                  {collection.label} in {city.name}
+                </span>
+                <span className="mt-1 block text-xs text-foreground/65">
+                  {collection.count} {collection.count === 1 ? "matching listing" : "matching listings"}
+                </span>
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-brand-green-dark">→</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 async function CityAreaLinks({ cityKey }: { cityKey: CityKey }) {
   const areas = await getLocationAreas(cityKey).catch(error => {
     console.error("City locality directory:", cityKey, error instanceof Error ? error.message : "Query failed");
@@ -439,6 +492,7 @@ export default function CityLandingPage({ cityKey }: { cityKey: CityKey }) {
         <Suspense fallback={<CityInventoryLoading cityName={city.name} />}>
           <CityInventory cityKey={cityKey} filterHref={filterHref} whatsapp={whatsapp} />
         </Suspense>
+        <Suspense fallback={null}><CityKeywordLinks cityKey={cityKey} /></Suspense>
         <Suspense fallback={null}><CityAreaLinks cityKey={cityKey} /></Suspense>
         <section className="mt-12" aria-labelledby="city-areas">
           <h2 id="city-areas" className="font-serif text-2xl font-semibold sm:text-3xl">Property Locations to Explore in {city.name}</h2>
