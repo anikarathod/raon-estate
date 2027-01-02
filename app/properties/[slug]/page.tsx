@@ -488,7 +488,16 @@ function buildPropertySeo(
     hasFloorPlans ? "Floor Plans" : "",
   ].filter(part => part && !seoContains(title, part));
   if (!unavailable) {
-    for (const modifier of [modifiers.join(" & "), ...modifiers]) {
+    const buyerIntent = [configuration,
+      /^(Property|Residential|Commercial)$/i.test(category) ||
+      seoContains(configuration, category) ? "" : category
+    ].filter(part => part && !seoContains(title, part)).join(" ");
+    const fallbackModifier = buyerIntent ||
+      (!seoContains(title, "for sale") ? "For Sale" : "");
+    const titleModifiers = modifiers.length
+      ? [modifiers.join(" & "), ...modifiers]
+      : [fallbackModifier];
+    for (const modifier of titleModifiers) {
       if (modifier && `${title} | ${modifier}${titleSuffix}`.length <= 80) {
         title = `${title} | ${modifier}`;
         break;
@@ -507,8 +516,8 @@ function buildPropertySeo(
     propertyType ? `${propertyType}${unavailable ? "" : " for sale"}.` : "",
     price ? `${/^price\b/i.test(price) ? "" : "Price: "}${price.replace(/\.+$/, "")}.` : "",
     developer && !seoContains(brandedLocationTitle, shortDeveloper) ? `By ${developer}.` : "",
-    hasFloorPlans && hasBrochure ? "Floor plans and brochure." :
-      hasFloorPlans ? "Floor plan details." : hasBrochure ? "Project brochure." : "",
+    hasFloorPlans && hasBrochure ? "Request floor plans and brochure." :
+      hasFloorPlans ? "Explore floor plan details." : hasBrochure ? "Request the project brochure." : "",
     unavailable ? "Contact RAON Estate." : "Request a site visit.",
   ].filter(Boolean);
 
@@ -1163,7 +1172,7 @@ export default async function PropertyDetailPage({
             >
 
               <h2 className="break-words [overflow-wrap:anywhere] font-serif text-xl font-semibold sm:text-3xl">
-                Property Overview
+                {propertyName} Overview
               </h2>
 
               <div className="mb-3 mt-2 h-0.5 w-10 rounded-full bg-[#12B51C] sm:mb-7 sm:mt-4 sm:h-1 sm:w-12" />
@@ -1209,6 +1218,18 @@ export default async function PropertyDetailPage({
                     value: category,
                   },
                   {
+                    label: "Configuration",
+                    value: configuration,
+                  },
+                  {
+                    label: "Unit Size",
+                    value: sizeLabel,
+                  },
+                  {
+                    label: "Listed Price",
+                    value: getText(property.price_label),
+                  },
+                  {
                     label: "City",
                     value: city,
                   },
@@ -1232,9 +1253,19 @@ export default async function PropertyDetailPage({
                         {item.label}
                       </span>
 
-                      <span className="min-w-0 break-words [overflow-wrap:anywhere] text-right text-sm font-medium capitalize text-[#1D1945]">
-                        {item.value}
-                      </span>
+                      {(item.label === "City" && cityGuideHref) ||
+                        (item.label === "Locality" && localityLink) ? (
+                        <Link
+                          href={item.label === "City" ? cityGuideHref! : localityLink!.href}
+                          className="min-w-0 break-words [overflow-wrap:anywhere] text-right text-sm font-semibold text-[#087D23] hover:underline"
+                        >
+                          {item.value}
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere] text-right text-sm font-medium text-[#1D1945]">
+                          {item.value}
+                        </span>
+                      )}
 
                     </div>
                   ))}
@@ -1392,7 +1423,7 @@ export default async function PropertyDetailPage({
                   href={builderHref}
                   className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#1D1945] px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#34305C] sm:mt-6 sm:w-auto sm:px-6 sm:py-3.5"
                 >
-                  View All Projects →
+                  View {builder.name} Projects →
                 </Link>
 
               </section>
