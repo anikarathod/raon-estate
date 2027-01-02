@@ -101,6 +101,72 @@ function keywordPageCopy(
 }
 
 // ========================================
+// APARTMENT BUYER GUIDES
+// ========================================
+
+// Keep the established metadata and canonical URLs unchanged.
+// Only add city-specific buyer guidance to the existing apartment collections.
+function apartmentBuyerGuide(city: string, keyword: string) {
+  if (keyword !== "apartments-for-sale") return null;
+
+  if (city === "hyderabad") {
+    return {
+      intro:
+        "Looking for flats for sale in Hyderabad? Compare apartment configurations, project locations and available price details, including premium apartment options where listed.",
+      heading: "A buyer’s guide to apartments in Hyderabad",
+      description:
+        "Start with your preferred commute, configuration and purchase budget. Compare projects in the localities listed above rather than relying on the advertised starting price alone.",
+      questions: [
+        {
+          question: "How can I compare premium flats for sale in Hyderabad?",
+          answer:
+            "Shortlist projects by configuration, carpet or usable area, floor plan, amenities, parking and access to your workplace. Compare the full unit-specific quote and inspect the project or sample apartment before making a decision.",
+        },
+        {
+          question: "How do I choose between ready-to-move and under-construction apartments?",
+          answer:
+            "If you need to move soon, check whether the actual unit is ready to occupy. For under-construction projects, review the construction stage, expected possession and payment schedule. Confirm these details directly with the project team.",
+        },
+        {
+          question: "How can I arrange an apartment site visit in Hyderabad?",
+          answer:
+            "Choose a listing above, then contact RAON Estate with your preferred project, configuration, budget and visit date. Our team can help coordinate a visit and confirm the latest available options with the developer.",
+        },
+      ],
+    };
+  }
+
+  if (city === "goa") {
+    return {
+      intro:
+        "Explore apartments and flats for sale in Goa. Compare locations, available configurations and project details for a primary residence or second home.",
+      heading: "A buyer’s guide to apartments in Goa",
+      description:
+        "Consider how frequently you plan to use the property, access to daily essentials and the upkeep of the building. Compare the actual floor plan and the unit-specific quote.",
+      questions: [
+        {
+          question: "What should I compare when buying an apartment in Goa?",
+          answer:
+            "Review the usable area, parking, natural light, ventilation and building upkeep. Check travel access to the places you use most and ask about water supply, maintenance arrangements and monsoon-related upkeep.",
+        },
+        {
+          question: "What costs should I confirm before choosing a flat in Goa?",
+          answer:
+            "Ask for a current itemised quote for the specific unit, including applicable taxes, registration charges, maintenance and any separately charged facilities. Confirm which items are included in the advertised price.",
+        },
+        {
+          question: "Can RAON Estate help arrange an apartment viewing in Goa?",
+          answer:
+            "Select a project from the available listings and share your preferred configuration, budget and travel dates. RAON Estate can help coordinate a viewing and confirm current availability.",
+        },
+      ],
+    };
+  }
+
+  return null;
+}
+
+// ========================================
 // LOAD PROPERTY COLLECTION
 // ========================================
 
@@ -227,6 +293,8 @@ export default async function Page({ params }: Props) {
     cityInfo.name,
     areas
   );
+
+  const buyerGuide = apartmentBuyerGuide(city, topic.slug);
 
   const canonical =
     KEYWORD_SITE_URL + keywordHref(city, topic.slug);
@@ -369,6 +437,12 @@ export default async function Page({ params }: Props) {
             Estate. {topic.guidance}
           </p>
 
+          {buyerGuide && (
+            <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+              {buyerGuide.intro}
+            </p>
+          )}
+
           {/* LOCALITY INTERNAL LINKS */}
 
           {areas.length > 0 && (
@@ -443,6 +517,41 @@ export default async function Page({ params }: Props) {
             subject to confirmation.
           </p>
         </section>
+
+        {/* CITY-SPECIFIC APARTMENT BUYER GUIDE */}
+
+        {buyerGuide && (
+          <section
+            className="mt-10 rounded-2xl border border-border-main bg-card p-5 sm:p-8"
+            aria-labelledby="apartment-buyer-guide"
+          >
+            <h2
+              id="apartment-buyer-guide"
+              className="font-serif text-2xl font-semibold text-brand-navy sm:text-3xl"
+            >
+              {buyerGuide.heading}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+              {buyerGuide.description}
+            </p>
+
+            <div className="mt-6 space-y-5">
+              {buyerGuide.questions.map(({ question, answer }) => (
+                <div
+                  key={question}
+                  className="border-t border-border-main pt-4"
+                >
+                  <h3 className="text-base font-semibold text-brand-navy">
+                    {question}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground/75 sm:text-base">
+                    {answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* RELATED KEYWORD COLLECTIONS */}
 
