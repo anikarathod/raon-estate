@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { areaPath, areaSlug, getLocationAreas, locationCityKey } from "@/lib/locationSeo";
+import { builderRoutes, getPublicBuilders } from "@/lib/builderSeo";
 
 import LeadForm from "@/components/LeadForm";
 import PropertyGallery from "@/components/PropertyGallery";
@@ -656,9 +657,23 @@ export default async function PropertyDetailPage({
     possessionLabels[rawStatus] ||
     rawStatus.replace(/_/g, " ");
 
-  const builderHref = builder
+  let builderHref = builder
     ? `/properties?builder=${encodeURIComponent(builder.name)}`
     : "/properties";
+
+  if (builder) {
+    try {
+      const builders = await getPublicBuilders();
+      const matchedBuilder = builderRoutes(builders).find(
+        (item) => item.id === builder.id
+      );
+      if (matchedBuilder) {
+        builderHref = matchedBuilder.href;
+      }
+    } catch (error) {
+      console.warn("Unable to resolve builder SEO route:", error);
+    }
+  }
 
   const cityGuideHref = getCityGuideHref(databaseCity);
   const cityHref = cityGuideHref ?? (databaseCity
