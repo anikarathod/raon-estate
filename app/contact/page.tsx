@@ -152,11 +152,11 @@ export default function ContactPage() {
                     <span className="text-sm font-medium sm:text-base">+91 63053 70324</span>
                   </span>
                 </a>
-                <a href="mailto:raonestate@gmail.com" className="flex min-w-0 items-center gap-3 hover:text-brand-yellow">
+                <a href="mailto:info@raonestate.in" className="flex min-w-0 items-center gap-3 hover:text-brand-yellow">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-brand-yellow"><Mail className="h-4 w-4" aria-hidden="true" /></span>
                   <span className="min-w-0">
                     <span className="block text-xs text-white/70">Email</span>
-                    <span className="text-sm font-medium [overflow-wrap:anywhere] sm:text-base">raonestate@gmail.com</span>
+                    <span className="text-sm font-medium [overflow-wrap:anywhere] sm:text-base">info@raonestate.in</span>
                   </span>
                 </a>
               </div>

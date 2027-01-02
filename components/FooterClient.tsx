@@ -55,7 +55,7 @@ function validSocialUrl(value: string, platform: string) {
 const socialLinks = [
   {
     name: "Email",
-    href: "mailto:raonestate@gmail.com",
+    href: "mailto:info@raonestate.in",
     icon: (
       <>
         <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -456,7 +456,7 @@ export default function FooterClient({ seoLinks }: { seoLinks?: ReactNode }) {
               {/* EMAIL */}
 
               <a
-                href="mailto:raonestate@gmail.com"
+                href="mailto:info@raonestate.in"
                 className="flex min-h-11 min-w-0 items-center gap-3 text-sm text-white/85 sm:text-[#41465A] transition-colors hover:text-[#E2C58F] sm:hover:text-[#087D23]"
               >
 
@@ -480,7 +480,7 @@ export default function FooterClient({ seoLinks }: { seoLinks?: ReactNode }) {
                 </svg>
 
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  raonestate@gmail.com
+                  info@raonestate.in
                 </span>
 
               </a>

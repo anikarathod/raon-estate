@@ -29,7 +29,7 @@ export default function SeoSchema() {
 
         telephone: "+91 6305370324",
 
-        email: "raonestate@gmail.com",
+        email: "info@raonestate.in",
 
         areaServed: [
           {
@@ -49,7 +49,7 @@ export default function SeoSchema() {
         contactPoint: {
           "@type": "ContactPoint",
           telephone: "+91 6305370324",
-          email: "raonestate@gmail.com",
+          email: "info@raonestate.in",
           contactType: "sales",
           areaServed: "IN",
         },

@@ -1457,12 +1457,12 @@ export default async function PropertyDetailPage({
                   </TrackedPropertyWhatsApp>
 
                   <a
-                    href={`mailto:raonestate@gmail.com?subject=${encodeURIComponent(
+                    href={`mailto:info@raonestate.in?subject=${encodeURIComponent(
                       `Property Enquiry - ${propertyName}`
                     )}`}
                     className="block w-full break-all rounded-lg border border-border-main px-4 py-3 text-center text-sm text-[#1D1945] transition-colors hover:border-[#087D23] hover:text-[#087D23]"
                   >
-                    raonestate@gmail.com
+                    info@raonestate.in
                   </a>
 
                 </div>
