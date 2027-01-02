@@ -41,8 +41,8 @@ const typeLabels: Record<string, string> = {
 
 const normalKey = (value: unknown) => clean(value).toLowerCase().replace(/[\s-]+/g, "_");
 
-function listingKind(propertyType: unknown, category: unknown) {
-  return typeLabels[normalKey(propertyType)] || typeLabels[normalKey(category)] || "";
+function listingKind(category: unknown) {
+  return typeLabels[normalKey(category)] || "";
 }
 
 function configurationLabel(configuration: unknown, bedrooms: unknown) {
@@ -100,7 +100,7 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
   const batchSize = 200;
   for (let offset = 0; ; offset += batchSize) {
     const { data, error } = await supabase.from("properties")
-      .select("id,title,slug,price_label,images,property_type,category,configuration,bedrooms,possession_status,builder_id")
+      .select("id,title,slug,price_label,images,category,configuration,bedrooms,possession_status,builder_id")
       .eq("listing_type", "buy")
       .eq("status", "available")
       .in("location_city", [...LOCATION_CITIES[city].dbNames])
@@ -118,7 +118,7 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
         slug: row.slug,
         title: clean(row.title) || "Property for sale",
         price: clean(row.price_label),
-        kind: listingKind(row.property_type, row.category),
+        kind: listingKind(row.category),
         configuration: configurationLabel(row.configuration, row.bedrooms),
         possession: possessionLabel(row.possession_status),
         builderId: row.builder_id == null ? "" : String(row.builder_id),
@@ -128,7 +128,7 @@ const getAreaListings = unstable_cache(async (city: LocationCityKey, values: str
     if (rows.length < batchSize) break;
   }
   return [...listings.values()];
-}, ["raon-locality-listings-v2"], { revalidate: 60, tags: ["raon-properties"] });
+}, ["raon-locality-listings-v3"], { revalidate: 60, tags: ["raon-properties"] });
 
 const loadArea = cache(async (cityKey: LocationCityKey, slug: string) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
